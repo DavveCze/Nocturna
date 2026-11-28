@@ -14,6 +14,11 @@ public final class ModNetwork {
                 ToggleFormPayload.STREAM_CODEC,
                 ToggleFormPayload::handle
         );
+        registrar.playToServer(
+                UnlockAbilityPayload.TYPE,
+                UnlockAbilityPayload.STREAM_CODEC,
+                UnlockAbilityPayload::handle
+        );
     }
 
     private ModNetwork() {}

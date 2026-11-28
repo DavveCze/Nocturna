@@ -7,6 +7,7 @@ public final class ClientModEvents {
 
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(NocturnaKeyMappings.TOGGLE_FORM);
+        event.register(NocturnaKeyMappings.OPEN_SKILL_TREE);
     }
 
     private ClientModEvents() {}

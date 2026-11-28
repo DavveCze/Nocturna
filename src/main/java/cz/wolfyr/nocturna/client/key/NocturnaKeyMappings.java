@@ -18,5 +18,12 @@ public final class NocturnaKeyMappings {
             CATEGORY
     );
 
+    public static final KeyMapping OPEN_SKILL_TREE = new KeyMapping(
+            "key.nocturna.skill_tree",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_K),
+            CATEGORY
+    );
+
     private NocturnaKeyMappings() {}
 }

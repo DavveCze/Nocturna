@@ -4,12 +4,14 @@ import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
 import cz.wolfyr.nocturna.core.transformation.TransformationManager;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import cz.wolfyr.nocturna.core.skill.SkillService;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Common player lifecycle events ensuring safe persistence and state integrity across death/respawn and login.
@@ -42,6 +44,9 @@ public final class CommonPlayerEvents {
                 player.setData(ModAttachments.TRANSFORMATION, trans.resetFormOnDeath());
             }
 
+            // Re-apply passive skill modifiers
+            SkillService.applyPassiveModifiers(player);
+
             // Sync attachments to client
             player.refreshDimensions();
             player.syncData(ModAttachments.TRANSFORMATION);
@@ -62,10 +67,20 @@ public final class CommonPlayerEvents {
                 TransformationManager.removeWolfFormModifiers(player);
             }
 
+            // Restore passive skill bonuses
+            SkillService.applyPassiveModifiers(player);
+
             // Explicitly sync both attachments to newly logged-in client and refresh dimensions
             player.refreshDimensions();
             player.syncData(ModAttachments.TRANSFORMATION);
             player.syncData(ModAttachments.PROGRESSION);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            SkillService.tickPassiveEffects(player);
         }
     }
 }

@@ -32,6 +32,18 @@ public final class ClientForgeEvents {
             ClientPacketDistributor.sendToServer(new ToggleFormPayload());
         }
 
+        // Process key press to open skill tree screen
+        while (NocturnaKeyMappings.OPEN_SKILL_TREE.consumeClick()) {
+            PlayerTransformation trans = mc.player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
+            if (trans != null && trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+                mc.setScreen(new cz.wolfyr.nocturna.client.gui.SkillTreeScreen());
+            } else {
+                mc.player.sendOverlayMessage(
+                        net.minecraft.network.chat.Component.translatable("message.nocturna.not_werewolf")
+                );
+            }
+        }
+
         // Keep local player dimensions refreshed if form changed
         PlayerTransformation trans = mc.player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
         boolean isWolf = trans != null && trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF);

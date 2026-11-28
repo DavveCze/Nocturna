@@ -119,6 +119,28 @@ public final class NocturnaCommand {
                                         )
                                 )
                         )
+                        .then(Commands.literal("points")
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .then(Commands.literal("add")
+                                                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                                        .executes(ctx -> {
+                                                            ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
+                                                            int amount = IntegerArgumentType.getInteger(ctx, "amount");
+                                                            PlayerProgression current = target.getData(ModAttachments.PROGRESSION);
+                                                            PlayerProgression updated = current.addSkillPoints(amount);
+                                                            target.setData(ModAttachments.PROGRESSION, updated);
+                                                            target.syncData(ModAttachments.PROGRESSION);
+
+                                                            ctx.getSource().sendSuccess(() -> Component.literal(
+                                                                    "Přidáno " + amount + " bodů schopností hráči " + target.getName().getString() +
+                                                                            " (Celkem SP: " + updated.getSkillPoints() + ")"
+                                                            ), true);
+                                                            return 1;
+                                                        })
+                                                )
+                                        )
+                                )
+                        )
         );
     }
 

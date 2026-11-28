@@ -26,12 +26,19 @@ public final class TransformationManager {
         PlayerTransformation updated = current.withArchetype(archetypeId);
         player.setData(ModAttachments.TRANSFORMATION, updated);
 
-        // Ensure player progression is unlocked for basic werewolf skill
+        // Ensure player progression is unlocked for basic werewolf core skills
         if (NocturnaConstants.ARCHETYPE_WEREWOLF.equals(archetypeId)) {
             PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
-            if (!prog.hasAbility(NocturnaConstants.SKILL_WOLF_FORM)) {
-                player.setData(ModAttachments.PROGRESSION, prog.unlockAbility(NocturnaConstants.SKILL_WOLF_FORM));
+            PlayerProgression updatedProg = prog;
+            for (Identifier innate : cz.wolfyr.nocturna.core.skill.WerewolfSkills.getInnateCoreSkills()) {
+                if (!updatedProg.hasAbility(innate)) {
+                    updatedProg = updatedProg.unlockAbility(innate);
+                }
             }
+            if (updatedProg != prog) {
+                player.setData(ModAttachments.PROGRESSION, updatedProg);
+            }
+            cz.wolfyr.nocturna.core.skill.SkillService.applyPassiveModifiers(player);
         }
     }
 
@@ -45,6 +52,7 @@ public final class TransformationManager {
         revertToHuman(player);
         player.setData(ModAttachments.TRANSFORMATION, PlayerTransformation.DEFAULT);
         player.setData(ModAttachments.PROGRESSION, PlayerProgression.DEFAULT);
+        cz.wolfyr.nocturna.core.skill.SkillService.applyPassiveModifiers(player);
     }
 
     /**
