@@ -1,0 +1,33 @@
+package cz.wolfyr.nocturna;
+
+import com.mojang.logging.LogUtils;
+import cz.wolfyr.nocturna.core.attachment.ModAttachments;
+import cz.wolfyr.nocturna.core.command.NocturnaCommand;
+import cz.wolfyr.nocturna.core.event.CommonPlayerEvents;
+import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import org.slf4j.Logger;
+
+@Mod(Nocturna.MODID)
+public final class Nocturna {
+    public static final String MODID = NocturnaConstants.MODID;
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public Nocturna(IEventBus modEventBus) {
+        LOGGER.info("Initializing Nocturna Mod [{}]", MODID);
+
+        // Register data attachments on the mod event bus
+        ModAttachments.ATTACHMENT_TYPES.register(modEventBus);
+
+        // Register gameplay lifecycle and command listeners on the game event bus
+        NeoForge.EVENT_BUS.register(CommonPlayerEvents.class);
+        NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+    }
+
+    private void onRegisterCommands(RegisterCommandsEvent event) {
+        NocturnaCommand.register(event.getDispatcher());
+    }
+}

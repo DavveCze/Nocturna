@@ -1,0 +1,44 @@
+package cz.wolfyr.nocturna.core.attachment;
+
+import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+import java.util.function.Supplier;
+
+public final class ModAttachments {
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
+            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, NocturnaConstants.MODID);
+
+    /**
+     * Public transformation attachment (archetype + active form).
+     * Synchronized to all tracking clients.
+     * On death, resets active form to nocturna:human while keeping archetype.
+     */
+    public static final Supplier<AttachmentType<PlayerTransformation>> TRANSFORMATION = ATTACHMENT_TYPES.register(
+            "player_transformation",
+            () -> AttachmentType.builder(() -> PlayerTransformation.DEFAULT)
+                    .serialize(PlayerTransformation.MAP_CODEC)
+                    .copyOnDeath()
+                    .copyHandler((attachment, holder, provider) -> attachment.resetFormOnDeath())
+                    .sync((holder, to) -> true, PlayerTransformation.STREAM_CODEC)
+                    .build()
+    );
+
+    /**
+     * Private progression attachment (level, XP, skill points, unlocked abilities, cooldowns).
+     * Synchronized exclusively to the owner player.
+     * Preserved on death and respawn.
+     */
+    public static final Supplier<AttachmentType<PlayerProgression>> PROGRESSION = ATTACHMENT_TYPES.register(
+            "player_progression",
+            () -> AttachmentType.builder(() -> PlayerProgression.DEFAULT)
+                    .serialize(PlayerProgression.MAP_CODEC)
+                    .copyOnDeath()
+                    .sync((holder, to) -> holder == to, PlayerProgression.STREAM_CODEC)
+                    .build()
+    );
+
+    private ModAttachments() {}
+}

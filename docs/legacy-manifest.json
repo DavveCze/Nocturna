@@ -1,0 +1,42 @@
+{
+  "repository": "DavveCze/Supernaturals_Weaponry",
+  "observed_head": "5e39d3ded243178a1e3e146a4b717921375554e6",
+  "scope": "complete static code and asset inventory; not source backup",
+  "xp_thresholds_raw": [
+    150,
+    400,
+    750,
+    1150,
+    1700,
+    2400,
+    3600,
+    5700,
+    8500
+  ],
+  "declared_level_cap": 10,
+  "skill_names_listed": 19,
+  "fully_read_skill_bodies": 19,
+  "partial_skill_bodies": 0,
+  "name_only_skill_entries": 0,
+  "total_recipes": 50,
+  "total_loot_tables": 12,
+  "total_registered_items": 72,
+  "total_registered_blocks": 7,
+  "total_effects": 3,
+  "advancements_mapped": {
+    "root": 1,
+    "werewolf": 3,
+    "vampire": 1,
+    "hunter": 1
+  },
+  "patchouli_books_status": {
+    "codex_lycanis": "partially written lore (book + 2 quest entries + info category)",
+    "codex_lamias": "exact copy of test_book placeholders (no vampire content)",
+    "test_book": "developer test templates and entries",
+    "hunter": "not implemented (missing entirely)"
+  },
+  "skill_points_enforced_in_code": false,
+  "skill_prerequisites_enforced_in_code": false,
+  "player_werewolf_model_implemented": false,
+  "runtime_tested": false
+}

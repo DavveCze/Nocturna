@@ -1,0 +1,51 @@
+recipe_file,recipe_type,result,ingredients,conditions
+amethyst_brushed.json,minecraft:crafting_shapeless,snweaponry:amethyst_brushed x1,shapeless:snweaponry:iron_dagger,none
+axe_h_iron.json,minecraft:crafting_shaped,snweaponry:axe_head x1,"pattern:['i i', ' ii', 'ii ']; keys:i=minecraft:iron_ingot",none
+axe_h_silver.json,minecraft:crafting_shaped,snweaponry:axe_head x1,"pattern:[' ii', 'iii', 'ii ']; keys:i=snweaponry:silver_ingot",none
+axe_h_wg.json,minecraft:crafting_shaped,snweaponry:axe_head x1,"pattern:[' ii', 'iii', 'ii ']; keys:i=snweaponry:wg_ingot",none
+bandage_poppy.json,minecraft:crafting_shaped,snweaponry:bandage x1,"pattern:[' w ', 'wrw', ' w ']; keys:w=minecraft:white_wool, r=minecraft:poppy",none
+bandage_red.json,minecraft:crafting_shaped,snweaponry:bandage x1,"pattern:[' w ', 'wrw', ' w ']; keys:w=minecraft:white_wool, r=minecraft:red_dye",none
+bandage_tulip.json,minecraft:crafting_shaped,snweaponry:bandage x1,"pattern:[' w ', 'wrw', ' w ']; keys:w=minecraft:white_wool, r=minecraft:red_tulip",none
+blade_from_iron.json,minecraft:crafting_shaped,snweaponry:blade x1,"pattern:['  i', ' i ', 'i  ']; keys:i=minecraft:iron_ingot",none
+blade_from_silver.json,minecraft:crafting_shaped,snweaponry:blade x1,"pattern:['  i', ' i ', 'i  ']; keys:i=snweaponry:silver_ingot",none
+blade_from_wg.json,minecraft:crafting_shaped,snweaponry:blade x1,"pattern:['  i', ' i ', 'i  ']; keys:i=snweaponry:wg_ingot",none
+grenade.json,minecraft:crafting_shaped,snweaponry:grenade x1,"pattern:[' i ', 'igi', ' i ']; keys:i=minecraft:iron_ingot, g=minecraft:gunpowder",none
+grenade_fire.json,minecraft:crafting_shaped,snweaponry:grenade_fire x1,"pattern:[' b ', 'bgb', ' b ']; keys:b=minecraft:blaze_powder, g=snweaponry:grenade",none
+grenade_poison.json,minecraft:crafting_shaped,snweaponry:grenade_poison x1,"pattern:[' s ', 'sgs', ' s ']; keys:s=minecraft:spider_eye, g=snweaponry:grenade",none
+haft.json,minecraft:crafting_shaped,snweaponry:haft x1,"pattern:['  s', ' s ', 's  ']; keys:s=minecraft:stick",none
+handle_from_iron.json,minecraft:crafting_shaped,snweaponry:handle x1,"pattern:['  s', ' n ', 's  ']; keys:s=minecraft:stick, n=minecraft:iron_nugget",none
+handle_from_silver.json,minecraft:crafting_shaped,snweaponry:handle x1,"pattern:['  s', ' n ', 's  ']; keys:s=minecraft:stick, n=snweaponry:silver_nugget",none
+handle_from_wg.json,minecraft:crafting_shaped,snweaponry:handle x1,"pattern:['  s', ' n ', 's  ']; keys:s=minecraft:stick, n=snweaponry:wg_nugget",none
+iron_da.json,minecraft:crafting_shaped,snweaponry:iron_da x1,"pattern:[' ai', ' xa', 'h  ']; keys:h=snweaponry:haft, x=snweaponry:handle, i=minecraft:iron_ingot, a=snweaponry:axe_head",none
+iron_dagger.json,minecraft:crafting_shaped,snweaponry:iron_dagger x1,"pattern:[' ', 'i', 's']; keys:s=minecraft:stick, i=minecraft:iron_ingot",none
+iron_longsword.json,minecraft:crafting_shaped,snweaponry:iron_longsword x1,"pattern:['  b', ' s ', 'h  ']; keys:h=snweaponry:handle, s=minecraft:iron_sword, b=snweaponry:blade",none
+iron_spear.json,minecraft:crafting_shaped,snweaponry:iron_spear x1,"pattern:[' is', ' hi', 'h  ']; keys:h=snweaponry:haft, i=minecraft:iron_ingot, s=snweaponry:spike",none
+silver_axe.json,minecraft:crafting_shaped,snweaponry:silver_axe x1,"pattern:['ii ', 'is ', ' s ']; keys:s=minecraft:stick, i=snweaponry:silver_ingot",none
+silver_block.json,minecraft:crafting_shaped,snweaponry:silver_block x1,"pattern:['xxx', 'xxx', 'xxx']; keys:x=snweaponry:silver_ingot",none
+silver_da.json,minecraft:crafting_shaped,snweaponry:silver_da x1,"pattern:[' ai', ' xa', 'h  ']; keys:h=snweaponry:haft, x=snweaponry:handle, i=snweaponry:silver_ingot, a=snweaponry:axe_head",none
+silver_dagger.json,minecraft:crafting_shaped,snweaponry:silver_dagger x1,"pattern:[' ', 'i', 's']; keys:s=minecraft:stick, i=snweaponry:silver_ingot",none
+silver_ingot_from_blasting.json,minecraft:blasting,snweaponry:silver_ingot,ingredient:snweaponry:silver_ore; exp:1.55; cookingtime:85,none
+silver_ingot_from_block.json,minecraft:crafting_shapeless,snweaponry:silver_ingot x9,shapeless:snweaponry:silver_block,none
+silver_ingot_from_nuggets.json,minecraft:crafting_shaped,snweaponry:silver_ingot x1,"pattern:['xxx', 'xxx', 'xxx']; keys:x=snweaponry:silver_nugget",none
+silver_ingot_from_smelting.json,minecraft:smelting,snweaponry:silver_ingot,ingredient:snweaponry:silver_ore; exp:1.5; cookingtime:185,none
+silver_longsword.json,minecraft:crafting_shaped,snweaponry:silver_longsword x1,"pattern:['  b', ' s ', 'h  ']; keys:h=snweaponry:handle, s=snweaponry:silver_sword, b=snweaponry:blade",none
+silver_nugget.json,minecraft:crafting_shapeless,snweaponry:silver_nugget x9,shapeless:snweaponry:silver_ingot,none
+silver_pickaxe.json,minecraft:crafting_shaped,snweaponry:silver_pickaxe x1,"pattern:['iii', ' s ', ' s ']; keys:s=minecraft:stick, i=snweaponry:silver_ingot",none
+silver_spear.json,minecraft:crafting_shaped,snweaponry:silver_spear x1,"pattern:[' is', ' hi', 'h  ']; keys:h=snweaponry:haft, i=snweaponry:silver_ingot, s=snweaponry:spike",none
+silver_sword.json,minecraft:crafting_shaped,snweaponry:silver_sword x1,"pattern:[' i ', ' i ', ' s ']; keys:s=minecraft:stick, i=snweaponry:silver_ingot",none
+spike_iron.json,minecraft:crafting_shaped,snweaponry:spike x1,"pattern:['  n', 'ii ', 'ii ']; keys:n=minecraft:iron_nugget, i=minecraft:iron_ingot",none
+spike_silver.json,minecraft:crafting_shaped,snweaponry:spike x1,"pattern:['  n', 'ii ', 'ii ']; keys:n=snweaponry:silver_nugget, i=snweaponry:silver_ingot",none
+spike_wg.json,minecraft:crafting_shaped,snweaponry:spike x1,"pattern:['  n', 'i i', 'ii ']; keys:n=snweaponry:wg_nugget, i=snweaponry:wg_ingot",none
+wg_axe.json,minecraft:crafting_shaped,snweaponry:wg_axe x1,"pattern:['ii ', 'is ', ' s ']; keys:s=minecraft:stick, i=snweaponry:wg_ingot",none
+wg_block.json,minecraft:crafting_shaped,snweaponry:wg_block x1,"pattern:['xxx', 'xxx', 'xxx']; keys:x=snweaponry:wg_ingot",none
+wg_da.json,minecraft:crafting_shaped,snweaponry:wg_da x1,"pattern:[' ai', ' xa', 'h  ']; keys:h=snweaponry:haft, x=snweaponry:handle, i=snweaponry:wg_ingot, a=snweaponry:axe_head",none
+wg_dagger.json,minecraft:crafting_shaped,snweaponry:wg_dagger x1,"pattern:[' ', 'i', 's']; keys:s=minecraft:stick, i=snweaponry:wg_ingot",none
+wg_ingot_from_blasting.json,minecraft:blasting,snweaponry:wg_ingot,ingredient:snweaponry:wg_ore; exp:2.6; cookingtime:125,none
+wg_ingot_from_block.json,minecraft:crafting_shapeless,snweaponry:wg_ingot x9,shapeless:snweaponry:wg_block,none
+wg_ingot_from_nuggets.json,minecraft:crafting_shaped,snweaponry:wg_ingot x1,"pattern:['xxx', 'xxx', 'xxx']; keys:x=snweaponry:wg_nugget",none
+wg_ingot_from_smelting.json,minecraft:smelting,snweaponry:wg_ingot,ingredient:snweaponry:wg_ore; exp:2.4; cookingtime:245,none
+wg_longsword.json,minecraft:crafting_shaped,snweaponry:wg_longsword x1,"pattern:['  b', ' s ', 'h  ']; keys:h=snweaponry:handle, s=snweaponry:wg_sword, b=snweaponry:blade",none
+wg_nugget.json,minecraft:crafting_shapeless,snweaponry:wg_nugget x9,shapeless:snweaponry:wg_ingot,none
+wg_pickaxe.json,minecraft:crafting_shaped,snweaponry:wg_pickaxe x1,"pattern:['iii', ' s ', ' s ']; keys:s=minecraft:stick, i=snweaponry:wg_ingot",none
+wg_spear.json,minecraft:crafting_shaped,snweaponry:wg_spear x1,"pattern:[' is', ' hi', 'h  ']; keys:h=snweaponry:haft, i=snweaponry:wg_ingot, s=snweaponry:spike",none
+wg_sword.json,minecraft:crafting_shaped,snweaponry:wg_sword x1,"pattern:[' i ', ' i ', ' s ']; keys:s=minecraft:stick, i=snweaponry:wg_ingot",none

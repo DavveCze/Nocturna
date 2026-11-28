@@ -1,0 +1,63 @@
+package cz.wolfyr.nocturna.core.progression;
+
+public final class ProgressionMath {
+    public static final int LEVEL_CAP = 10;
+
+    /**
+     * Cumulative XP thresholds required to reach levels 2 through 10.
+     * Index 0 = Level 2 (150 XP), Index 8 = Level 10 (8500 XP).
+     */
+    public static final int[] XP_THRESHOLDS = new int[]{
+            150, 400, 750, 1150, 1700, 2400, 3600, 5700, 8500
+    };
+
+    /**
+     * Calculates the player level (1..10) based on cumulative experience.
+     */
+    public static int getLevelForTotalXp(int totalXp) {
+        if (totalXp < 0) {
+            return 1;
+        }
+        int level = 1;
+        for (int i = 0; i < XP_THRESHOLDS.length; i++) {
+            if (totalXp >= XP_THRESHOLDS[i]) {
+                level = i + 2;
+            } else {
+                break;
+            }
+        }
+        return Math.min(level, LEVEL_CAP);
+    }
+
+    /**
+     * Calculates the cumulative XP required to reach a given target level (1..10).
+     */
+    public static int getXpRequiredForLevel(int targetLevel) {
+        if (targetLevel <= 1) {
+            return 0;
+        }
+        int index = Math.min(targetLevel, LEVEL_CAP) - 2;
+        return XP_THRESHOLDS[index];
+    }
+
+    /**
+     * Calculates skill points earned when advancing from oldLevel to newLevel.
+     * Levels 2 through 9 grant 1 point each; reaching Level 10 grants 3 points.
+     */
+    public static int calculateEarnedSkillPoints(int oldLevel, int newLevel) {
+        if (newLevel <= oldLevel) {
+            return 0;
+        }
+        int points = 0;
+        for (int lvl = oldLevel + 1; lvl <= Math.min(newLevel, LEVEL_CAP); lvl++) {
+            if (lvl == LEVEL_CAP) {
+                points += 3;
+            } else {
+                points += 1;
+            }
+        }
+        return points;
+    }
+
+    private ProgressionMath() {}
+}
