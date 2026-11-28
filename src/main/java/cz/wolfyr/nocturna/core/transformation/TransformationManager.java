@@ -87,6 +87,7 @@ public final class TransformationManager {
 
         // Update transformation attachment
         player.setData(ModAttachments.TRANSFORMATION, trans.withForm(NocturnaConstants.FORM_WEREWOLF_WOLF));
+        player.refreshDimensions();
         return true;
     }
 
@@ -100,11 +101,13 @@ public final class TransformationManager {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         if (trans.isHuman()) {
             removeWolfFormModifiers(player);
+            player.refreshDimensions();
             return true;
         }
 
         removeWolfFormModifiers(player);
         player.setData(ModAttachments.TRANSFORMATION, trans.withForm(NocturnaConstants.FORM_HUMAN));
+        player.refreshDimensions();
         return true;
     }
 

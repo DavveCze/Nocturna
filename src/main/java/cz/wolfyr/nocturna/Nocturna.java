@@ -22,6 +22,14 @@ public final class Nocturna {
         // Register data attachments on the mod event bus
         ModAttachments.ATTACHMENT_TYPES.register(modEventBus);
 
+        // Register custom network payloads on the mod event bus
+        modEventBus.addListener(cz.wolfyr.nocturna.core.network.ModNetwork::registerPayloadHandlers);
+
+        // Register client-side mappings on the mod event bus
+        if (net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT) {
+            modEventBus.addListener(cz.wolfyr.nocturna.client.event.ClientModEvents::onRegisterKeyMappings);
+        }
+
         // Register gameplay lifecycle and command listeners on the game event bus
         NeoForge.EVENT_BUS.register(CommonPlayerEvents.class);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);

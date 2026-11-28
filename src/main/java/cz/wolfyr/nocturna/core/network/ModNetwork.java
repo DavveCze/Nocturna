@@ -1,0 +1,20 @@
+package cz.wolfyr.nocturna.core.network;
+
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+public final class ModNetwork {
+
+    @SubscribeEvent
+    public static void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1.0.0");
+        registrar.playToServer(
+                ToggleFormPayload.TYPE,
+                ToggleFormPayload.STREAM_CODEC,
+                ToggleFormPayload::handle
+        );
+    }
+
+    private ModNetwork() {}
+}

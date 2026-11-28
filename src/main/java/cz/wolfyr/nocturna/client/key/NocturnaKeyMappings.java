@@ -1,0 +1,22 @@
+package cz.wolfyr.nocturna.client.key;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import org.lwjgl.glfw.GLFW;
+
+public final class NocturnaKeyMappings {
+    public static final KeyMapping.Category CATEGORY =
+            KeyMapping.Category.register(Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "keys"));
+
+    public static final KeyMapping TOGGLE_FORM = new KeyMapping(
+            "key.nocturna.toggle_form",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_J),
+            CATEGORY
+    );
+
+    private NocturnaKeyMappings() {}
+}
