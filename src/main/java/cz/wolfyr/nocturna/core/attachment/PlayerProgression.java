@@ -78,6 +78,47 @@ public final class PlayerProgression {
         return unlockedAbilities.contains(abilityId);
     }
 
+    public int getCooldown(Identifier abilityId) {
+        return cooldowns.getOrDefault(abilityId, 0);
+    }
+
+    public boolean isCooldownReady(Identifier abilityId) {
+        return getCooldown(abilityId) <= 0;
+    }
+
+    public boolean hasAnyCooldown() {
+        return !cooldowns.isEmpty();
+    }
+
+    public PlayerProgression setCooldown(Identifier abilityId, int ticks) {
+        Map<Identifier, Integer> updated = new HashMap<>(this.cooldowns);
+        if (ticks <= 0) {
+            updated.remove(abilityId);
+        } else {
+            updated.put(abilityId, ticks);
+        }
+        return new PlayerProgression(this.level, this.experience, this.skillPoints,
+                this.unlockedAbilities, updated, this.moralPath);
+    }
+
+    /**
+     * Decrements all active cooldowns by 1 tick, automatically removing any that reach zero.
+     */
+    public PlayerProgression tickCooldowns() {
+        if (this.cooldowns.isEmpty()) {
+            return this;
+        }
+        Map<Identifier, Integer> updated = new HashMap<>();
+        for (Map.Entry<Identifier, Integer> entry : this.cooldowns.entrySet()) {
+            int remaining = entry.getValue() - 1;
+            if (remaining > 0) {
+                updated.put(entry.getKey(), remaining);
+            }
+        }
+        return new PlayerProgression(this.level, this.experience, this.skillPoints,
+                this.unlockedAbilities, updated, this.moralPath);
+    }
+
     /**
      * Adds experience, recalculates level and awards earned skill points.
      */

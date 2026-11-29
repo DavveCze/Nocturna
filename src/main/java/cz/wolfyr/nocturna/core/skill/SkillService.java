@@ -4,10 +4,12 @@ import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -25,6 +27,26 @@ public final class SkillService {
 
     public static final Identifier MODIFIER_ARMOR_TOUGHNESS =
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf_armor_toughness");
+
+    public static final Identifier MODIFIER_BESTIAL_RAGE_ATTACK_DAMAGE =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "bestial_rage_attack_damage");
+
+    public static final Identifier MODIFIER_BESTIAL_RAGE_MOVEMENT_SPEED =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "bestial_rage_movement_speed");
+
+    public static final Identifier MODIFIER_BESTIAL_RAGE_ATTACK_SPEED =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "bestial_rage_attack_speed");
+
+    public static final int BESTIAL_RAGE_DURATION_TICKS = 300; // 15 seconds
+    public static final int BESTIAL_RAGE_COOLDOWN_TICKS = 900; // 45 seconds
+
+    public enum ActivationResult {
+        SUCCESS,
+        NOT_WEREWOLF,
+        NOT_UNLOCKED,
+        ON_COOLDOWN,
+        UNKNOWN_ABILITY
+    }
 
     public enum UnlockResult {
         SUCCESS,
@@ -262,6 +284,141 @@ public final class SkillService {
                     false, // visible particles
                     true   // icon
             ));
+        }
+    }
+
+    /**
+     * Pure validation logic for active ability triggering (for server handling and JUnit tests).
+     */
+    public static ActivationResult validateActivation(PlayerTransformation trans, PlayerProgression prog, Identifier abilityId) {
+        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            return ActivationResult.NOT_WEREWOLF;
+        }
+        if (!prog.hasAbility(abilityId)) {
+            return ActivationResult.NOT_UNLOCKED;
+        }
+        if (!prog.isCooldownReady(abilityId)) {
+            return ActivationResult.ON_COOLDOWN;
+        }
+        if (WerewolfSkills.BESTIAL_RAGE.equals(abilityId)) {
+            return ActivationResult.SUCCESS;
+        }
+        return ActivationResult.UNKNOWN_ABILITY;
+    }
+
+    /**
+     * Server-side authoritative activation of an active ability.
+     */
+    public static ActivationResult activateAbility(ServerPlayer player, Identifier abilityId) {
+        if (player.level().isClientSide()) {
+            return ActivationResult.NOT_WEREWOLF;
+        }
+
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+
+        ActivationResult result = validateActivation(trans, prog, abilityId);
+
+        if (result == ActivationResult.ON_COOLDOWN) {
+            int remainingSeconds = (prog.getCooldown(abilityId) + 19) / 20;
+            player.sendSystemMessage(
+                    Component.translatable("message.nocturna.ability_on_cooldown", remainingSeconds),
+                    true
+            );
+            return result;
+        } else if (result == ActivationResult.NOT_UNLOCKED) {
+            player.sendSystemMessage(
+                    Component.translatable("message.nocturna.ability_not_unlocked"),
+                    true
+            );
+            return result;
+        } else if (result == ActivationResult.NOT_WEREWOLF) {
+            player.sendSystemMessage(
+                    Component.translatable("message.nocturna.not_werewolf"),
+                    true
+            );
+            return result;
+        } else if (result != ActivationResult.SUCCESS) {
+            return result;
+        }
+
+        if (WerewolfSkills.BESTIAL_RAGE.equals(abilityId)) {
+            applyBestialRage(player);
+        }
+
+        return ActivationResult.SUCCESS;
+    }
+
+    public static void applyBestialRage(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+
+        // Apply +8% ADD_MULTIPLIED_TOTAL attribute modifiers
+        applyBestialRageModifiers(player);
+
+        // Legacy costs: Blindness (90 ticks) and Hunger (300 ticks)
+        player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 90, 0, false, true, true));
+        player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 300, 2, false, true, true));
+
+        // Per-player cooldown 45s (900 ticks), Active buff timer 15s (300 ticks)
+        PlayerProgression updated = prog
+                .setCooldown(WerewolfSkills.BESTIAL_RAGE, BESTIAL_RAGE_COOLDOWN_TICKS)
+                .setCooldown(WerewolfSkills.BESTIAL_RAGE_TIMER, BESTIAL_RAGE_DURATION_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+
+        // Immediate sync on cooldown start
+        player.syncData(ModAttachments.PROGRESSION);
+
+        player.sendSystemMessage(
+                Component.translatable("message.nocturna.bestial_rage_activated"),
+                true
+        );
+    }
+
+    public static void applyBestialRageModifiers(LivingEntity entity) {
+        removeBestialRageModifiers(entity);
+
+        AttributeInstance attack = entity.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack != null) {
+            attack.addTransientModifier(new AttributeModifier(
+                    MODIFIER_BESTIAL_RAGE_ATTACK_DAMAGE,
+                    0.08,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+            ));
+        }
+
+        AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.addTransientModifier(new AttributeModifier(
+                    MODIFIER_BESTIAL_RAGE_MOVEMENT_SPEED,
+                    0.08,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+            ));
+        }
+
+        AttributeInstance attackSpeed = entity.getAttribute(Attributes.ATTACK_SPEED);
+        if (attackSpeed != null) {
+            attackSpeed.addTransientModifier(new AttributeModifier(
+                    MODIFIER_BESTIAL_RAGE_ATTACK_SPEED,
+                    0.08,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+            ));
+        }
+    }
+
+    public static void removeBestialRageModifiers(LivingEntity entity) {
+        AttributeInstance attack = entity.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack != null) {
+            attack.removeModifier(MODIFIER_BESTIAL_RAGE_ATTACK_DAMAGE);
+        }
+
+        AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.removeModifier(MODIFIER_BESTIAL_RAGE_MOVEMENT_SPEED);
+        }
+
+        AttributeInstance attackSpeed = entity.getAttribute(Attributes.ATTACK_SPEED);
+        if (attackSpeed != null) {
+            attackSpeed.removeModifier(MODIFIER_BESTIAL_RAGE_ATTACK_SPEED);
         }
     }
 

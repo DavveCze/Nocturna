@@ -10,6 +10,10 @@
 - Používej ji jen jako zdroj herního designu, čísel, lore, textur a nápadů. používej mcp context-mode pro usnadnění a šetření tokenů.
 - NIKDY nekopíruj Forge 1.15.2 API ani ukládání hráčského stavu do `static` proměnných.
 
+## Hierarchie dokumentace
+- `docs/decisions/` je závazný zdroj pravdy pro současnou Nocturnu.
+- `docs/old_models_and_other_files/` je pouze historický archiv a inspirace (včetně `Supernaturals.md` a zdrojových modelů) — nic z něj neimplementuj, pokud o to v promptu výslovně nepožádám.
+
 ## Architektonická pravidla
 - Veškerý stav hráče (archetyp, forma, XP, body, odemčené schopnosti, cooldowny) patří výhradně konkrétnímu hráči (per-player data attachment), nikdy do statických polí.
 - Definice archetypů a schopností jsou sdílené a neměnné (immutable).

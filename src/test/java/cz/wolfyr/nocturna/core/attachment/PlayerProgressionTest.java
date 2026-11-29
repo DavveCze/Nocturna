@@ -90,4 +90,46 @@ class PlayerProgressionTest {
         assertEquals(120, deserialized.getCooldowns().get(wolfForm));
         assertEquals(Optional.of(moralPath), deserialized.getMoralPath());
     }
+
+    @Test
+    @DisplayName("Cooldown tracking, tick countdown, and automatic cleanup at zero")
+    void testCooldownTrackingAndCountdown() {
+        Identifier skillA = Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf/bestial_rage");
+        Identifier skillB = Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf/bloodlust");
+
+        PlayerProgression base = PlayerProgression.DEFAULT;
+        assertFalse(base.hasAnyCooldown());
+        assertEquals(0, base.getCooldown(skillA));
+        assertTrue(base.isCooldownReady(skillA));
+
+        // Set cooldowns
+        PlayerProgression withCooldowns = base.setCooldown(skillA, 3).setCooldown(skillB, 1);
+        assertTrue(withCooldowns.hasAnyCooldown());
+        assertEquals(3, withCooldowns.getCooldown(skillA));
+        assertEquals(1, withCooldowns.getCooldown(skillB));
+        assertFalse(withCooldowns.isCooldownReady(skillA));
+        assertFalse(withCooldowns.isCooldownReady(skillB));
+
+        // Tick 1: skillB reaches 0 and is removed, skillA becomes 2
+        PlayerProgression tick1 = withCooldowns.tickCooldowns();
+        assertEquals(2, tick1.getCooldown(skillA));
+        assertEquals(0, tick1.getCooldown(skillB));
+        assertFalse(tick1.isCooldownReady(skillA));
+        assertTrue(tick1.isCooldownReady(skillB));
+        assertFalse(tick1.getCooldowns().containsKey(skillB));
+
+        // Tick 2: skillA becomes 1
+        PlayerProgression tick2 = tick1.tickCooldowns();
+        assertEquals(1, tick2.getCooldown(skillA));
+
+        // Tick 3: skillA reaches 0 and is removed; map is now empty
+        PlayerProgression tick3 = tick2.tickCooldowns();
+        assertEquals(0, tick3.getCooldown(skillA));
+        assertTrue(tick3.isCooldownReady(skillA));
+        assertFalse(tick3.hasAnyCooldown());
+        assertTrue(tick3.getCooldowns().isEmpty());
+
+        // Subsequent ticks on empty map return immediately without error
+        assertSame(tick3, tick3.tickCooldowns());
+    }
 }

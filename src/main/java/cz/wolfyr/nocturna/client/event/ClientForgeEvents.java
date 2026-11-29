@@ -44,6 +44,13 @@ public final class ClientForgeEvents {
             }
         }
 
+        // Process key press to activate ability (defaults to Bestial Rage for attack branch)
+        while (NocturnaKeyMappings.ACTIVATE_ABILITY.consumeClick()) {
+            ClientPacketDistributor.sendToServer(
+                    new cz.wolfyr.nocturna.core.network.ActivateAbilityPayload(cz.wolfyr.nocturna.core.skill.WerewolfSkills.BESTIAL_RAGE)
+            );
+        }
+
         // Keep local player dimensions refreshed if form changed
         PlayerTransformation trans = mc.player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
         boolean isWolf = trans != null && trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF);

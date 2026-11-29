@@ -22,6 +22,11 @@ public final class Nocturna {
         // Register data attachments on the mod event bus
         ModAttachments.ATTACHMENT_TYPES.register(modEventBus);
 
+        // Register effects, items, and creative tabs
+        cz.wolfyr.nocturna.core.effect.ModMobEffects.MOB_EFFECTS.register(modEventBus);
+        cz.wolfyr.nocturna.core.item.ModItems.ITEMS.register(modEventBus);
+        cz.wolfyr.nocturna.core.item.ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
+
         // Register custom network payloads on the mod event bus
         modEventBus.addListener(cz.wolfyr.nocturna.core.network.ModNetwork::registerPayloadHandlers);
 
@@ -32,6 +37,7 @@ public final class Nocturna {
 
         // Register gameplay lifecycle and command listeners on the game event bus
         NeoForge.EVENT_BUS.register(CommonPlayerEvents.class);
+        NeoForge.EVENT_BUS.register(cz.wolfyr.nocturna.core.combat.CombatEventHandler.class);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
     }
 

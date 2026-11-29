@@ -33,6 +33,7 @@ public final class WerewolfSkills {
     public static final Identifier BLOODLUST = id("bloodlust");
     // Ultimate (ANY parent: bleeding or bloodlust)
     public static final Identifier BESTIAL_RAGE = id("bestial_rage");
+    public static final Identifier BESTIAL_RAGE_TIMER = id("bestial_rage_timer");
 
     // --- Defense Branch (8 skills) ---
     public static final Identifier FASTER_REGENERATION = id("faster_regeneration");

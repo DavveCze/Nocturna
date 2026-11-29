@@ -19,6 +19,11 @@ public final class ModNetwork {
                 UnlockAbilityPayload.STREAM_CODEC,
                 UnlockAbilityPayload::handle
         );
+        registrar.playToServer(
+                ActivateAbilityPayload.TYPE,
+                ActivateAbilityPayload.STREAM_CODEC,
+                ActivateAbilityPayload::handle
+        );
     }
 
     private ModNetwork() {}

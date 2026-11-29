@@ -25,5 +25,12 @@ public final class NocturnaKeyMappings {
             CATEGORY
     );
 
+    public static final KeyMapping ACTIVATE_ABILITY = new KeyMapping(
+            "key.nocturna.activate_ability",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_R),
+            CATEGORY
+    );
+
     private NocturnaKeyMappings() {}
 }

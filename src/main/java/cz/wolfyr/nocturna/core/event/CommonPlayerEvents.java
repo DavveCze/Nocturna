@@ -1,6 +1,7 @@
 package cz.wolfyr.nocturna.core.event;
 
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
+import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
 import cz.wolfyr.nocturna.core.transformation.TransformationManager;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
@@ -37,6 +38,7 @@ public final class CommonPlayerEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             // Ensure modifiers are cleaned up on respawned player entity
             TransformationManager.removeWolfFormModifiers(player);
+            SkillService.removeBestialRageModifiers(player);
 
             // Ensure transformation data reflects human form
             PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
@@ -78,9 +80,44 @@ public final class CommonPlayerEvents {
     }
 
     @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            SkillService.removeBestialRageModifiers(player);
+        }
+    }
+
+    @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             SkillService.tickPassiveEffects(player);
+            tickPlayerCooldowns(player);
+        }
+    }
+
+    private static void tickPlayerCooldowns(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        if (!prog.hasAnyCooldown()) {
+            return;
+        }
+
+        int activeTimerBefore = prog.getCooldown(cz.wolfyr.nocturna.core.skill.WerewolfSkills.BESTIAL_RAGE_TIMER);
+        PlayerProgression ticked = prog.tickCooldowns();
+        int activeTimerAfter = ticked.getCooldown(cz.wolfyr.nocturna.core.skill.WerewolfSkills.BESTIAL_RAGE_TIMER);
+
+        // Remove transient modifiers when active duration expires
+        if (activeTimerBefore > 0 && activeTimerAfter == 0) {
+            SkillService.removeBestialRageModifiers(player);
+        }
+
+        player.setData(ModAttachments.PROGRESSION, ticked);
+
+        // Network optimization: do not sync every tick (20x/s).
+        // Synchronize only when a cooldown expires or once per second (player.tickCount % 20 == 0).
+        boolean anyExpired = prog.getCooldowns().size() != ticked.getCooldowns().size();
+        boolean periodicSecondSync = (player.tickCount % 20 == 0);
+
+        if (anyExpired || periodicSecondSync) {
+            player.syncData(ModAttachments.PROGRESSION);
         }
     }
 }
