@@ -19,6 +19,10 @@ public final class NocturnaConstants {
     // Stable Attribute Modifier IDs
     public static final Identifier MODIFIER_WOLF_HEALTH = Identifier.fromNamespaceAndPath(MODID, "werewolf_wolf_form_health");
     public static final Identifier MODIFIER_WOLF_SPEED = Identifier.fromNamespaceAndPath(MODID, "werewolf_wolf_form_speed");
+    public static final Identifier MODIFIER_WOLF_ARMOR = Identifier.fromNamespaceAndPath(MODID, "werewolf_wolf_form_armor");
+    public static final double WOLF_ARMOR_BONUS = 11.0D;
+
+    public static final Identifier TAG_WOLF_FORM_ARMOR = Identifier.fromNamespaceAndPath(MODID, "wolf_form_armor");
 
     public static final Identifier MODIFIER_DIRE_HEALTH = Identifier.fromNamespaceAndPath(MODID, "werewolf_dire_form_health");
     public static final Identifier MODIFIER_DIRE_ARMOR = Identifier.fromNamespaceAndPath(MODID, "werewolf_dire_form_armor");

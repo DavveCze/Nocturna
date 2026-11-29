@@ -19,6 +19,7 @@ public final class ModCreativeTabs {
                     .icon(() -> new ItemStack(ModItems.BANDAGE.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.BANDAGE.get());
+                        output.accept(ModItems.MOON_PENDANT.get());
                     })
                     .build()
     );

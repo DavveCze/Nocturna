@@ -13,5 +13,11 @@ public final class ModItems {
             properties -> properties.stacksTo(16)
     );
 
+    public static final DeferredItem<MoonPendantItem> MOON_PENDANT = ITEMS.registerItem(
+            "moon_pendant",
+            MoonPendantItem::new,
+            properties -> properties.stacksTo(1)
+    );
+
     private ModItems() {}
 }

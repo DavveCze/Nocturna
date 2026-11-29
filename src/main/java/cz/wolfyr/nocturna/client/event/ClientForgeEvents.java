@@ -63,10 +63,11 @@ public final class ClientForgeEvents {
                         // Use vanilla wolf step with pitch 0.75 — same sound, just deeper/heavier.
                         // SoundEvents.WOLF_STEP is a Holder; extract the SoundEvent via .value().
                         net.minecraft.sounds.SoundEvent wolfStep = SoundEvents.WOLF_STEP.value();
+                        float volume = sound.getSound() != null ? sound.getVolume() : 0.15F;
                         event.setSound(new net.minecraft.client.resources.sounds.SimpleSoundInstance(
                                 wolfStep,
                                 sound.getSource(),
-                                sound.getVolume(),
+                                volume,
                                 0.75F,
                                 net.minecraft.util.RandomSource.create(),
                                 sx, sy, sz

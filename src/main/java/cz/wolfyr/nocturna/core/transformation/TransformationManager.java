@@ -6,21 +6,30 @@ import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
 import cz.wolfyr.nocturna.core.network.HowlAnimationPayload;
 import cz.wolfyr.nocturna.core.skill.WerewolfSkills;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariant;
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -69,6 +78,27 @@ public final class TransformationManager {
         cz.wolfyr.nocturna.core.skill.SkillService.applyPassiveModifiers(player);
     }
 
+    public static boolean isWolfFormArmor(ItemStack stack) {
+        return !stack.isEmpty() && stack.is(WOLF_FORM_ARMOR_TAG);
+    }
+
+    private static final TagKey<Item> WOLF_FORM_ARMOR_TAG =
+            TagKey.create(Registries.ITEM, NocturnaConstants.TAG_WOLF_FORM_ARMOR);
+
+    private static final Set<UUID> PENDANT_VOLUNTARY_GRANTS = ConcurrentHashMap.newKeySet();
+
+    public static void grantPendantVoluntaryTransform(UUID playerId) {
+        PENDANT_VOLUNTARY_GRANTS.add(playerId);
+    }
+
+    public static boolean hasPendantVoluntaryTransform(UUID playerId) {
+        return PENDANT_VOLUNTARY_GRANTS.contains(playerId);
+    }
+
+    public static void clearPendantVoluntaryTransform(UUID playerId) {
+        PENDANT_VOLUNTARY_GRANTS.remove(playerId);
+    }
+
     /**
      * Toggles between human form and wolf form for werewolves. Server-only.
      */
@@ -84,6 +114,13 @@ public final class TransformationManager {
         if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF)) {
             return revertToHuman(player);
         } else {
+            if (!checkAndConsumeManualTransformPermission(player)) {
+                return false;
+            }
+            PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+            if (prog.hasAbility(WerewolfSkills.DIRE_FORM) && player.getRandom().nextInt(5) == 0) {
+                return transformToDire(player);
+            }
             return transformToWolf(player);
         }
     }
@@ -103,8 +140,30 @@ public final class TransformationManager {
         if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)) {
             return revertToHuman(player);
         } else {
+            if (!checkAndConsumeManualTransformPermission(player)) {
+                return false;
+            }
             return transformToDire(player);
         }
+    }
+
+    private static boolean checkAndConsumeManualTransformPermission(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        boolean isNight = player.level() instanceof ServerLevel serverLevel
+                && MoonPhaseHelper.isNight(serverLevel.getOverworldClockTime());
+        boolean hasVoluntary = prog.hasAbility(WerewolfSkills.VOLUNTARY_SHAPESHIFTER);
+        boolean hasGrant = PENDANT_VOLUNTARY_GRANTS.contains(player.getUUID());
+
+        if (!TransformationRules.canManualTransform(player.isCreative(), prog.getLevel(), isNight, hasVoluntary, hasGrant)) {
+            player.sendSystemMessage(Component.translatable("message.nocturna.transform.locked"), true);
+            return false;
+        }
+
+        // Consume pendant grant only if it was actually needed
+        if (hasGrant && !TransformationRules.canManualTransform(player.isCreative(), prog.getLevel(), isNight, hasVoluntary, false)) {
+            PENDANT_VOLUNTARY_GRANTS.remove(player.getUUID());
+        }
+        return true;
     }
 
     /**
@@ -124,6 +183,12 @@ public final class TransformationManager {
 
         // Clean up Dire form if switching directly
         removeDireFormModifiers(player);
+
+        // Strip armor and enforce Wolf Form hand limits in Survival/Adventure
+        if (!player.isCreative()) {
+            stripEquipmentOnTransform(player, NocturnaConstants.FORM_WEREWOLF_WOLF);
+        }
+        autoEquipWolfArmor(player);
 
         // Apply attribute modifiers
         applyWolfFormModifiers(player);
@@ -157,6 +222,11 @@ public final class TransformationManager {
         // Clean up Wolf form if switching directly
         removeWolfFormModifiers(player);
 
+        // Strip armor and enforce Dire Form hand limits in Survival/Adventure
+        if (!player.isCreative()) {
+            stripEquipmentOnTransform(player, NocturnaConstants.FORM_WEREWOLF_DIRE);
+        }
+
         // Apply Dire Form attribute modifiers
         applyDireFormModifiers(player);
         player.heal((float) NocturnaConstants.DIRE_FORM_HEALTH_BONUS);
@@ -182,6 +252,10 @@ public final class TransformationManager {
             return true;
         }
 
+        if (TransformationRules.shouldUnEquipWolfArmorOnFormChange(trans.getActiveFormId(), NocturnaConstants.FORM_HUMAN)) {
+            unequipWolfArmor(player);
+        }
+
         removeWolfFormModifiers(player);
         removeDireFormModifiers(player);
         player.setData(ModAttachments.TRANSFORMATION, trans.withForm(NocturnaConstants.FORM_HUMAN));
@@ -205,6 +279,36 @@ public final class TransformationManager {
         if (speedAttr != null) {
             speedAttr.removeModifier(NocturnaConstants.MODIFIER_WOLF_SPEED);
         }
+
+        AttributeInstance armorAttr = player.getAttribute(Attributes.ARMOR);
+        if (armorAttr != null) {
+            armorAttr.removeModifier(NocturnaConstants.MODIFIER_WOLF_ARMOR);
+        }
+    }
+
+    public static void syncWolfArmorAttribute(ServerPlayer player) {
+        AttributeInstance armorAttr = player.getAttribute(Attributes.ARMOR);
+        if (armorAttr == null) {
+            return;
+        }
+        armorAttr.removeModifier(NocturnaConstants.MODIFIER_WOLF_ARMOR);
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF)
+                && isWolfFormArmor(player.getItemBySlot(EquipmentSlot.CHEST))) {
+            armorAttr.addTransientModifier(new AttributeModifier(
+                    NocturnaConstants.MODIFIER_WOLF_ARMOR,
+                    NocturnaConstants.WOLF_ARMOR_BONUS,
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
+        }
+    }
+
+    public static void unequipWolfArmor(ServerPlayer player) {
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (isWolfFormArmor(chest)) {
+            player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            moveOrDropItem(player, chest);
+        }
     }
 
     public static void applyWolfFormModifiers(ServerPlayer player) {
@@ -227,6 +331,8 @@ public final class TransformationManager {
                     AttributeModifier.Operation.ADD_MULTIPLIED_BASE
             ));
         }
+
+        syncWolfArmorAttribute(player);
     }
 
     /**
@@ -416,11 +522,100 @@ public final class TransformationManager {
     }
 
     /**
+     * Strips armor (with ~5% durability damage) and enforces hand restrictions when transforming
+     * in Survival/Adventure mode.
+     */
+    public static void stripEquipmentOnTransform(ServerPlayer player, Identifier targetForm) {
+        EquipmentSlot[] armorSlots = {
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+        };
+        for (EquipmentSlot slot : armorSlots) {
+            ItemStack armor = player.getItemBySlot(slot);
+            if (!armor.isEmpty()) {
+                boolean wolfArmor = isWolfFormArmor(armor);
+                if (TransformationRules.isArmorAllowedInForm(targetForm, slot, wolfArmor)) {
+                    continue;
+                }
+                player.setItemSlot(slot, ItemStack.EMPTY);
+                if (wolfArmor && slot == EquipmentSlot.CHEST) {
+                    // Unequip wolf_armor without 5% transformation stress penalty
+                    moveOrDropItem(player, armor);
+                    continue;
+                }
+                if (armor.isDamageableItem()) {
+                    int dmg = TransformationRules.calculateArmorStripDamage(armor.getMaxDamage());
+                    int newDamage = armor.getDamageValue() + dmg;
+                    if (newDamage >= armor.getMaxDamage()) {
+                        // Armor broke from transformation stress
+                        continue;
+                    }
+                    armor.setDamageValue(newDamage);
+                }
+                moveOrDropItem(player, armor);
+            }
+        }
+
+        if (NocturnaConstants.FORM_WEREWOLF_WOLF.equals(targetForm)) {
+            ItemStack offhand = player.getItemBySlot(EquipmentSlot.OFFHAND);
+            if (!offhand.isEmpty()) {
+                player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+                moveOrDropItem(player, offhand);
+            }
+        } else if (NocturnaConstants.FORM_WEREWOLF_DIRE.equals(targetForm)) {
+            for (EquipmentSlot hand : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND}) {
+                ItemStack held = player.getItemBySlot(hand);
+                if (!held.isEmpty() && !isAllowedInDireHand(held)) {
+                    player.setItemSlot(hand, ItemStack.EMPTY);
+                    player.drop(held, false);
+                }
+            }
+        }
+    }
+
+    /**
+     * Automatically equips Wolf Armor from the player's inventory when entering Wolf Form.
+     */
+    public static void autoEquipWolfArmor(ServerPlayer player) {
+        if (!player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
+            return;
+        }
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack stack = inv.getItem(i);
+            if (isWolfFormArmor(stack)) {
+                ItemStack toEquip = stack.copyWithCount(1);
+                stack.shrink(1);
+                player.setItemSlot(EquipmentSlot.CHEST, toEquip);
+                syncWolfArmorAttribute(player);
+                player.level().playSound(null, player.blockPosition(),
+                        net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_WOLF.value(),
+                        net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
+                return;
+            }
+        }
+    }
+
+    public static boolean isAllowedInDireHand(ItemStack stack) {
+        return stack.has(DataComponents.FOOD)
+                || stack.is(cz.wolfyr.nocturna.core.item.ModItems.MOON_PENDANT.get());
+    }
+
+    public static void moveOrDropItem(ServerPlayer player, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        if (!player.getInventory().add(stack)) {
+            player.drop(stack, false);
+        }
+    }
+
+    /**
      * Clears transient timers when a player disconnects or dies.
      */
     public static void clearPlayerTransientData(ServerPlayer player) {
         skyStareTicks.remove(player.getUUID());
         howlCooldown.remove(player.getUUID());
+        PENDANT_VOLUNTARY_GRANTS.remove(player.getUUID());
     }
 
     private TransformationManager() {}

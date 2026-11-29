@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import cz.wolfyr.nocturna.core.progression.ProgressionMath;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
@@ -16,7 +17,8 @@ import java.util.*;
  * Synchronized only to the owner player.
  */
 public final class PlayerProgression {
-    public static final PlayerProgression DEFAULT = new PlayerProgression(1, 0, 0, Set.of(), Map.of(), Optional.empty());
+    public static final int MAX_PENDANT_CHARGES = 1;
+    public static final PlayerProgression DEFAULT = new PlayerProgression(1, 0, 0, Set.of(), Map.of(), Optional.empty(), Optional.empty(), 0, -1L);
 
     public static final MapCodec<PlayerProgression> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.INT.optionalFieldOf("level", 1).forGetter(PlayerProgression::getLevel),
@@ -24,7 +26,10 @@ public final class PlayerProgression {
             Codec.INT.optionalFieldOf("skill_points", 0).forGetter(PlayerProgression::getSkillPoints),
             Identifier.CODEC.listOf().xmap(Set::copyOf, ArrayList::new).optionalFieldOf("unlocked_abilities", Set.of()).forGetter(PlayerProgression::getUnlockedAbilities),
             Codec.unboundedMap(Identifier.CODEC, Codec.INT).optionalFieldOf("cooldowns", Map.of()).forGetter(PlayerProgression::getCooldowns),
-            Identifier.CODEC.optionalFieldOf("moral_path").forGetter(PlayerProgression::getMoralPath)
+            Identifier.CODEC.optionalFieldOf("moral_path").forGetter(PlayerProgression::getMoralPath),
+            UUIDUtil.CODEC.optionalFieldOf("active_pendant_id").forGetter(PlayerProgression::getActivePendantId),
+            Codec.INT.optionalFieldOf("pendant_charges", 0).forGetter(PlayerProgression::getPendantCharges),
+            Codec.LONG.optionalFieldOf("suppressed_full_moon_day", -1L).forGetter(PlayerProgression::getSuppressedFullMoonDay)
     ).apply(instance, PlayerProgression::new));
 
     public static final Codec<PlayerProgression> CODEC = MAP_CODEC.codec();
@@ -37,17 +42,33 @@ public final class PlayerProgression {
     private final Set<Identifier> unlockedAbilities;
     private final Map<Identifier, Integer> cooldowns;
     private final Optional<Identifier> moralPath;
+    private final Optional<UUID> activePendantId;
+    private final int pendantCharges;
+    private final long suppressedFullMoonDay;
 
     public PlayerProgression(int level, int experience, int skillPoints,
                              Set<Identifier> unlockedAbilities,
                              Map<Identifier, Integer> cooldowns,
                              Optional<Identifier> moralPath) {
+        this(level, experience, skillPoints, unlockedAbilities, cooldowns, moralPath, Optional.empty(), 0, -1L);
+    }
+
+    public PlayerProgression(int level, int experience, int skillPoints,
+                             Set<Identifier> unlockedAbilities,
+                             Map<Identifier, Integer> cooldowns,
+                             Optional<Identifier> moralPath,
+                             Optional<UUID> activePendantId,
+                             int pendantCharges,
+                             long suppressedFullMoonDay) {
         this.level = Math.max(1, Math.min(level, ProgressionMath.LEVEL_CAP));
         this.experience = Math.max(0, experience);
         this.skillPoints = Math.max(0, skillPoints);
         this.unlockedAbilities = Set.copyOf(unlockedAbilities);
         this.cooldowns = Map.copyOf(cooldowns);
         this.moralPath = Objects.requireNonNull(moralPath, "moralPath cannot be null");
+        this.activePendantId = Objects.requireNonNull(activePendantId, "activePendantId cannot be null");
+        this.pendantCharges = Math.max(0, Math.min(pendantCharges, MAX_PENDANT_CHARGES));
+        this.suppressedFullMoonDay = suppressedFullMoonDay;
     }
 
     public int getLevel() {
@@ -74,6 +95,18 @@ public final class PlayerProgression {
         return moralPath;
     }
 
+    public Optional<UUID> getActivePendantId() {
+        return activePendantId;
+    }
+
+    public int getPendantCharges() {
+        return pendantCharges;
+    }
+
+    public long getSuppressedFullMoonDay() {
+        return suppressedFullMoonDay;
+    }
+
     public boolean hasAbility(Identifier abilityId) {
         return unlockedAbilities.contains(abilityId);
     }
@@ -98,7 +131,8 @@ public final class PlayerProgression {
             updated.put(abilityId, ticks);
         }
         return new PlayerProgression(this.level, this.experience, this.skillPoints,
-                this.unlockedAbilities, updated, this.moralPath);
+                this.unlockedAbilities, updated, this.moralPath,
+                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay);
     }
 
     /**
@@ -116,7 +150,8 @@ public final class PlayerProgression {
             }
         }
         return new PlayerProgression(this.level, this.experience, this.skillPoints,
-                this.unlockedAbilities, updated, this.moralPath);
+                this.unlockedAbilities, updated, this.moralPath,
+                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay);
     }
 
     /**
@@ -130,12 +165,14 @@ public final class PlayerProgression {
         int newLevel = ProgressionMath.getLevelForTotalXp(newTotalXp);
         int earnedPoints = ProgressionMath.calculateEarnedSkillPoints(this.level, newLevel);
         return new PlayerProgression(newLevel, newTotalXp, this.skillPoints + earnedPoints,
-                this.unlockedAbilities, this.cooldowns, this.moralPath);
+                this.unlockedAbilities, this.cooldowns, this.moralPath,
+                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay);
     }
 
     public PlayerProgression withSkillPoints(int points) {
         return new PlayerProgression(this.level, this.experience, Math.max(0, points),
-                this.unlockedAbilities, this.cooldowns, this.moralPath);
+                this.unlockedAbilities, this.cooldowns, this.moralPath,
+                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay);
     }
 
     public PlayerProgression addSkillPoints(int points) {
@@ -149,12 +186,32 @@ public final class PlayerProgression {
         Set<Identifier> updated = new HashSet<>(this.unlockedAbilities);
         updated.add(abilityId);
         return new PlayerProgression(this.level, this.experience, this.skillPoints,
-                updated, this.cooldowns, this.moralPath);
+                updated, this.cooldowns, this.moralPath,
+                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay);
     }
 
     public PlayerProgression withMoralPath(Identifier path) {
         return new PlayerProgression(this.level, this.experience, this.skillPoints,
-                this.unlockedAbilities, this.cooldowns, Optional.ofNullable(path));
+                this.unlockedAbilities, this.cooldowns, Optional.ofNullable(path),
+                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay);
+    }
+
+    public PlayerProgression withActivePendantId(UUID pendantId) {
+        return new PlayerProgression(this.level, this.experience, this.skillPoints,
+                this.unlockedAbilities, this.cooldowns, this.moralPath,
+                Optional.ofNullable(pendantId), this.pendantCharges, this.suppressedFullMoonDay);
+    }
+
+    public PlayerProgression withPendantCharges(int charges) {
+        return new PlayerProgression(this.level, this.experience, this.skillPoints,
+                this.unlockedAbilities, this.cooldowns, this.moralPath,
+                this.activePendantId, charges, this.suppressedFullMoonDay);
+    }
+
+    public PlayerProgression withSuppressedFullMoonDay(long day) {
+        return new PlayerProgression(this.level, this.experience, this.skillPoints,
+                this.unlockedAbilities, this.cooldowns, this.moralPath,
+                this.activePendantId, this.pendantCharges, day);
     }
 
     public PlayerProgression reset() {

@@ -49,16 +49,12 @@ public record ToggleFormPayload(Identifier targetForm) implements CustomPacketPa
                 Identifier target = payload.targetForm();
 
                 if (NocturnaConstants.FORM_WEREWOLF_DIRE.equals(target)) {
-                    if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)) {
-                        TransformationManager.revertToHuman(player);
-                    } else if (prog.hasAbility(WerewolfSkills.DIRE_FORM)) {
-                        TransformationManager.transformToDire(player);
+                    if (prog.hasAbility(WerewolfSkills.DIRE_FORM)) {
+                        TransformationManager.toggleDireForm(player);
                     }
                 } else if (NocturnaConstants.FORM_WEREWOLF_WOLF.equals(target)) {
-                    if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF)) {
-                        TransformationManager.revertToHuman(player);
-                    } else if (prog.hasAbility(NocturnaConstants.SKILL_WOLF_FORM)) {
-                        TransformationManager.transformToWolf(player);
+                    if (prog.hasAbility(NocturnaConstants.SKILL_WOLF_FORM)) {
+                        TransformationManager.toggleWolfForm(player);
                     }
                 } else if (NocturnaConstants.FORM_HUMAN.equals(target)) {
                     TransformationManager.revertToHuman(player);

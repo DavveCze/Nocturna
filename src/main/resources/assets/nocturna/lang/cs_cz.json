@@ -101,5 +101,23 @@
   "skill.nocturna.werewolf.voluntary_shapeshifter.desc": "Můžeš se přeměnit kdykoliv chceš (nezávisle na denní době či fázi měsíce).",
 
   "subtitles.nocturna.entity.werewolf.dire_howl": "Vlkodlak hrdelně vyje",
-  "subtitles.nocturna.entity.werewolf.dire_step": "Těžké dunivé kroky bestie"
+  "subtitles.nocturna.entity.werewolf.dire_step": "Těžké dunivé kroky bestie",
+
+  "item.nocturna.moon_pendant": "Měsíční přívěsek",
+  "tooltip.nocturna.pendant.unbound": "Připraven k propojení s měsícem",
+  "tooltip.nocturna.pendant.bound": "Spojeno s tvou duší",
+  "tooltip.nocturna.pendant.charges": "Nabití: %s/%s",
+  "tooltip.nocturna.pendant.exhausted": "Vyhaslý — bez vazby",
+  "tooltip.nocturna.pendant.foreign": "Patří jinému vlkodlakovi",
+
+  "message.nocturna.transform.locked": "Svou přeměnu zatím nedokážeš ovládnout.",
+  "message.nocturna.full_moon.approaching": "Měsíc sílí...",
+  "message.nocturna.full_moon.forced": "Úplněk si vynucuje tvou přeměnu!",
+  "message.nocturna.pendant.not_werewolf": "Měsíční přívěsek může použít pouze vlkodlak.",
+  "message.nocturna.pendant.bound": "Měsíční přívěsek byl navázán na tvou duši.",
+  "message.nocturna.pendant.no_charges": "Přívěsek nemá žádné nabití. Nabij ho v noci pod měsícem.",
+  "message.nocturna.pendant.suppressed": "Měsíční přívěsek potlačil dnešní úplněk.",
+  "message.nocturna.pendant.granted": "Měsíční přívěsek ti umožnil jednu dobrovolnou přeměnu.",
+  "message.nocturna.pendant.exhausted": "Tento přívěsek je vyhaslý a už ho nelze znovu propojit.",
+  "message.nocturna.pendant.foreign": "Tento přívěsek patří jinému vlkodlakovi."
 }

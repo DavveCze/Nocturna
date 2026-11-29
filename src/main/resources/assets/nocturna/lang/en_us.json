@@ -101,5 +101,23 @@
   "skill.nocturna.werewolf.voluntary_shapeshifter.desc": "Transform at will at any time, completely independent of daytime or moon phase.",
 
   "subtitles.nocturna.entity.werewolf.dire_howl": "Werewolf howls gutturally",
-  "subtitles.nocturna.entity.werewolf.dire_step": "Heavy beast footsteps thud"
+  "subtitles.nocturna.entity.werewolf.dire_step": "Heavy beast footsteps thud",
+
+  "item.nocturna.moon_pendant": "Moon Pendant",
+  "tooltip.nocturna.pendant.unbound": "Ready to bind with the moon",
+  "tooltip.nocturna.pendant.bound": "Bound to your soul",
+  "tooltip.nocturna.pendant.charges": "Charges: %s/%s",
+  "tooltip.nocturna.pendant.exhausted": "Exhausted — no bond",
+  "tooltip.nocturna.pendant.foreign": "Belongs to another werewolf",
+
+  "message.nocturna.transform.locked": "You cannot control your transformation yet.",
+  "message.nocturna.full_moon.approaching": "The moon grows stronger...",
+  "message.nocturna.full_moon.forced": "The full moon forces your transformation!",
+  "message.nocturna.pendant.not_werewolf": "Only a werewolf can attune the Moon Pendant.",
+  "message.nocturna.pendant.bound": "The Moon Pendant is now bound to your soul.",
+  "message.nocturna.pendant.no_charges": "The Moon Pendant has no charges. Recharge it under moonlight.",
+  "message.nocturna.pendant.suppressed": "The Moon Pendant suppresses tonight's full moon.",
+  "message.nocturna.pendant.granted": "The Moon Pendant grants you one voluntary transformation.",
+  "message.nocturna.pendant.exhausted": "This Moon Pendant is exhausted and can never be bound again.",
+  "message.nocturna.pendant.foreign": "This Moon Pendant belongs to another werewolf."
 }
