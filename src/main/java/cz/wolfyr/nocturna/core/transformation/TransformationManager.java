@@ -197,6 +197,7 @@ public final class TransformationManager {
 
         // Update transformation attachment
         player.setData(ModAttachments.TRANSFORMATION, trans.withForm(NocturnaConstants.FORM_WEREWOLF_WOLF));
+        cz.wolfyr.nocturna.core.skill.SkillService.applyPassiveModifiers(player);
         syncLunarModifiers(player);
         player.refreshDimensions();
         return true;
@@ -235,6 +236,7 @@ public final class TransformationManager {
 
         // Update transformation attachment
         player.setData(ModAttachments.TRANSFORMATION, trans.withForm(NocturnaConstants.FORM_WEREWOLF_DIRE));
+        cz.wolfyr.nocturna.core.skill.SkillService.applyPassiveModifiers(player);
         syncLunarModifiers(player);
         player.refreshDimensions();
         return true;
@@ -264,6 +266,7 @@ public final class TransformationManager {
         removeDireFormModifiers(player);
         removeLunarModifiers(player);
         player.setData(ModAttachments.TRANSFORMATION, trans.withForm(NocturnaConstants.FORM_HUMAN));
+        cz.wolfyr.nocturna.core.skill.SkillService.applyPassiveModifiers(player);
         player.refreshDimensions();
         return true;
     }

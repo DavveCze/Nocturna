@@ -68,9 +68,9 @@ class DireFormTransformationTest {
     @Test
     @DisplayName("NocturnaConstants defines correct Dire Form modifier values and IDs")
     void testDireFormConstants() {
-        assertEquals(15.0, NocturnaConstants.DIRE_FORM_HEALTH_BONUS);
-        assertEquals(10.0, NocturnaConstants.DIRE_FORM_ARMOR_BONUS);
-        assertEquals(2.0, NocturnaConstants.DIRE_FORM_DAMAGE_BONUS);
+        assertEquals(24.0, NocturnaConstants.DIRE_FORM_HEALTH_BONUS);
+        assertEquals(11.0, NocturnaConstants.DIRE_FORM_ARMOR_BONUS);
+        assertEquals(8.0, NocturnaConstants.DIRE_FORM_DAMAGE_BONUS);
         assertEquals(0.20, NocturnaConstants.DIRE_FORM_SPEED_BONUS);
         assertEquals(0.30, NocturnaConstants.DIRE_FORM_KNOCKBACK_BONUS);
         assertEquals(-0.10, NocturnaConstants.DIRE_CROUCH_RANGE_PENALTY);

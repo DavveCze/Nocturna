@@ -25,6 +25,9 @@ public final class SkillService {
     public static final Identifier MODIFIER_STRENGTH =
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf_strength");
 
+    public static final Identifier MODIFIER_ARMOR =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf_armor");
+
     public static final Identifier MODIFIER_ARMOR_TOUGHNESS =
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf_armor_toughness");
 
@@ -196,61 +199,72 @@ public final class SkillService {
     }
 
     /**
-     * Applies/refreshes passive attribute modifiers (strength, armor toughness).
-     * Ensures only the highest tier is active and cleans up previous tiers.
+     * Form-scaled passive attribute bonuses for a werewolf.
+     */
+    public record PassiveBonuses(double attackDamage, double armor, double armorToughness) {
+        public static final PassiveBonuses ZERO = new PassiveBonuses(0.0, 0.0, 0.0);
+    }
+
+    /**
+     * Pure, testable calculation of form-scaled passive bonuses (Strength I-III, Armor I-III).
+     */
+    public static PassiveBonuses calculatePassiveBonuses(Identifier form, PlayerProgression prog) {
+        boolean isDire = NocturnaConstants.FORM_WEREWOLF_DIRE.equals(form);
+        boolean isWolf = NocturnaConstants.FORM_WEREWOLF_WOLF.equals(form);
+
+        double attackDamage = 0.0;
+        if (prog.hasAbility(WerewolfSkills.STRENGTH_3)) {
+            attackDamage = isDire ? 4.0 : (isWolf ? 3.0 : 1.5);
+        } else if (prog.hasAbility(WerewolfSkills.STRENGTH_2)) {
+            attackDamage = isDire ? 3.0 : (isWolf ? 2.0 : 1.0);
+        } else if (prog.hasAbility(WerewolfSkills.STRENGTH_1)) {
+            attackDamage = isDire ? 2.0 : (isWolf ? 1.0 : 0.5);
+        }
+
+        double armor = 0.0;
+        double armorToughness = 0.0;
+        if (prog.hasAbility(WerewolfSkills.ARMOR_3)) {
+            armor = isDire ? 9.0 : 0.0;
+            armorToughness = isDire ? 8.0 : (isWolf ? 4.0 : 0.0);
+        } else if (prog.hasAbility(WerewolfSkills.ARMOR_2)) {
+            armor = isDire ? 6.0 : 0.0;
+            armorToughness = isDire ? 4.0 : (isWolf ? 2.0 : 0.0);
+        } else if (prog.hasAbility(WerewolfSkills.ARMOR_1)) {
+            armor = isDire ? 3.0 : 0.0;
+            armorToughness = isDire ? 2.0 : (isWolf ? 1.0 : 0.0);
+        }
+
+        return new PassiveBonuses(attackDamage, armor, armorToughness);
+    }
+
+    /**
+     * Applies/refreshes form-scaled passive attribute modifiers (strength, armor, armor toughness).
+     * Ensures only the highest tier is active and cleans up previous/other-form modifiers.
      */
     public static void applyPassiveModifiers(ServerPlayer player) {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
 
-        boolean isWerewolf = trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+        PassiveBonuses bonuses = trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)
+                ? calculatePassiveBonuses(trans.getActiveFormId(), prog)
+                : PassiveBonuses.ZERO;
 
-        // 1. Attack Damage (Strength I: +2, Strength II: +3, Strength III: +4)
-        AttributeInstance attackAttr = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (attackAttr != null) {
-            attackAttr.removeModifier(MODIFIER_STRENGTH);
-            if (isWerewolf) {
-                double bonus = 0.0;
-                if (prog.hasAbility(WerewolfSkills.STRENGTH_3)) {
-                    bonus = 4.0;
-                } else if (prog.hasAbility(WerewolfSkills.STRENGTH_2)) {
-                    bonus = 3.0;
-                } else if (prog.hasAbility(WerewolfSkills.STRENGTH_1)) {
-                    bonus = 2.0;
-                }
+        applyOrRemoveModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_STRENGTH, bonuses.attackDamage());
+        applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR), MODIFIER_ARMOR, bonuses.armor());
+        applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR_TOUGHNESS), MODIFIER_ARMOR_TOUGHNESS, bonuses.armorToughness());
+    }
 
-                if (bonus > 0.0) {
-                    attackAttr.addTransientModifier(new AttributeModifier(
-                            MODIFIER_STRENGTH,
-                            bonus,
-                            AttributeModifier.Operation.ADD_VALUE
-                    ));
-                }
-            }
+    private static void applyOrRemoveModifier(AttributeInstance attr, Identifier modifierId, double amount) {
+        if (attr == null) {
+            return;
         }
-
-        // 2. Armor Toughness (Armor I: +2, Armor II: +4, Armor III: +8)
-        AttributeInstance toughnessAttr = player.getAttribute(Attributes.ARMOR_TOUGHNESS);
-        if (toughnessAttr != null) {
-            toughnessAttr.removeModifier(MODIFIER_ARMOR_TOUGHNESS);
-            if (isWerewolf) {
-                double bonus = 0.0;
-                if (prog.hasAbility(WerewolfSkills.ARMOR_3)) {
-                    bonus = 8.0;
-                } else if (prog.hasAbility(WerewolfSkills.ARMOR_2)) {
-                    bonus = 4.0;
-                } else if (prog.hasAbility(WerewolfSkills.ARMOR_1)) {
-                    bonus = 2.0;
-                }
-
-                if (bonus > 0.0) {
-                    toughnessAttr.addTransientModifier(new AttributeModifier(
-                            MODIFIER_ARMOR_TOUGHNESS,
-                            bonus,
-                            AttributeModifier.Operation.ADD_VALUE
-                    ));
-                }
-            }
+        attr.removeModifier(modifierId);
+        if (amount > 0.0) {
+            attr.addTransientModifier(new AttributeModifier(
+                    modifierId,
+                    amount,
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
         }
     }
 
