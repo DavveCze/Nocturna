@@ -275,6 +275,12 @@ public final class SkillService {
             regenAmp = 0; // Regeneration I
         }
 
+        // Dire Form always has passive regeneration +1 tier above normal form regeneration
+        boolean isDire = trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE);
+        if (isDire) {
+            regenAmp = (regenAmp >= 0) ? regenAmp + 1 : 1; // Minimum Regeneration II in Dire Form
+        }
+
         if (regenAmp >= 0) {
             player.addEffect(new MobEffectInstance(
                     MobEffects.REGENERATION,
@@ -284,6 +290,13 @@ public final class SkillService {
                     false, // visible particles
                     true   // icon
             ));
+
+            // Direct heal every 40 ticks (2 seconds) so supernatural werewolf regeneration
+            // ALWAYS restores health, even when the hunger bar is depleted or when under Hunger effect
+            if (player.getHealth() < player.getMaxHealth()) {
+                float healAmount = (regenAmp >= 2) ? 2.0F : (regenAmp >= 1 ? 1.5F : 1.0F);
+                player.heal(healAmount);
+            }
         }
     }
 

@@ -1,6 +1,7 @@
 package cz.wolfyr.nocturna.client.event;
 
 import cz.wolfyr.nocturna.client.key.NocturnaKeyMappings;
+import cz.wolfyr.nocturna.client.renderer.DireFormRenderer;
 import cz.wolfyr.nocturna.client.renderer.WolfFormRenderer;
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
@@ -8,8 +9,12 @@ import cz.wolfyr.nocturna.core.network.ToggleFormPayload;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -17,19 +22,82 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
+import java.util.List;
+
 @EventBusSubscriber(modid = NocturnaConstants.MODID, value = Dist.CLIENT)
 public final class ClientForgeEvents {
+    private static Identifier lastFormId = NocturnaConstants.FORM_HUMAN;
+    private static boolean hadNearbyEntities = false;
+    private static int awareCooldown = 0;
+    /** Tracks last sprint state to trigger refreshDimensions only on sprint transition. */
+    private static boolean wasSprinting = false;
 
     @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) {
+    public static void onPlaySound(net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) {
+        net.minecraft.client.resources.sounds.SoundInstance sound = event.getSound();
+        if (sound == null) {
             return;
         }
 
-        // Process key press to toggle form
+        // Intercept player footstep sounds when in Dire Form.
+        // Replace them with the vanilla wolf step sound at a lower pitch (0.75)
+        // so the Dire Form sounds like a large, heavy beast without custom OGG files.
+        String path = sound.getIdentifier().getPath();
+        if (path.contains("step")) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.level == null) {
+                return;
+            }
+
+            double sx = sound.getX();
+            double sy = sound.getY();
+            double sz = sound.getZ();
+
+            // Find if a Dire Form werewolf player stepped at this location
+            for (Player player : mc.level.players()) {
+                PlayerTransformation trans = player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
+                if (trans != null && trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)) {
+                    double distSq = player.distanceToSqr(sx, sy, sz);
+                    // Match step sound origin within player's immediate footprint (< 2.5 blocks)
+                    if (distSq < 6.25) {
+                        // Use vanilla wolf step with pitch 0.75 — same sound, just deeper/heavier.
+                        // SoundEvents.WOLF_STEP is a Holder; extract the SoundEvent via .value().
+                        net.minecraft.sounds.SoundEvent wolfStep = SoundEvents.WOLF_STEP.value();
+                        event.setSound(new net.minecraft.client.resources.sounds.SimpleSoundInstance(
+                                wolfStep,
+                                sound.getSource(),
+                                sound.getVolume(),
+                                0.75F,
+                                net.minecraft.util.RandomSource.create(),
+                                sx, sy, sz
+                        ));
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        DireFormRenderer.tickActiveHowls();
+        DireFormRenderer.tickActiveAware();
+
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            hadNearbyEntities = false;
+            awareCooldown = 0;
+            return;
+        }
+
+        // Process key press to toggle Wolf Form
         while (NocturnaKeyMappings.TOGGLE_FORM.consumeClick()) {
-            ClientPacketDistributor.sendToServer(new ToggleFormPayload());
+            ClientPacketDistributor.sendToServer(new ToggleFormPayload(NocturnaConstants.FORM_WEREWOLF_WOLF));
+        }
+
+        // Process key press to toggle Dire Form
+        while (NocturnaKeyMappings.TOGGLE_DIRE_FORM.consumeClick()) {
+            ClientPacketDistributor.sendToServer(new ToggleFormPayload(NocturnaConstants.FORM_WEREWOLF_DIRE));
         }
 
         // Process key press to open skill tree screen
@@ -51,12 +119,57 @@ public final class ClientForgeEvents {
             );
         }
 
-        // Keep local player dimensions refreshed if form changed
+        // Refresh player dimensions whenever transformation form changes
         PlayerTransformation trans = mc.player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
-        boolean isWolf = trans != null && trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF);
-        boolean currentBbIsWolf = mc.player.getBbHeight() < 1.0F;
-        if (isWolf != currentBbIsWolf) {
+        Identifier currentForm = trans != null ? trans.getActiveFormId() : NocturnaConstants.FORM_HUMAN;
+        if (!currentForm.equals(lastFormId)) {
+            lastFormId = currentForm;
             mc.player.refreshDimensions();
+        }
+
+        // Refresh eye-height when sprint state changes in Dire Form.
+        // EntityEvent.Size uses isSprinting() to lower the eye position during the four-legged run,
+        // so dimensions must be refreshed on each sprint transition.
+        boolean isDireNow = trans != null && trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE);
+        boolean sprintingNow = mc.player.isSprinting();
+        if (isDireNow && sprintingNow != wasSprinting) {
+            mc.player.refreshDimensions();
+        }
+        wasSprinting = sprintingNow;
+
+        // Aware trigger logic for Dire Form: triggers once when an entity enters 15-block radius
+        boolean isDire = isDireNow;
+        if (isDire && mc.level != null) {
+            if (awareCooldown > 0) {
+                awareCooldown--;
+            }
+
+            AABB box = mc.player.getBoundingBox().inflate(15.0);
+            List<LivingEntity> nearby = mc.level.getEntitiesOfClass(
+                    LivingEntity.class,
+                    box,
+                    e -> e != mc.player && e.isAlive() && !e.isSpectator()
+            );
+            boolean hasNearby = !nearby.isEmpty();
+
+            // Trigger only when an entity first enters the radius and cooldown is ready
+            if (hasNearby && !hadNearbyEntities && awareCooldown <= 0) {
+                DireFormRenderer.triggerAware(mc.player.getId(), 120); // 120 ticks = 6.0s (full aware animation)
+                awareCooldown = 200; // 10 seconds cooldown before aware can trigger again
+
+                // In first-person camera, show an immersive warning if another player is approaching
+                boolean hasPlayer = nearby.stream().anyMatch(e -> e instanceof Player);
+                if (hasPlayer && mc.options.getCameraType().isFirstPerson()) {
+                    mc.player.sendOverlayMessage(
+                            net.minecraft.network.chat.Component.translatable("message.nocturna.player_approaching")
+                    );
+                }
+            }
+
+            hadNearbyEntities = hasNearby;
+        } else {
+            hadNearbyEntities = false;
+            awareCooldown = 0;
         }
     }
 
@@ -75,6 +188,7 @@ public final class ClientForgeEvents {
 
         PlayerTransformation trans = player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
         boolean isWolf = trans != null && trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF);
+        boolean isDire = trans != null && trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE);
 
         if (isWolf) {
             // Cancel vanilla humanoid player rendering
@@ -87,9 +201,20 @@ public final class ClientForgeEvents {
 
             // Render custom AdultWolfModel with our werewolf wolf texture
             WolfFormRenderer.renderWolf(renderState, event.getPoseStack(), event.getSubmitNodeCollector());
+        } else if (isDire) {
+            // Cancel vanilla humanoid player rendering
+            event.setCanceled(true);
+
+            // Ensure dimensions on client reflect dire form
+            if (player.getBbHeight() < 2.0F) {
+                player.refreshDimensions();
+            }
+
+            // Render custom GeckoLib 5 model & animations
+            DireFormRenderer.render(renderState, event.getPoseStack(), event.getSubmitNodeCollector(), event.getPartialTick());
         } else {
-            // Reverted to human: ensure dimensions and eye height are restored if still small
-            if (player.getBbHeight() < 1.0F) {
+            // Reverted to human: ensure dimensions and eye height are restored if still altered
+            if (player.getBbHeight() < 1.5F || player.getBbHeight() > 2.0F) {
                 player.refreshDimensions();
             }
         }

@@ -3,12 +3,26 @@ package cz.wolfyr.nocturna.core.transformation;
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
+import cz.wolfyr.nocturna.core.network.HowlAnimationPayload;
+import cz.wolfyr.nocturna.core.skill.WerewolfSkills;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.wolf.WolfSoundVariant;
+import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Server-authoritative manager for player transformations and attribute modifiers.
@@ -75,6 +89,25 @@ public final class TransformationManager {
     }
 
     /**
+     * Toggles between human form and dire form for werewolves. Server-only.
+     */
+    public static boolean toggleDireForm(ServerPlayer player) {
+        if (player.level().isClientSide()) {
+            return false;
+        }
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            return false;
+        }
+
+        if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)) {
+            return revertToHuman(player);
+        } else {
+            return transformToDire(player);
+        }
+    }
+
+    /**
      * Transforms the player into Wolf Form and applies attribute modifiers.
      */
     public static boolean transformToWolf(ServerPlayer player) {
@@ -89,12 +122,47 @@ public final class TransformationManager {
             return true;
         }
 
+        // Clean up Dire form if switching directly
+        removeDireFormModifiers(player);
+
         // Apply attribute modifiers
         applyWolfFormModifiers(player);
         player.heal((float) NocturnaConstants.WOLF_FORM_HEALTH_BONUS);
 
         // Update transformation attachment
         player.setData(ModAttachments.TRANSFORMATION, trans.withForm(NocturnaConstants.FORM_WEREWOLF_WOLF));
+        player.refreshDimensions();
+        return true;
+    }
+
+    /**
+     * Transforms the player into Dire Form and applies attribute modifiers.
+     */
+    public static boolean transformToDire(ServerPlayer player) {
+        if (player.level().isClientSide()) {
+            return false;
+        }
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            return false;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        if (!prog.hasAbility(WerewolfSkills.DIRE_FORM)) {
+            return false;
+        }
+        if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)) {
+            return true;
+        }
+
+        // Clean up Wolf form if switching directly
+        removeWolfFormModifiers(player);
+
+        // Apply Dire Form attribute modifiers
+        applyDireFormModifiers(player);
+        player.heal((float) NocturnaConstants.DIRE_FORM_HEALTH_BONUS);
+
+        // Update transformation attachment
+        player.setData(ModAttachments.TRANSFORMATION, trans.withForm(NocturnaConstants.FORM_WEREWOLF_DIRE));
         player.refreshDimensions();
         return true;
     }
@@ -109,11 +177,13 @@ public final class TransformationManager {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         if (trans.isHuman()) {
             removeWolfFormModifiers(player);
+            removeDireFormModifiers(player);
             player.refreshDimensions();
             return true;
         }
 
         removeWolfFormModifiers(player);
+        removeDireFormModifiers(player);
         player.setData(ModAttachments.TRANSFORMATION, trans.withForm(NocturnaConstants.FORM_HUMAN));
         player.refreshDimensions();
         return true;
@@ -157,6 +227,200 @@ public final class TransformationManager {
                     AttributeModifier.Operation.ADD_MULTIPLIED_BASE
             ));
         }
+    }
+
+    /**
+     * Removes Dire Form attribute modifiers and Hunger effect cleanly.
+     */
+    public static void removeDireFormModifiers(ServerPlayer player) {
+        AttributeInstance healthAttr = player.getAttribute(Attributes.MAX_HEALTH);
+        if (healthAttr != null) {
+            healthAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_HEALTH);
+            if (player.getHealth() > player.getMaxHealth()) {
+                player.setHealth(player.getMaxHealth());
+            }
+        }
+
+        AttributeInstance armorAttr = player.getAttribute(Attributes.ARMOR);
+        if (armorAttr != null) {
+            armorAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_ARMOR);
+        }
+
+        AttributeInstance damageAttr = player.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (damageAttr != null) {
+            damageAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_DAMAGE);
+        }
+
+        AttributeInstance speedAttr = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speedAttr != null) {
+            speedAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_SPEED);
+        }
+
+        AttributeInstance kbAttr = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kbAttr != null) {
+            kbAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_KNOCKBACK);
+        }
+
+        AttributeInstance rangeAttr = player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
+        if (rangeAttr != null) {
+            rangeAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_CROUCH_RANGE);
+        }
+
+        if (player.hasEffect(MobEffects.HUNGER)) {
+            player.removeEffect(MobEffects.HUNGER);
+        }
+    }
+
+    public static void applyDireFormModifiers(ServerPlayer player) {
+        AttributeInstance healthAttr = player.getAttribute(Attributes.MAX_HEALTH);
+        if (healthAttr != null) {
+            healthAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_HEALTH);
+            healthAttr.addTransientModifier(new AttributeModifier(
+                    NocturnaConstants.MODIFIER_DIRE_HEALTH,
+                    NocturnaConstants.DIRE_FORM_HEALTH_BONUS,
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
+        }
+
+        AttributeInstance armorAttr = player.getAttribute(Attributes.ARMOR);
+        if (armorAttr != null) {
+            armorAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_ARMOR);
+            armorAttr.addTransientModifier(new AttributeModifier(
+                    NocturnaConstants.MODIFIER_DIRE_ARMOR,
+                    NocturnaConstants.DIRE_FORM_ARMOR_BONUS,
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
+        }
+
+        AttributeInstance damageAttr = player.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (damageAttr != null) {
+            damageAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_DAMAGE);
+            damageAttr.addTransientModifier(new AttributeModifier(
+                    NocturnaConstants.MODIFIER_DIRE_DAMAGE,
+                    NocturnaConstants.DIRE_FORM_DAMAGE_BONUS,
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
+        }
+
+        AttributeInstance speedAttr = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speedAttr != null) {
+            speedAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_SPEED);
+            speedAttr.addTransientModifier(new AttributeModifier(
+                    NocturnaConstants.MODIFIER_DIRE_SPEED,
+                    NocturnaConstants.DIRE_FORM_SPEED_BONUS,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_BASE
+            ));
+        }
+
+        AttributeInstance kbAttr = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kbAttr != null) {
+            kbAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_KNOCKBACK);
+            kbAttr.addTransientModifier(new AttributeModifier(
+                    NocturnaConstants.MODIFIER_DIRE_KNOCKBACK,
+                    NocturnaConstants.DIRE_FORM_KNOCKBACK_BONUS,
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
+        }
+    }
+
+    private static final Map<UUID, Integer> skyStareTicks = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> howlCooldown = new ConcurrentHashMap<>();
+
+    /**
+     * Ticks periodic effects for Dire Form (Hunger).
+     * Werewolf passive regeneration is handled authoritatively in SkillService.tickPassiveEffects (+1 tier).
+     */
+    public static void tickDireFormEffects(ServerPlayer player) {
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)) {
+            // Apply periodic hunger (Hunger I every 80 ticks for 100 ticks, not resetting every single tick)
+            if (player.tickCount % 80 == 0) {
+                player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 100, 0, true, false, true));
+            }
+        }
+    }
+
+    /**
+     * Updates attack reach penalty when crouching in Dire Form (menší dosah o 10% při útoku tlamou na čtyřech).
+     */
+    public static void updateDireCrouchReach(ServerPlayer player) {
+        PlayerTransformation trans = player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
+        AttributeInstance rangeAttr = player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
+        if (rangeAttr != null) {
+            boolean isDireCrouching = trans != null
+                    && trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)
+                    && player.isCrouching();
+
+            if (isDireCrouching) {
+                if (!rangeAttr.hasModifier(NocturnaConstants.MODIFIER_DIRE_CROUCH_RANGE)) {
+                    rangeAttr.addTransientModifier(new AttributeModifier(
+                            NocturnaConstants.MODIFIER_DIRE_CROUCH_RANGE,
+                            NocturnaConstants.DIRE_CROUCH_RANGE_PENALTY,
+                            AttributeModifier.Operation.ADD_MULTIPLIED_BASE
+                    ));
+                }
+            } else {
+                if (rangeAttr.hasModifier(NocturnaConstants.MODIFIER_DIRE_CROUCH_RANGE)) {
+                    rangeAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_CROUCH_RANGE);
+                }
+            }
+        }
+    }
+
+    /**
+     * Checks if a Dire Form werewolf player stares up at the night sky for 3 seconds (60 ticks).
+     * If so, plays a howling sound and broadcasts a HowlAnimationPayload to all tracking clients.
+     */
+    public static void tickDireFormSkyStare(ServerPlayer player) {
+        PlayerTransformation trans = player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
+        if (trans == null || !trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)) {
+            skyStareTicks.remove(player.getUUID());
+            howlCooldown.remove(player.getUUID());
+            return;
+        }
+
+        UUID uuid = player.getUUID();
+        int cd = howlCooldown.getOrDefault(uuid, 0);
+        if (cd > 0) {
+            howlCooldown.put(uuid, cd - 1);
+            skyStareTicks.remove(uuid);
+            return;
+        }
+
+        boolean isNight = player.level().getSkyDarken() >= 4;
+        boolean canSeeSky = player.level().canSeeSky(player.blockPosition().above(2));
+        boolean lookingAtSky = player.getXRot() <= -45.0F;
+
+        if (isNight && canSeeSky && lookingAtSky) {
+            int ticks = skyStareTicks.getOrDefault(uuid, 0) + 1;
+            if (ticks >= 60) {
+                triggerDireHowl(player);
+                skyStareTicks.remove(uuid);
+                howlCooldown.put(uuid, 200); // 10s cooldown before staring can trigger another howl
+            } else {
+                skyStareTicks.put(uuid, ticks);
+            }
+        } else {
+            skyStareTicks.remove(uuid);
+        }
+    }
+
+    /**
+     * Executes the Dire Form howl: plays custom deep guttural howl sound to nearby entities and sends animation packet to clients.
+     */
+    public static void triggerDireHowl(ServerPlayer player) {
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                cz.wolfyr.nocturna.core.sound.ModSounds.WEREWOLF_DIRE_HOWL.value(),
+                SoundSource.PLAYERS, 3.0F, 0.85F);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new HowlAnimationPayload(player.getId()));
+    }
+
+    /**
+     * Clears transient timers when a player disconnects or dies.
+     */
+    public static void clearPlayerTransientData(ServerPlayer player) {
+        skyStareTicks.remove(player.getUUID());
+        howlCooldown.remove(player.getUUID());
     }
 
     private TransformationManager() {}

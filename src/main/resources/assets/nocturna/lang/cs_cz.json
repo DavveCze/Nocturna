@@ -1,12 +1,14 @@
 {
   "key.categories.nocturna": "Nocturna",
-  "key.nocturna.toggle_form": "Přeměna do vlkodlaka",
+  "key.nocturna.toggle_form": "Přeměna do vlčí formy",
+  "key.nocturna.toggle_dire_form": "Přeměna do divoké formy",
   "key.nocturna.skill_tree": "Otevřít strom schopností",
   "key.nocturna.activate_ability": "Aktivovat schopnost",
-  "message.nocturna.not_werewolf": "Pro otevření stromu schopností musíš být vlkodlak.",
+  "message.nocturna.not_werewolf": "Pro otevření stromu schopností musíš být nadpřirozený.",
   "message.nocturna.ability_on_cooldown": "Schopnost je na cooldownu (zbývá %s s)",
   "message.nocturna.ability_not_unlocked": "Schopnost není odemčena!",
   "message.nocturna.bestial_rage_activated": "Bestiální zuřivost aktivována!",
+  "message.nocturna.player_approaching": "Někdo se blíží...",
 
   "effect.nocturna.bleeding": "Krvácení",
   "item.nocturna.bandage": "Obvaz",
@@ -96,5 +98,8 @@
   "skill.nocturna.werewolf.moon_servant": "Služebník luny",
   "skill.nocturna.werewolf.moon_servant.desc": "Tvá přeměna v noci a za úplňku není vynucená, můžeš zůstat člověkem.",
   "skill.nocturna.werewolf.voluntary_shapeshifter": "Vědomý kožoměnec",
-  "skill.nocturna.werewolf.voluntary_shapeshifter.desc": "Můžeš se přeměnit kdykoliv chceš (nezávisle na denní době či fázi měsíce)."
+  "skill.nocturna.werewolf.voluntary_shapeshifter.desc": "Můžeš se přeměnit kdykoliv chceš (nezávisle na denní době či fázi měsíce).",
+
+  "subtitles.nocturna.entity.werewolf.dire_howl": "Vlkodlak hrdelně vyje",
+  "subtitles.nocturna.entity.werewolf.dire_step": "Těžké dunivé kroky bestie"
 }

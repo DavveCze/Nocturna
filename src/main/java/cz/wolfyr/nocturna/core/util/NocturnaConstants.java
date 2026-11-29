@@ -20,10 +20,25 @@ public final class NocturnaConstants {
     public static final Identifier MODIFIER_WOLF_HEALTH = Identifier.fromNamespaceAndPath(MODID, "werewolf_wolf_form_health");
     public static final Identifier MODIFIER_WOLF_SPEED = Identifier.fromNamespaceAndPath(MODID, "werewolf_wolf_form_speed");
 
+    public static final Identifier MODIFIER_DIRE_HEALTH = Identifier.fromNamespaceAndPath(MODID, "werewolf_dire_form_health");
+    public static final Identifier MODIFIER_DIRE_ARMOR = Identifier.fromNamespaceAndPath(MODID, "werewolf_dire_form_armor");
+    public static final Identifier MODIFIER_DIRE_DAMAGE = Identifier.fromNamespaceAndPath(MODID, "werewolf_dire_form_damage");
+    public static final Identifier MODIFIER_DIRE_SPEED = Identifier.fromNamespaceAndPath(MODID, "werewolf_dire_form_speed");
+    public static final Identifier MODIFIER_DIRE_KNOCKBACK = Identifier.fromNamespaceAndPath(MODID, "werewolf_dire_form_knockback");
+    public static final Identifier MODIFIER_DIRE_CROUCH_RANGE = Identifier.fromNamespaceAndPath(MODID, "werewolf_dire_crouch_range");
+
     // Modifier values from legacy (legacy-skills.csv)
     // Wolf_form: +10 max health ADDITION, +0.15 movement speed MULTIPLY_BASE
     public static final double WOLF_FORM_HEALTH_BONUS = 10.0;
     public static final double WOLF_FORM_SPEED_BONUS = 0.15;
+
+    // Dire_form: +15 max health ADDITION, +10 armor ADDITION, +2 damage ADDITION, +0.20 speed MULTIPLY_BASE, +0.30 knockback resistance ADDITION
+    public static final double DIRE_FORM_HEALTH_BONUS = 15.0;
+    public static final double DIRE_FORM_ARMOR_BONUS = 10.0;
+    public static final double DIRE_FORM_DAMAGE_BONUS = 2.0;
+    public static final double DIRE_FORM_SPEED_BONUS = 0.20;
+    public static final double DIRE_FORM_KNOCKBACK_BONUS = 0.30;
+    public static final double DIRE_CROUCH_RANGE_PENALTY = -0.10; // -10% attack reach when crouching on all fours
 
     private NocturnaConstants() {}
 }

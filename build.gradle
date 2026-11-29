@@ -28,6 +28,10 @@ sourceSets.main.resources {
 
 repositories {
     // Add here additional repositories if required by some of the dependencies below.
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+    }
 }
 
 base {
@@ -56,7 +60,7 @@ neoForge {
 
         server {
             server()
-            programArgument ''
+            programArgument ' '
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -114,6 +118,8 @@ configurations {
 }
 
 dependencies {
+    implementation 'com.geckolib:geckolib-neoforge-26.1.2:5.5.3'
+
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 

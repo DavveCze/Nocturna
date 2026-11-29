@@ -86,6 +86,23 @@ public final class NocturnaCommand {
                                                     }
                                                 })
                                         )
+                                        .then(Commands.literal("dire")
+                                                .executes(ctx -> {
+                                                    ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
+                                                    boolean success = TransformationManager.transformToDire(target);
+                                                    if (success) {
+                                                        ctx.getSource().sendSuccess(() -> Component.literal(
+                                                                "Hráč " + target.getName().getString() + " přeměněn do dire_form."
+                                                        ), true);
+                                                        return 1;
+                                                    } else {
+                                                        ctx.getSource().sendFailure(Component.literal(
+                                                                "Hráč " + target.getName().getString() + " není vlkodlak nebo nemá odemčenou schopnost dire_form."
+                                                        ));
+                                                        return 0;
+                                                    }
+                                                })
+                                        )
                                         .then(Commands.literal("human")
                                                 .executes(ctx -> {
                                                     ServerPlayer target = EntityArgument.getPlayer(ctx, "target");

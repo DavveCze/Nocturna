@@ -18,6 +18,13 @@ public final class NocturnaKeyMappings {
             CATEGORY
     );
 
+    public static final KeyMapping TOGGLE_DIRE_FORM = new KeyMapping(
+            "key.nocturna.toggle_dire_form",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_G),
+            CATEGORY
+    );
+
     public static final KeyMapping OPEN_SKILL_TREE = new KeyMapping(
             "key.nocturna.skill_tree",
             KeyConflictContext.IN_GAME,

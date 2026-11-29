@@ -8,6 +8,7 @@ import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import cz.wolfyr.nocturna.core.skill.SkillService;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.EntityEvent;
@@ -27,8 +28,23 @@ public final class CommonPlayerEvents {
                 return;
             }
             PlayerTransformation trans = player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
-            if (trans != null && trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF)) {
-                event.setNewSize(EntityDimensions.scalable(0.6F, 0.85F).withEyeHeight(0.7F));
+            if (trans != null) {
+                if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF)) {
+                    if (event.getPose() == Pose.CROUCHING) {
+                        event.setNewSize(EntityDimensions.scalable(0.6F, 0.65F).withEyeHeight(0.55F));
+                    } else {
+                        event.setNewSize(EntityDimensions.scalable(0.6F, 0.85F).withEyeHeight(0.7F));
+                    }
+                } else if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)) {
+                    if (event.getPose() == Pose.CROUCHING) {
+                        event.setNewSize(EntityDimensions.scalable(0.9F, 1.5F).withEyeHeight(1.3F));
+                    } else if (player.isSprinting()) {
+                        // Sprint: slightly lower camera to match the four-legged run posture
+                        event.setNewSize(EntityDimensions.scalable(0.9F, 2.4F).withEyeHeight(1.85F));
+                    } else {
+                        event.setNewSize(EntityDimensions.scalable(0.9F, 2.4F).withEyeHeight(2.2F));
+                    }
+                }
             }
         }
     }
@@ -38,6 +54,8 @@ public final class CommonPlayerEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             // Ensure modifiers are cleaned up on respawned player entity
             TransformationManager.removeWolfFormModifiers(player);
+            TransformationManager.removeDireFormModifiers(player);
+            TransformationManager.clearPlayerTransientData(player);
             SkillService.removeBestialRageModifiers(player);
 
             // Ensure transformation data reflects human form
@@ -65,8 +83,12 @@ public final class CommonPlayerEvents {
             if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF)) {
                 // Restore transient attribute modifiers when rejoining in wolf form
                 TransformationManager.applyWolfFormModifiers(player);
+            } else if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)) {
+                // Restore transient attribute modifiers when rejoining in dire form
+                TransformationManager.applyDireFormModifiers(player);
             } else {
                 TransformationManager.removeWolfFormModifiers(player);
+                TransformationManager.removeDireFormModifiers(player);
             }
 
             // Restore passive skill bonuses
@@ -82,6 +104,9 @@ public final class CommonPlayerEvents {
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            TransformationManager.removeWolfFormModifiers(player);
+            TransformationManager.removeDireFormModifiers(player);
+            TransformationManager.clearPlayerTransientData(player);
             SkillService.removeBestialRageModifiers(player);
         }
     }
@@ -89,6 +114,9 @@ public final class CommonPlayerEvents {
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            TransformationManager.tickDireFormEffects(player);
+            TransformationManager.tickDireFormSkyStare(player);
+            TransformationManager.updateDireCrouchReach(player);
             SkillService.tickPassiveEffects(player);
             tickPlayerCooldowns(player);
         }

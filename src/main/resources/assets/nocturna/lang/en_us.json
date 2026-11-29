@@ -1,12 +1,14 @@
 {
   "key.categories.nocturna": "Nocturna",
   "key.nocturna.toggle_form": "Toggle Werewolf Form",
+  "key.nocturna.toggle_dire_form": "Toggle Dire Form",
   "key.nocturna.skill_tree": "Open Skill Tree",
   "key.nocturna.activate_ability": "Activate Ability",
   "message.nocturna.not_werewolf": "You must be a werewolf to access the skill tree.",
   "message.nocturna.ability_on_cooldown": "Ability on cooldown (%s s remaining)",
   "message.nocturna.ability_not_unlocked": "Ability is not unlocked!",
   "message.nocturna.bestial_rage_activated": "Bestial Rage activated!",
+  "message.nocturna.player_approaching": "Someone is approaching...",
 
   "effect.nocturna.bleeding": "Bleeding",
   "item.nocturna.bandage": "Bandage",
@@ -96,5 +98,8 @@
   "skill.nocturna.werewolf.moon_servant": "Moon Servant",
   "skill.nocturna.werewolf.moon_servant.desc": "Transformation at night and during full moons is no longer forced; you can remain human.",
   "skill.nocturna.werewolf.voluntary_shapeshifter": "Voluntary Shapeshifter",
-  "skill.nocturna.werewolf.voluntary_shapeshifter.desc": "Transform at will at any time, completely independent of daytime or moon phase."
+  "skill.nocturna.werewolf.voluntary_shapeshifter.desc": "Transform at will at any time, completely independent of daytime or moon phase.",
+
+  "subtitles.nocturna.entity.werewolf.dire_howl": "Werewolf howls gutturally",
+  "subtitles.nocturna.entity.werewolf.dire_step": "Heavy beast footsteps thud"
 }

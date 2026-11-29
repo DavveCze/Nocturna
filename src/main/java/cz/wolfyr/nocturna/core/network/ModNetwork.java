@@ -24,6 +24,11 @@ public final class ModNetwork {
                 ActivateAbilityPayload.STREAM_CODEC,
                 ActivateAbilityPayload::handle
         );
+        registrar.playToClient(
+                HowlAnimationPayload.TYPE,
+                HowlAnimationPayload.STREAM_CODEC,
+                HowlAnimationPayload::handle
+        );
     }
 
     private ModNetwork() {}

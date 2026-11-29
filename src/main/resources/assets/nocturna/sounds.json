@@ -1,0 +1,12 @@
+{
+  "entity.werewolf.dire_howl": {
+    "subtitle": "subtitles.nocturna.entity.werewolf.dire_howl",
+    "sounds": [
+      {
+        "name": "nocturna:entity/werewolf/dire_howl",
+        "volume": 1.2,
+        "pitch": 0.85
+      }
+    ]
+  }
+}

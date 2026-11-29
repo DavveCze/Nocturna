@@ -1,0 +1,154 @@
+package cz.wolfyr.nocturna.client.renderer;
+
+import com.geckolib.constant.DataTickets;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.GeoObjectRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.phys.AABB;
+
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Custom GeckoLib renderer for player Dire Form.
+ * Replaces vanilla player rendering in RenderPlayerEvent.Pre with the 3D werewolf_beast model and animations.
+ */
+public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, AvatarRenderState, GeoRenderState.Impl> {
+    public static final DataTicket<Boolean> IS_AWARE = DataTicket.create("is_aware", Boolean.class);
+    public static final DataTicket<Boolean> IS_HOWLING = DataTicket.create("is_howling", Boolean.class);
+
+    private static final Map<Integer, Integer> activeHowls = new ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> activeAware = new ConcurrentHashMap<>();
+
+    private static DireFormRenderer instance;
+
+    public static DireFormRenderer getInstance() {
+        if (instance == null) {
+            instance = new DireFormRenderer();
+        }
+        return instance;
+    }
+
+    public static void triggerHowl(int entityId, int durationTicks) {
+        activeHowls.put(entityId, durationTicks);
+    }
+
+    public static void tickActiveHowls() {
+        activeHowls.replaceAll((id, ticks) -> ticks - 1);
+        activeHowls.values().removeIf(ticks -> ticks <= 0);
+    }
+
+    public static void triggerAware(int entityId, int durationTicks) {
+        activeAware.put(entityId, durationTicks);
+    }
+
+    public static void tickActiveAware() {
+        activeAware.replaceAll((id, ticks) -> ticks - 1);
+        activeAware.values().removeIf(ticks -> ticks <= 0);
+    }
+
+    public DireFormRenderer() {
+        super(new DireFormModel());
+    }
+
+    @Override
+    public long getInstanceId(DireFormAnimatable animatable, AvatarRenderState state) {
+        return state != null ? state.id : 0L;
+    }
+
+    @Override
+    public void addRenderData(DireFormAnimatable animatable, AvatarRenderState state, GeoRenderState.Impl renderState, float partialTick) {
+        super.addRenderData(animatable, state, renderState, partialTick);
+        if (state != null) {
+            boolean isMoving = state.walkAnimationSpeed > 0.05F;
+            boolean isCrouching = state.hasPose(Pose.CROUCHING);
+            boolean isAttacking = state.attackTime > 0.0F;
+            boolean isHowling = activeHowls.getOrDefault((int) state.id, 0) > 0;
+            boolean isAware = activeAware.getOrDefault((int) state.id, 0) > 0;
+            boolean isSprinting = false;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null) {
+                Entity entity = mc.level.getEntity((int) state.id);
+                if (entity instanceof LivingEntity living) {
+                    isSprinting = living.isSprinting();
+                }
+            }
+
+            renderState.addGeckolibData(DataTickets.IS_MOVING, isMoving);
+            renderState.addGeckolibData(DataTickets.SPRINTING, isSprinting);
+            renderState.addGeckolibData(DataTickets.IS_CROUCHING, isCrouching);
+            renderState.addGeckolibData(DataTickets.SWINGING_ARM, isAttacking);
+            renderState.addGeckolibData(DataTickets.ENTITY_BODY_YAW, state.bodyRot);
+            renderState.addGeckolibData(DataTickets.ENTITY_YAW, state.yRot);
+            renderState.addGeckolibData(DataTickets.ENTITY_PITCH, state.xRot);
+            renderState.addGeckolibData(IS_AWARE, isAware);
+            renderState.addGeckolibData(IS_HOWLING, isHowling);
+        }
+    }
+
+    @Override
+    public void adjustRenderPose(RenderPassInfo<GeoRenderState.Impl> renderPassInfo) {
+        // Do not apply the default GeoObjectRenderer block offset (0.5F, 0.51F, 0.5F)
+    }
+
+    @Override
+    public void adjustModelBonesForRender(RenderPassInfo<GeoRenderState.Impl> renderPassInfo, BoneSnapshots boneSnapshots) {
+        super.adjustModelBonesForRender(renderPassInfo, boneSnapshots);
+        GeoRenderState.Impl renderState = renderPassInfo.renderState();
+        if (renderState.hasGeckolibData(DataTickets.ENTITY_YAW)) {
+            float yaw = renderState.getGeckolibData(DataTickets.ENTITY_YAW);
+            float pitch = renderState.hasGeckolibData(DataTickets.ENTITY_PITCH)
+                    ? renderState.getGeckolibData(DataTickets.ENTITY_PITCH)
+                    : 0.0F;
+
+            // In AvatarRenderState, state.yRot is already the net head yaw: (headRot - bodyRot) wrapped.
+            // Do NOT subtract bodyYaw again, which caused the head to spin backwards.
+            // Following GeckoLib's standard coordinate conventions (DefaultAnimations.hardcodedHeadRotation):
+            // rotX = -pitch * DEG_TO_RAD
+            // rotY = -yaw * DEG_TO_RAD
+            float netHeadYaw = -yaw * Mth.DEG_TO_RAD;
+            float netHeadPitch = -pitch * Mth.DEG_TO_RAD;
+
+            boneSnapshots.ifPresent("head", head -> {
+                head.setRotY(head.getRotY() + netHeadYaw);
+                head.setRotX(head.getRotX() + netHeadPitch);
+            });
+        }
+    }
+
+    public static void render(AvatarRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, float partialTick) {
+        DireFormRenderer renderer = getInstance();
+        DireFormAnimatable animatable = DireFormAnimatable.INSTANCE;
+
+        poseStack.pushPose();
+
+        float scale = state.scale;
+        poseStack.scale(scale, scale, scale);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - state.bodyRot));
+
+        renderer.performRenderPass(
+                animatable,
+                state,
+                poseStack,
+                submitNodeCollector,
+                new CameraRenderState(),
+                state.lightCoords,
+                partialTick
+        );
+
+        poseStack.popPose();
+    }
+}
