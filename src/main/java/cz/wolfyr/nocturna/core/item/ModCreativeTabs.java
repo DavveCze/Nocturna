@@ -32,6 +32,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.SILVER_NUGGET.get());
                         output.accept(ModItems.SILVER_SWORD.get());
                         output.accept(ModItems.SILVER_DAGGER.get());
+                        output.accept(ModItems.WILD_WEREWOLF_SPAWN_EGG.get());
                     })
                     .build()
     );

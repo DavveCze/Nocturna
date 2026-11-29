@@ -1,12 +1,14 @@
 package cz.wolfyr.nocturna.core.item;
 
 import cz.wolfyr.nocturna.core.block.ModBlocks;
+import cz.wolfyr.nocturna.core.entity.ModEntities;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.ToolMaterial;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -77,6 +79,12 @@ public final class ModItems {
             "silver_dagger",
             DaggerItem::new,
             properties -> SILVER_TOOL_MATERIAL.applySwordProperties(properties, 1.0F, -1.8F)
+    );
+
+    public static final DeferredItem<SpawnEggItem> WILD_WEREWOLF_SPAWN_EGG = ITEMS.registerItem(
+            "wild_werewolf_spawn_egg",
+            SpawnEggItem::new,
+            properties -> properties.spawnEgg(ModEntities.WILD_WEREWOLF.get())
     );
 
     private ModItems() {}

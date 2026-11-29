@@ -154,5 +154,8 @@
   "advancement.nocturna.werewolf.my_choice.title": "My Choice",
   "advancement.nocturna.werewolf.my_choice.description": "Vypij Elixir de Lycanis a získej Vlčí dar.",
   "advancement.nocturna.werewolf.weird_feelings.title": "Weird Feelings",
-  "advancement.nocturna.werewolf.weird_feelings.description": "Prožij svou první vlkodlačí přeměnu za úplňku."
+  "advancement.nocturna.werewolf.weird_feelings.description": "Prožij svou první vlkodlačí přeměnu za úplňku.",
+  "entity.nocturna.wild_werewolf": "Divoký vlkodlak",
+  "item.nocturna.wild_werewolf_spawn_egg": "Vajíčko divokého vlkodlaka",
+  "message.nocturna.wild_werewolf.infected": "Kousnutí vlkodlaka ti pálí v žilách... Získal jsi Vlčí dar."
 }

@@ -154,5 +154,8 @@
   "advancement.nocturna.werewolf.my_choice.title": "My Choice",
   "advancement.nocturna.werewolf.my_choice.description": "Drink the Elixir de Lycanis and receive the Wolf's Gift.",
   "advancement.nocturna.werewolf.weird_feelings.title": "Weird Feelings",
-  "advancement.nocturna.werewolf.weird_feelings.description": "Undergo your first werewolf transformation under the full moon."
+  "advancement.nocturna.werewolf.weird_feelings.description": "Undergo your first werewolf transformation under the full moon.",
+  "entity.nocturna.wild_werewolf": "Wild Werewolf",
+  "item.nocturna.wild_werewolf_spawn_egg": "Wild Werewolf Spawn Egg",
+  "message.nocturna.wild_werewolf.infected": "A werewolf's bite burns in your veins... You have received the Wolf's Gift."
 }

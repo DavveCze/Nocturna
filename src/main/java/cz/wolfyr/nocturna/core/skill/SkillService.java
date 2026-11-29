@@ -24,6 +24,8 @@ public final class SkillService {
 
     public static final Identifier MODIFIER_STRENGTH =
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf_strength");
+    private static final Identifier MODIFIER_FORM_SCALE =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf_form_level_scale");
 
     public static final Identifier MODIFIER_ARMOR =
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf_armor");
@@ -252,6 +254,33 @@ public final class SkillService {
         applyOrRemoveModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_STRENGTH, bonuses.attackDamage());
         applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR), MODIFIER_ARMOR, bonuses.armor());
         applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR_TOUGHNESS), MODIFIER_ARMOR_TOUGHNESS, bonuses.armorToughness());
+        applyFormLevelScale(player, trans, prog);
+    }
+
+    private static void applyFormLevelScale(ServerPlayer player, PlayerTransformation trans, PlayerProgression prog) {
+        AttributeInstance scaleAttr = player.getAttribute(Attributes.SCALE);
+        if (scaleAttr == null) {
+            return;
+        }
+        scaleAttr.removeModifier(MODIFIER_FORM_SCALE);
+        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            return;
+        }
+        Identifier form = trans.getActiveFormId();
+        boolean isBeastForm = NocturnaConstants.FORM_WEREWOLF_WOLF.equals(form)
+                || NocturnaConstants.FORM_WEREWOLF_DIRE.equals(form);
+        if (!isBeastForm) {
+            return;
+        }
+        double progress = Math.clamp((prog.getLevel() - 1) / 9.0D, 0.0D, 1.0D);
+        double scaleOffset = -0.04D + progress * 0.14D; // 0.96x at Lv 1 -> 1.10x at Lv 10
+        if (Math.abs(scaleOffset) > 1e-6) {
+            scaleAttr.addTransientModifier(new AttributeModifier(
+                    MODIFIER_FORM_SCALE,
+                    scaleOffset,
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
+        }
     }
 
     private static void applyOrRemoveModifier(AttributeInstance attr, Identifier modifierId, double amount) {

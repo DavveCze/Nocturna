@@ -42,14 +42,14 @@ class DaggerCombatRulesTest {
 
     @Test
     void thrownDamageAppliesSilverMultiplierOnlyToWerewolves() {
-        assertEquals(12.5F, DaggerCombatRules.computeThrownDamage(5.0F, true, true), 0.001F);
+        assertEquals(5.0F * cz.wolfyr.nocturna.core.util.NocturnaConstants.WEREWOLF_SILVER_DAMAGE_MULTIPLIER, DaggerCombatRules.computeThrownDamage(5.0F, true, true), 0.001F);
         assertEquals(5.0F, DaggerCombatRules.computeThrownDamage(5.0F, false, true), 0.001F);
         assertEquals(5.0F, DaggerCombatRules.computeThrownDamage(5.0F, true, false), 0.001F);
     }
 
     @Test
     void offhandDamageAppliesSilverMultiplierOnlyToWerewolves() {
-        assertEquals(10.0F, DaggerCombatRules.computeOffhandDamage(4.0F, true, true), 0.001F);
+        assertEquals(4.0F * cz.wolfyr.nocturna.core.util.NocturnaConstants.WEREWOLF_SILVER_DAMAGE_MULTIPLIER, DaggerCombatRules.computeOffhandDamage(4.0F, true, true), 0.001F);
         assertEquals(4.0F, DaggerCombatRules.computeOffhandDamage(4.0F, false, true), 0.001F);
     }
 }

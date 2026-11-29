@@ -2,6 +2,7 @@ package cz.wolfyr.nocturna.client.event;
 
 import cz.wolfyr.nocturna.client.key.NocturnaKeyMappings;
 import cz.wolfyr.nocturna.client.renderer.ThrownDaggerRenderer;
+import cz.wolfyr.nocturna.client.renderer.WildWerewolfRenderer;
 import cz.wolfyr.nocturna.core.entity.ModEntities;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -17,6 +18,7 @@ public final class ClientModEvents {
 
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.THROWN_DAGGER.get(), ThrownDaggerRenderer::new);
+        event.registerEntityRenderer(ModEntities.WILD_WEREWOLF.get(), WildWerewolfRenderer::new);
     }
 
     private ClientModEvents() {}

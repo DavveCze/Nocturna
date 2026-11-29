@@ -16,7 +16,7 @@ import com.geckolib.constant.DataTickets;
  * <p>Animation layer architecture (bottom → top):
  * <ol>
  *   <li><b>movement</b> – locomotion (idle/walk/run/sneak/sneak_walk/aware).
- *       transitionTicks=14, EASE_OUT_QUAD smooths large body/head displacements
+ *       transitionTicks=5, EASE_OUT_QUAD smooths large body/head displacements
  *       (walk head y=-3, run/sneak head y=-13) so they ease in rather than snap.</li>
  *   <li><b>howl</b> – dedicated controller for the howl one-shot so it doesn't
  *       fight with locomotion state and gets its own 8-tick ease-in transition.</li>
@@ -45,13 +45,13 @@ public class DireFormAnimatable implements GeoAnimatable {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         // ── Layer 1: Locomotion ──────────────────────────────────────────────────
-        // 14 transition ticks (~0.7 s) + EASE_OUT_QUAD:
+        // 5 transition ticks (~0.7 s) + EASE_OUT_QUAD:
         //   • Absorbs the large head displacement between idle (y=0) and
         //     walk (y=-3), or walk/idle and run/sneak (y=-13, z=-17, rotX=48/50).
         //   • Smooths the math.sin arm oscillations of idle when switching to
         //     walk/run/sneak which have keyframe-based arm poses.
         controllers.add(
-            new AnimationController<DireFormAnimatable>("movement", 14, state -> {
+            new AnimationController<DireFormAnimatable>("movement", 5, state -> {
                 if (Boolean.TRUE.equals(state.getData(DataTickets.IS_CROUCHING))) {
                     return state.isMoving()
                             ? state.setAndContinue(SNEAK_WALK_ANIM)
