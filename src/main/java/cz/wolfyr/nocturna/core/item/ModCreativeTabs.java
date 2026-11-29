@@ -20,6 +20,10 @@ public final class ModCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.BANDAGE.get());
                         output.accept(ModItems.MOON_PENDANT.get());
+                        output.accept(ModItems.WOLF_FUR.get());
+                        output.accept(ModItems.WOLF_HEART.get());
+                        output.accept(ModItems.ELIXIR_DE_LYCANIS.get());
+                        output.accept(ModItems.CODEX_LYCANIS.get());
                         output.accept(ModItems.SILVER_ORE.get());
                         output.accept(ModItems.DEEPSLATE_SILVER_ORE.get());
                         output.accept(ModItems.SILVER_BLOCK.get());

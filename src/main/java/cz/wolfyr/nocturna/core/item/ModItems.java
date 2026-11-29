@@ -40,6 +40,22 @@ public final class ModItems {
             properties -> properties.stacksTo(1)
     );
 
+    // Werewolf survival progression items
+    public static final DeferredItem<Item> WOLF_FUR = ITEMS.registerSimpleItem("wolf_fur");
+    public static final DeferredItem<Item> WOLF_HEART = ITEMS.registerSimpleItem("wolf_heart");
+
+    public static final DeferredItem<ElixirDeLycanisItem> ELIXIR_DE_LYCANIS = ITEMS.registerItem(
+            "elixir_de_lycanis",
+            ElixirDeLycanisItem::new,
+            properties -> properties.stacksTo(1)
+    );
+
+    public static final DeferredItem<CodexLycanisItem> CODEX_LYCANIS = ITEMS.registerItem(
+            "codex_lycanis",
+            CodexLycanisItem::new,
+            properties -> properties.stacksTo(1)
+    );
+
     // Silver blocks
     public static final DeferredItem<BlockItem> SILVER_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.SILVER_ORE);
     public static final DeferredItem<BlockItem> DEEPSLATE_SILVER_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.DEEPSLATE_SILVER_ORE);

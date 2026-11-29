@@ -18,7 +18,7 @@ import java.util.*;
  */
 public final class PlayerProgression {
     public static final int MAX_PENDANT_CHARGES = 1;
-    public static final PlayerProgression DEFAULT = new PlayerProgression(1, 0, 0, Set.of(), Map.of(), Optional.empty(), Optional.empty(), 0, -1L);
+    public static final PlayerProgression DEFAULT = new PlayerProgression(1, 0, 0, Set.of(), Map.of(), Optional.empty(), Optional.empty(), 0, -1L, -1L);
 
     public static final MapCodec<PlayerProgression> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.INT.optionalFieldOf("level", 1).forGetter(PlayerProgression::getLevel),
@@ -29,7 +29,8 @@ public final class PlayerProgression {
             Identifier.CODEC.optionalFieldOf("moral_path").forGetter(PlayerProgression::getMoralPath),
             UUIDUtil.CODEC.optionalFieldOf("active_pendant_id").forGetter(PlayerProgression::getActivePendantId),
             Codec.INT.optionalFieldOf("pendant_charges", 0).forGetter(PlayerProgression::getPendantCharges),
-            Codec.LONG.optionalFieldOf("suppressed_full_moon_day", -1L).forGetter(PlayerProgression::getSuppressedFullMoonDay)
+            Codec.LONG.optionalFieldOf("suppressed_full_moon_day", -1L).forGetter(PlayerProgression::getSuppressedFullMoonDay),
+            Codec.LONG.optionalFieldOf("first_full_moon_trial_day", -1L).forGetter(PlayerProgression::getFirstFullMoonTrialDay)
     ).apply(instance, PlayerProgression::new));
 
     public static final Codec<PlayerProgression> CODEC = MAP_CODEC.codec();
@@ -45,12 +46,13 @@ public final class PlayerProgression {
     private final Optional<UUID> activePendantId;
     private final int pendantCharges;
     private final long suppressedFullMoonDay;
+    private final long firstFullMoonTrialDay;
 
     public PlayerProgression(int level, int experience, int skillPoints,
                              Set<Identifier> unlockedAbilities,
                              Map<Identifier, Integer> cooldowns,
                              Optional<Identifier> moralPath) {
-        this(level, experience, skillPoints, unlockedAbilities, cooldowns, moralPath, Optional.empty(), 0, -1L);
+        this(level, experience, skillPoints, unlockedAbilities, cooldowns, moralPath, Optional.empty(), 0, -1L, -1L);
     }
 
     public PlayerProgression(int level, int experience, int skillPoints,
@@ -60,6 +62,17 @@ public final class PlayerProgression {
                              Optional<UUID> activePendantId,
                              int pendantCharges,
                              long suppressedFullMoonDay) {
+        this(level, experience, skillPoints, unlockedAbilities, cooldowns, moralPath, activePendantId, pendantCharges, suppressedFullMoonDay, -1L);
+    }
+
+    public PlayerProgression(int level, int experience, int skillPoints,
+                             Set<Identifier> unlockedAbilities,
+                             Map<Identifier, Integer> cooldowns,
+                             Optional<Identifier> moralPath,
+                             Optional<UUID> activePendantId,
+                             int pendantCharges,
+                             long suppressedFullMoonDay,
+                             long firstFullMoonTrialDay) {
         this.level = Math.max(1, Math.min(level, ProgressionMath.LEVEL_CAP));
         this.experience = Math.max(0, experience);
         this.skillPoints = Math.max(0, skillPoints);
@@ -69,6 +82,7 @@ public final class PlayerProgression {
         this.activePendantId = Objects.requireNonNull(activePendantId, "activePendantId cannot be null");
         this.pendantCharges = Math.max(0, Math.min(pendantCharges, MAX_PENDANT_CHARGES));
         this.suppressedFullMoonDay = suppressedFullMoonDay;
+        this.firstFullMoonTrialDay = firstFullMoonTrialDay;
     }
 
     public int getLevel() {
@@ -105,6 +119,10 @@ public final class PlayerProgression {
 
     public long getSuppressedFullMoonDay() {
         return suppressedFullMoonDay;
+    }
+
+    public long getFirstFullMoonTrialDay() {
+        return firstFullMoonTrialDay;
     }
 
     public boolean hasAbility(Identifier abilityId) {
@@ -211,7 +229,13 @@ public final class PlayerProgression {
     public PlayerProgression withSuppressedFullMoonDay(long day) {
         return new PlayerProgression(this.level, this.experience, this.skillPoints,
                 this.unlockedAbilities, this.cooldowns, this.moralPath,
-                this.activePendantId, this.pendantCharges, day);
+                this.activePendantId, this.pendantCharges, day, this.firstFullMoonTrialDay);
+    }
+
+    public PlayerProgression withFirstFullMoonTrialDay(long day) {
+        return new PlayerProgression(this.level, this.experience, this.skillPoints,
+                this.unlockedAbilities, this.cooldowns, this.moralPath,
+                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay, day);
     }
 
     public PlayerProgression reset() {

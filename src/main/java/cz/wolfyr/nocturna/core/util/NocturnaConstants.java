@@ -60,5 +60,10 @@ public final class NocturnaConstants {
     public static final Identifier TAG_SILVER_REPAIR_MATERIALS = Identifier.fromNamespaceAndPath(MODID, "silver_repair_materials");
     public static final float WEREWOLF_SILVER_DAMAGE_MULTIPLIER = 2.5F;
 
+    // Werewolf Infection & First Transformation
+    public static final double ELIXIR_INFECTION_CHANCE = 0.50D;
+    public static final float FIRST_TRANSFORMATION_DAMAGE_RATIO = 0.60F;
+    public static final Identifier DAMAGE_TYPE_LYCANTHROPY_REJECTION = Identifier.fromNamespaceAndPath(MODID, "lycanthropy_rejection");
+
     private NocturnaConstants() {}
 }

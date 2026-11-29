@@ -1,0 +1,46 @@
+{
+  "display": {
+    "icon": {
+      "id": "nocturna:codex_lycanis"
+    },
+    "title": {
+      "translate": "advancement.nocturna.werewolf.root.title"
+    },
+    "description": {
+      "translate": "advancement.nocturna.werewolf.root.description"
+    },
+    "background": "minecraft:gui/advancements/backgrounds/stone",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_codex": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "nocturna:codex_lycanis"
+          }
+        ]
+      }
+    },
+    "has_wolf_heart": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "nocturna:wolf_heart"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_codex",
+      "has_wolf_heart"
+    ]
+  ]
+}

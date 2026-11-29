@@ -1,0 +1,23 @@
+{
+  "parent": "nocturna:werewolf/my_choice",
+  "display": {
+    "icon": {
+      "id": "nocturna:wolf_heart"
+    },
+    "title": {
+      "translate": "advancement.nocturna.werewolf.weird_feelings.title"
+    },
+    "description": {
+      "translate": "advancement.nocturna.werewolf.weird_feelings.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "transformed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

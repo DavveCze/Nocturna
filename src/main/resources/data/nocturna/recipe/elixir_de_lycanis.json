@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "nocturna:wolf_heart",
+    "nocturna:wolf_fur",
+    "minecraft:ghast_tear",
+    "minecraft:blaze_powder",
+    "minecraft:fermented_spider_eye",
+    "minecraft:glass_bottle"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nocturna:elixir_de_lycanis"
+  }
+}

@@ -20,5 +20,13 @@ public final class ModMobEffects {
             () -> new BleedingEffect(MobEffectCategory.HARMFUL, 0x8A0303)
     );
 
+    /**
+     * Wolf's Gift effect: NEUTRAL, silver-purple color (0x9B89B3).
+     */
+    public static final DeferredHolder<MobEffect, MobEffect> WOLF_GIFT = MOB_EFFECTS.register(
+            "wolf_gift",
+            () -> new WolfGiftEffect(MobEffectCategory.NEUTRAL, 0x9B89B3)
+    );
+
     private ModMobEffects() {}
 }

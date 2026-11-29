@@ -4,34 +4,49 @@ import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
 import cz.wolfyr.nocturna.core.combat.SilverCombatRules;
+import cz.wolfyr.nocturna.core.effect.ModMobEffects;
+import cz.wolfyr.nocturna.core.effect.WolfGiftEffect;
 import cz.wolfyr.nocturna.core.item.ModItems;
 import cz.wolfyr.nocturna.core.transformation.LunarModifierRules;
 import cz.wolfyr.nocturna.core.transformation.MoonPhaseHelper;
 import cz.wolfyr.nocturna.core.transformation.TransformationManager;
 import cz.wolfyr.nocturna.core.transformation.TransformationRules;
+import cz.wolfyr.nocturna.core.transformation.WerewolfInfectionRules;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import cz.wolfyr.nocturna.core.skill.SkillService;
 import cz.wolfyr.nocturna.core.skill.WerewolfSkills;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
@@ -50,6 +65,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * Common player lifecycle events ensuring safe persistence and state integrity across death/respawn and login.
  */
 public final class CommonPlayerEvents {
+
+    private static final ResourceKey<DamageType> LYCANTHROPY_REJECTION_KEY =
+            ResourceKey.create(Registries.DAMAGE_TYPE, NocturnaConstants.DAMAGE_TYPE_LYCANTHROPY_REJECTION);
+    private static final Set<UUID> NOT_WORTHY_RESPAWN_PLAYERS = ConcurrentHashMap.newKeySet();
 
     @SubscribeEvent
     public static void onEntitySize(EntityEvent.Size event) {
@@ -106,6 +125,10 @@ public final class CommonPlayerEvents {
             player.refreshDimensions();
             player.syncData(ModAttachments.TRANSFORMATION);
             player.syncData(ModAttachments.PROGRESSION);
+
+            if (NOT_WORTHY_RESPAWN_PLAYERS.remove(player.getUUID())) {
+                player.sendSystemMessage(Component.translatable("message.nocturna.werewolf.not_worthy"), false);
+            }
         }
     }
 
@@ -176,7 +199,108 @@ public final class CommonPlayerEvents {
             SkillService.tickPassiveEffects(player);
             tickPlayerCooldowns(player);
             if (player.tickCount % 20 == 0) {
+                tickWerewolfInfection(player);
                 tickMoonCycleAndPendant(player);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLivingDrops(LivingDropsEvent event) {
+        if (event.getEntity() instanceof Wolf wolf && wolf.level() instanceof ServerLevel level) {
+            int looting = 0;
+            if (event.getSource().getEntity() instanceof LivingEntity attacker) {
+                looting = EnchantmentHelper.getEnchantmentLevel(
+                        level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.LOOTING),
+                        attacker
+                );
+            }
+            if (wolf.getRandom().nextFloat() < 0.80F) {
+                int furCount = 1 + wolf.getRandom().nextInt(2 + looting);
+                event.getDrops().add(new ItemEntity(
+                        level, wolf.getX(), wolf.getY(), wolf.getZ(),
+                        new ItemStack(ModItems.WOLF_FUR.get(), furCount)
+                ));
+            }
+            if (wolf.getRandom().nextFloat() < (0.15F + 0.05F * looting)) {
+                event.getDrops().add(new ItemEntity(
+                        level, wolf.getX(), wolf.getY(), wolf.getZ(),
+                        new ItemStack(ModItems.WOLF_HEART.get(), 1)
+                ));
+            }
+        }
+    }
+
+    private static void tickWerewolfInfection(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        boolean isWerewolf = trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+        boolean hasWolfGift = player.hasEffect(ModMobEffects.WOLF_GIFT);
+        boolean isOverworld = level.dimension() == Level.OVERWORLD;
+        long dayTime = level.getOverworldClockTime();
+        long currentDay = MoonPhaseHelper.getDayNumber(dayTime);
+        int moonPhase = (int) Math.floorMod(currentDay, 8L);
+        boolean isNight = MoonPhaseHelper.isNight(dayTime);
+        boolean isFullMoon = MoonPhaseHelper.isFullMoon(moonPhase);
+
+        // 3-tier Wolf's Gift escalation at dusk before the first full moon
+        long timeOfDay = Math.floorMod(dayTime, 24000L);
+        if (!isWerewolf && hasWolfGift && !isFullMoon && timeOfDay >= 12000L && timeOfDay < 12020L) {
+            MobEffectInstance currentGift = player.getEffect(ModMobEffects.WOLF_GIFT);
+            if (currentGift != null) {
+                int nextAmp = Math.min(WolfGiftEffect.MAX_AMPLIFIER, currentGift.getAmplifier() + 1);
+                if (nextAmp > currentGift.getAmplifier()) {
+                    player.addEffect(new MobEffectInstance(
+                            ModMobEffects.WOLF_GIFT,
+                            currentGift.getDuration(),
+                            nextAmp,
+                            false,
+                            true,
+                            true
+                    ));
+                }
+                player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 200, nextAmp, false, true, true));
+                player.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 60, 0, false, true, true));
+                player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, true, true));
+                player.sendSystemMessage(Component.translatable("message.nocturna.wolf_gift.dusk_seizure"), true);
+            }
+        }
+
+        if (WerewolfInfectionRules.shouldTriggerFirstTransformation(
+                isWerewolf, hasWolfGift, isOverworld, isNight, isFullMoon)) {
+            player.removeEffect(ModMobEffects.WOLF_GIFT);
+
+            // Painful first transformation agony
+            player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100, 0, false, true, true));
+            player.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 120, 0, false, true, true));
+            player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 1, false, true, true));
+
+            float rejectionDamage = WerewolfInfectionRules.calculateFirstTransformationDamage(
+                    player.getMaxHealth(), NocturnaConstants.FIRST_TRANSFORMATION_DAMAGE_RATIO);
+            player.hurtServer(level, level.damageSources().source(LYCANTHROPY_REJECTION_KEY), rejectionDamage);
+
+            if (player.isDeadOrDying() || !player.isAlive()) {
+                return;
+            }
+
+            TransformationManager.setArchetype(player, NocturnaConstants.ARCHETYPE_WEREWOLF);
+            TransformationManager.transformToWolf(player);
+            PlayerProgression prog = player.getData(ModAttachments.PROGRESSION)
+                    .withFirstFullMoonTrialDay(currentDay);
+            player.setData(ModAttachments.PROGRESSION, prog);
+            player.syncData(ModAttachments.PROGRESSION);
+
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    cz.wolfyr.nocturna.core.sound.ModSounds.WEREWOLF_DIRE_HOWL.value(),
+                    SoundSource.PLAYERS, 1.5F, 1.1F);
+            player.sendSystemMessage(Component.translatable("message.nocturna.werewolf.first_transformation"), false);
+
+            AdvancementHolder adv = level.getServer().getAdvancements().get(
+                    Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf/weird_feelings"));
+            if (adv != null) {
+                player.getAdvancements().award(adv, "transformed");
             }
         }
     }
@@ -221,6 +345,12 @@ public final class CommonPlayerEvents {
                 TransformationManager.transformToWolf(player);
             }
             player.sendSystemMessage(Component.translatable("message.nocturna.full_moon.forced"), true);
+        }
+
+        // 2b. Auto-revert to human form at dawn if player lacks Voluntary Shapeshifter
+        if (!trans.isHuman() && !isNight && !hasVoluntary && !player.isCreative()) {
+            TransformationManager.revertToHuman(player);
+            player.sendSystemMessage(Component.translatable("message.nocturna.full_moon.reverted"), true);
         }
 
         // 3. Moon Servant tax in human form during full moon night
@@ -347,6 +477,33 @@ public final class CommonPlayerEvents {
 
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer dyingPlayer
+                && dyingPlayer.level() instanceof ServerLevel dyingLevel) {
+            PlayerTransformation trans = dyingPlayer.getData(ModAttachments.TRANSFORMATION);
+            PlayerProgression prog = dyingPlayer.getData(ModAttachments.PROGRESSION);
+            long dayTime = dyingLevel.getOverworldClockTime();
+            long currentDay = MoonPhaseHelper.getDayNumber(dayTime);
+            boolean isNight = MoonPhaseHelper.isNight(dayTime);
+            boolean isFullMoon = MoonPhaseHelper.isFullMoon((int) Math.floorMod(currentDay, 8L));
+
+            if (WerewolfInfectionRules.isNotWorthyOnDeath(
+                    dyingPlayer.hasEffect(ModMobEffects.WOLF_GIFT),
+                    event.getSource().is(LYCANTHROPY_REJECTION_KEY),
+                    trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF),
+                    prog.getFirstFullMoonTrialDay(),
+                    currentDay,
+                    isNight,
+                    isFullMoon)) {
+                dyingPlayer.removeEffect(ModMobEffects.WOLF_GIFT);
+                dyingPlayer.setData(ModAttachments.TRANSFORMATION, PlayerTransformation.DEFAULT);
+                dyingPlayer.setData(ModAttachments.PROGRESSION, PlayerProgression.DEFAULT);
+                dyingPlayer.syncData(ModAttachments.TRANSFORMATION);
+                dyingPlayer.syncData(ModAttachments.PROGRESSION);
+                NOT_WORTHY_RESPAWN_PLAYERS.add(dyingPlayer.getUUID());
+            }
+            return;
+        }
+
         if (!(event.getEntity() instanceof Monster) || !(event.getSource().getEntity() instanceof ServerPlayer player)) {
             return;
         }
@@ -436,9 +593,21 @@ public final class CommonPlayerEvents {
         WOLF_UNARMED_ATTACK_GUARD.set(true);
         try {
             player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            held.forEachModifier(EquipmentSlot.MAINHAND, (holder, modifier) -> {
+                var inst = player.getAttribute(holder);
+                if (inst != null) {
+                    inst.removeModifier(modifier.id());
+                }
+            });
             player.attack(event.getTarget());
         } finally {
             player.setItemSlot(EquipmentSlot.MAINHAND, held);
+            held.forEachModifier(EquipmentSlot.MAINHAND, (holder, modifier) -> {
+                var inst = player.getAttribute(holder);
+                if (inst != null && !inst.hasModifier(modifier.id())) {
+                    inst.addTransientModifier(modifier);
+                }
+            });
             WOLF_UNARMED_ATTACK_GUARD.set(false);
         }
     }

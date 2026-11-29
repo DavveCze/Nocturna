@@ -1,0 +1,28 @@
+{
+  "parent": "nocturna:werewolf/root",
+  "display": {
+    "icon": {
+      "id": "nocturna:elixir_de_lycanis"
+    },
+    "title": {
+      "translate": "advancement.nocturna.werewolf.my_choice.title"
+    },
+    "description": {
+      "translate": "advancement.nocturna.werewolf.my_choice.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_wolf_gift": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "nocturna:wolf_gift": {}
+        }
+      }
+    }
+  }
+}
