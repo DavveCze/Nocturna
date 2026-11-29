@@ -38,27 +38,43 @@ class ProgressionMathTest {
     }
 
     @Test
-    @DisplayName("Single level up from 1 to 2 gives 1 point")
+    @DisplayName("Level points per level matches specification: L1=3, L2=2, L3-L6=3, L7-L9=4, L10=5")
+    void testPointsPerLevelDistribution() {
+        assertEquals(3, ProgressionMath.getSkillPointsForLevel(1));
+        assertEquals(2, ProgressionMath.getSkillPointsForLevel(2));
+        assertEquals(3, ProgressionMath.getSkillPointsForLevel(3));
+        assertEquals(3, ProgressionMath.getSkillPointsForLevel(4));
+        assertEquals(3, ProgressionMath.getSkillPointsForLevel(5));
+        assertEquals(3, ProgressionMath.getSkillPointsForLevel(6));
+        assertEquals(4, ProgressionMath.getSkillPointsForLevel(7));
+        assertEquals(4, ProgressionMath.getSkillPointsForLevel(8));
+        assertEquals(4, ProgressionMath.getSkillPointsForLevel(9));
+        assertEquals(5, ProgressionMath.getSkillPointsForLevel(10));
+    }
+
+    @Test
+    @DisplayName("Single level up from 1 to 2 gives 2 points")
     void testSingleLevelUpPoint() {
-        assertEquals(1, ProgressionMath.calculateEarnedSkillPoints(1, 2));
+        assertEquals(2, ProgressionMath.calculateEarnedSkillPoints(1, 2));
     }
 
     @Test
-    @DisplayName("Leveling up from 1 to 5 gives 4 points (1 per level)")
+    @DisplayName("Leveling up from 1 to 5 gives 2 + 3 + 3 + 3 = 11 points")
     void testMultipleLevelUpPoints() {
-        assertEquals(4, ProgressionMath.calculateEarnedSkillPoints(1, 5));
+        assertEquals(11, ProgressionMath.calculateEarnedSkillPoints(1, 5));
     }
 
     @Test
-    @DisplayName("Leveling up from 9 to 10 gives 3 points bonus")
+    @DisplayName("Leveling up from 9 to 10 gives 5 points")
     void testMaxLevelBonusPoints() {
-        assertEquals(3, ProgressionMath.calculateEarnedSkillPoints(9, 10));
+        assertEquals(5, ProgressionMath.calculateEarnedSkillPoints(9, 10));
     }
 
     @Test
-    @DisplayName("Full progression from level 1 to 10 yields exactly 11 points (8 + 3)")
+    @DisplayName("Leveling up from level 1 to 10 yields exactly 31 points (L2:2 + L3-6:12 + L7-9:12 + L10:5)")
     void testFullProgressionTotalPoints() {
-        assertEquals(11, ProgressionMath.calculateEarnedSkillPoints(1, 10));
+        // L2 (2) + L3(3) + L4(3) + L5(3) + L6(3) + L7(4) + L8(4) + L9(4) + L10(5) = 2 + 12 + 12 + 5 = 31
+        assertEquals(31, ProgressionMath.calculateEarnedSkillPoints(1, 10));
     }
 
     @Test

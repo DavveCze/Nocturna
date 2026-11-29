@@ -7,7 +7,7 @@
 
 ## Práce se složkou legacy/
 - Složka `../legacy/` (Supernaturals_Weaponry, Supernaturals) je STRIKTNĚ READ-ONLY. Nikdy v ní nic neupravuj.
-- Používej ji jen jako zdroj herního designu, čísel, lore, textur a nápadů.
+- Používej ji jen jako zdroj herního designu, čísel, lore, textur a nápadů. používej mcp context-mode pro usnadnění a šetření tokenů.
 - NIKDY nekopíruj Forge 1.15.2 API ani ukládání hráčského stavu do `static` proměnných.
 
 ## Architektonická pravidla

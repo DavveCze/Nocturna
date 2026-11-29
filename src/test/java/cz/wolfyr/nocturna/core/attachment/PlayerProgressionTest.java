@@ -48,7 +48,7 @@ class PlayerProgressionTest {
 
         assertEquals(2, updated.getLevel());
         assertEquals(150, updated.getExperience());
-        assertEquals(1, updated.getSkillPoints());
+        assertEquals(2, updated.getSkillPoints()); // Level 2 grants 2 SP
     }
 
     @Test

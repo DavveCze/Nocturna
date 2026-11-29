@@ -7,10 +7,6 @@ import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class SkillServiceTest {
@@ -18,6 +14,16 @@ class SkillServiceTest {
     private final PlayerTransformation werewolf = PlayerTransformation.DEFAULT
             .withArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
     private final PlayerTransformation human = PlayerTransformation.DEFAULT;
+
+    @Test
+    @DisplayName("Total registered werewolf abilities count is 28 skill-tree abilities plus 3 innate core abilities (31 total)")
+    void testTotalWerewolfAbilitiesCount() {
+        assertEquals(31, WerewolfSkills.getAll().size());
+        assertEquals(3, WerewolfSkills.getByBranch(AbilityBranch.CORE).size());
+        assertEquals(8, WerewolfSkills.getByBranch(AbilityBranch.ATTACK).size());
+        assertEquals(8, WerewolfSkills.getByBranch(AbilityBranch.DEFENSE).size());
+        assertEquals(12, WerewolfSkills.getByBranch(AbilityBranch.SUPPORT).size());
+    }
 
     @Test
     @DisplayName("Non-werewolf players are rejected immediately")
@@ -97,31 +103,130 @@ class SkillServiceTest {
     }
 
     @Test
-    @DisplayName("Multi-parent dependency: Hyper Armor requires both Armor III and Wither Reduction")
-    void testMultiParentRequirement() {
-        // 1. Player has Armor III but NOT Wither Reduction
-        PlayerProgression p1 = PlayerProgression.DEFAULT
+    @DisplayName("Exclusive group branch locking in Attack Branch: Strength III locks Rending Slashes")
+    void testExclusiveGroupAttackSplit() {
+        PlayerProgression prog = PlayerProgression.DEFAULT
+                .withSkillPoints(20)
+                .unlockAbility(WerewolfSkills.STRENGTH_1)
+                .unlockAbility(WerewolfSkills.DIRE_FORM)
+                .unlockAbility(WerewolfSkills.STRENGTH_2);
+
+        // Both lines in attack_split are available initially
+        assertEquals(SkillService.UnlockResult.SUCCESS, SkillService.validateUnlock(werewolf, prog, WerewolfSkills.STRENGTH_3));
+        assertEquals(SkillService.UnlockResult.SUCCESS, SkillService.validateUnlock(werewolf, prog, WerewolfSkills.RENDING_SLASHES));
+
+        // Unlock STRENGTH_3 (Line A)
+        PlayerProgression lineAChoice = prog.unlockAbility(WerewolfSkills.STRENGTH_3);
+
+        // RENDING_SLASHES and its child BLOODLUST must now be EXCLUDED
+        assertEquals(SkillService.UnlockResult.EXCLUDED_BY_BRANCH,
+                SkillService.validateUnlock(werewolf, lineAChoice, WerewolfSkills.RENDING_SLASHES));
+        assertEquals(SkillService.UnlockResult.EXCLUDED_BY_BRANCH,
+                SkillService.validateUnlock(werewolf, lineAChoice, WerewolfSkills.BLOODLUST));
+        assertTrue(SkillService.isAbilityExcluded(lineAChoice, WerewolfSkills.RENDING_SLASHES));
+        assertTrue(SkillService.isAbilityExcluded(lineAChoice, WerewolfSkills.BLOODLUST));
+
+        // Line A child (BLEEDING) can still be unlocked
+        assertEquals(SkillService.UnlockResult.SUCCESS,
+                SkillService.validateUnlock(werewolf, lineAChoice, WerewolfSkills.BLEEDING));
+    }
+
+    @Test
+    @DisplayName("Triple exclusive group branch locking in Support Branch: choosing Line A locks Lines B and C")
+    void testSupportTripleSplit() {
+        PlayerProgression prog = PlayerProgression.DEFAULT
+                .withSkillPoints(30)
+                .unlockAbility(WerewolfSkills.NIGHT_PROWLER)
+                .unlockAbility(WerewolfSkills.PACK_SPIRIT)
+                .unlockAbility(WerewolfSkills.UNPLEASANT_PRESENCE);
+
+        // Unlock BORN_LEADER (Line A)
+        PlayerProgression lineAProg = prog.unlockAbility(WerewolfSkills.BORN_LEADER);
+
+        // Lines B and C should be excluded
+        assertEquals(SkillService.UnlockResult.EXCLUDED_BY_BRANCH,
+                SkillService.validateUnlock(werewolf, lineAProg, WerewolfSkills.BESTIAL_INSTINCTS));
+        assertEquals(SkillService.UnlockResult.EXCLUDED_BY_BRANCH,
+                SkillService.validateUnlock(werewolf, lineAProg, WerewolfSkills.BURY));
+        assertEquals(SkillService.UnlockResult.EXCLUDED_BY_BRANCH,
+                SkillService.validateUnlock(werewolf, lineAProg, WerewolfSkills.TRACKING));
+
+        assertEquals(SkillService.UnlockResult.EXCLUDED_BY_BRANCH,
+                SkillService.validateUnlock(werewolf, lineAProg, WerewolfSkills.HUMAN_METABOLISM));
+        assertEquals(SkillService.UnlockResult.EXCLUDED_BY_BRANCH,
+                SkillService.validateUnlock(werewolf, lineAProg, WerewolfSkills.MOON_SERVANT));
+        assertEquals(SkillService.UnlockResult.EXCLUDED_BY_BRANCH,
+                SkillService.validateUnlock(werewolf, lineAProg, WerewolfSkills.VOLUNTARY_SHAPESHIFTER));
+
+        // Line A descendants can proceed
+        assertEquals(SkillService.UnlockResult.SUCCESS,
+                SkillService.validateUnlock(werewolf, lineAProg, WerewolfSkills.WOLF_MASTER));
+        PlayerProgression fullLineA = lineAProg.unlockAbility(WerewolfSkills.WOLF_MASTER);
+        assertEquals(SkillService.UnlockResult.SUCCESS,
+                SkillService.validateUnlock(werewolf, fullLineA, WerewolfSkills.ALPHA_STRIKE));
+    }
+
+    @Test
+    @DisplayName("Ultimate ability with ANY parent requirement: Bestial Rage unlocked via Bleeding OR Bloodlust")
+    void testBestialRageAnyParent() {
+        // Base tree up to split
+        PlayerProgression base = PlayerProgression.DEFAULT
                 .withSkillPoints(10)
+                .unlockAbility(WerewolfSkills.STRENGTH_1)
+                .unlockAbility(WerewolfSkills.DIRE_FORM)
+                .unlockAbility(WerewolfSkills.STRENGTH_2);
+
+        // 1. Without bleeding or bloodlust -> MISSING_PARENT
+        assertEquals(SkillService.UnlockResult.MISSING_PARENT,
+                SkillService.validateUnlock(werewolf, base, WerewolfSkills.BESTIAL_RAGE));
+
+        // 2. Path A: unlocked STRENGTH_3 and BLEEDING
+        PlayerProgression pathA = base
+                .unlockAbility(WerewolfSkills.STRENGTH_3)
+                .unlockAbility(WerewolfSkills.BLEEDING);
+
+        // Bestial Rage should succeed even though Bloodlust is locked/excluded
+        assertEquals(SkillService.UnlockResult.SUCCESS,
+                SkillService.validateUnlock(werewolf, pathA, WerewolfSkills.BESTIAL_RAGE));
+
+        // 3. Path B: unlocked RENDING_SLASHES and BLOODLUST
+        PlayerProgression pathB = base
+                .unlockAbility(WerewolfSkills.RENDING_SLASHES)
+                .unlockAbility(WerewolfSkills.BLOODLUST);
+
+        // Bestial Rage should succeed even though Bleeding is locked/excluded
+        assertEquals(SkillService.UnlockResult.SUCCESS,
+                SkillService.validateUnlock(werewolf, pathB, WerewolfSkills.BESTIAL_RAGE));
+    }
+
+    @Test
+    @DisplayName("Ultimate ability with ANY parent requirement: Hyper Armor unlocked via Armor III OR Wither Reduction")
+    void testHyperArmorAnyParent() {
+        // Base defense tree up to split
+        PlayerProgression base = PlayerProgression.DEFAULT
+                .withSkillPoints(10)
+                .unlockAbility(WerewolfSkills.FASTER_REGENERATION)
+                .unlockAbility(WerewolfSkills.SURVIVAL_INSTINCT)
+                .unlockAbility(WerewolfSkills.ARMOR_1);
+
+        // 1. Without armor_3 or wither_reduction -> MISSING_PARENT
+        assertEquals(SkillService.UnlockResult.MISSING_PARENT,
+                SkillService.validateUnlock(werewolf, base, WerewolfSkills.HYPER_ARMOR));
+
+        // 2. Line A: Armor 2 + Armor 3
+        PlayerProgression lineA = base
+                .unlockAbility(WerewolfSkills.ARMOR_2)
                 .unlockAbility(WerewolfSkills.ARMOR_3);
 
-        SkillService.UnlockResult res1 = SkillService.validateUnlock(werewolf, p1, WerewolfSkills.HYPER_ARMOR);
-        assertEquals(SkillService.UnlockResult.MISSING_PARENT, res1);
+        assertEquals(SkillService.UnlockResult.SUCCESS,
+                SkillService.validateUnlock(werewolf, lineA, WerewolfSkills.HYPER_ARMOR));
 
-        // 2. Player has Wither Reduction but NOT Armor III
-        PlayerProgression p2 = PlayerProgression.DEFAULT
-                .withSkillPoints(10)
+        // 3. Line B: Poison Reduction 2 + Wither Reduction
+        PlayerProgression lineB = base
+                .unlockAbility(WerewolfSkills.POISON_REDUCTION_2)
                 .unlockAbility(WerewolfSkills.WITHER_REDUCTION);
 
-        SkillService.UnlockResult res2 = SkillService.validateUnlock(werewolf, p2, WerewolfSkills.HYPER_ARMOR);
-        assertEquals(SkillService.UnlockResult.MISSING_PARENT, res2);
-
-        // 3. Player has both Armor III and Wither Reduction and 5 SP
-        PlayerProgression p3 = PlayerProgression.DEFAULT
-                .withSkillPoints(5)
-                .unlockAbility(WerewolfSkills.ARMOR_3)
-                .unlockAbility(WerewolfSkills.WITHER_REDUCTION);
-
-        SkillService.UnlockResult res3 = SkillService.validateUnlock(werewolf, p3, WerewolfSkills.HYPER_ARMOR);
-        assertEquals(SkillService.UnlockResult.SUCCESS, res3);
+        assertEquals(SkillService.UnlockResult.SUCCESS,
+                SkillService.validateUnlock(werewolf, lineB, WerewolfSkills.HYPER_ARMOR));
     }
 }

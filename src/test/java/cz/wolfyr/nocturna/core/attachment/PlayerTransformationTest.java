@@ -85,11 +85,11 @@ class PlayerTransformationTest {
         assertEquals(0, prog.getExperience());
         assertEquals(0, prog.getSkillPoints());
 
-        // 400 XP reaches Level 3 (Level 2 @ 150, Level 3 @ 400) -> 2 skill points
+        // 400 XP reaches Level 3 (Level 2 @ 150 [+2 SP], Level 3 @ 400 [+3 SP]) -> 5 skill points
         PlayerProgression updated = prog.addExperience(450);
         assertEquals(3, updated.getLevel());
         assertEquals(450, updated.getExperience());
-        assertEquals(2, updated.getSkillPoints());
+        assertEquals(5, updated.getSkillPoints());
     }
 
     @Test

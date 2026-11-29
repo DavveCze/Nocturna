@@ -12,6 +12,21 @@ public final class ProgressionMath {
     };
 
     /**
+     * Skill points awarded upon reaching each specific level.
+     * Level 1 = 3 (innate/starting), Level 2 = 2, Levels 3-6 = 3, Levels 7-9 = 4, Level 10 = 5.
+     */
+    public static int getSkillPointsForLevel(int level) {
+        return switch (level) {
+            case 1 -> 3;
+            case 2 -> 2;
+            case 3, 4, 5, 6 -> 3;
+            case 7, 8, 9 -> 4;
+            case 10 -> 5;
+            default -> 0;
+        };
+    }
+
+    /**
      * Calculates the player level (1..10) based on cumulative experience.
      */
     public static int getLevelForTotalXp(int totalXp) {
@@ -42,7 +57,7 @@ public final class ProgressionMath {
 
     /**
      * Calculates skill points earned when advancing from oldLevel to newLevel.
-     * Levels 2 through 9 grant 1 point each; reaching Level 10 grants 3 points.
+     * Rules: L2=2, L3-L6=3, L7-L9=4, L10=5.
      */
     public static int calculateEarnedSkillPoints(int oldLevel, int newLevel) {
         if (newLevel <= oldLevel) {
@@ -50,11 +65,7 @@ public final class ProgressionMath {
         }
         int points = 0;
         for (int lvl = oldLevel + 1; lvl <= Math.min(newLevel, LEVEL_CAP); lvl++) {
-            if (lvl == LEVEL_CAP) {
-                points += 3;
-            } else {
-                points += 1;
-            }
+            points += getSkillPointsForLevel(lvl);
         }
         return points;
     }

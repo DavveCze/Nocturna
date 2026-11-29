@@ -4,7 +4,6 @@ import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
-import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -32,8 +31,63 @@ public final class SkillService {
         NOT_WEREWOLF,
         UNKNOWN_ABILITY,
         ALREADY_UNLOCKED,
+        EXCLUDED_BY_BRANCH,
         MISSING_PARENT,
         NOT_ENOUGH_POINTS
+    }
+
+    /**
+     * Checks if the given ability is excluded for the player due to choosing
+     * a conflicting exclusive branch or having all parent paths blocked by excluded ancestors.
+     */
+    public static boolean isAbilityExcluded(PlayerProgression prog, Identifier abilityId) {
+        Optional<AbilityDefinition> defOpt = WerewolfSkills.get(abilityId);
+        if (defOpt.isEmpty()) {
+            return false;
+        }
+
+        AbilityDefinition def = defOpt.get();
+
+        // 1. If ability belongs to an exclusive group, check if any ability in a conflicting group is unlocked
+        if (def.exclusiveGroup().isPresent()) {
+            String myGroup = def.exclusiveGroup().get();
+            for (Identifier unlockedId : prog.getUnlockedAbilities()) {
+                Optional<AbilityDefinition> unlockedDef = WerewolfSkills.get(unlockedId);
+                if (unlockedDef.isPresent() && unlockedDef.get().exclusiveGroup().isPresent()) {
+                    String unlockedGroup = unlockedDef.get().exclusiveGroup().get();
+                    if (WerewolfSkills.areGroupsConflicting(myGroup, unlockedGroup)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        // 2. Check if parents make this ability unreachable:
+        // - If parent requirement is ALL: if ANY parent is excluded, this ability is excluded.
+        // - If parent requirement is ANY: this ability is excluded only if ALL parents are excluded (and parents is non-empty).
+        if (!def.parents().isEmpty()) {
+            if (def.parentRequirement() == ParentRequirement.ALL) {
+                for (Identifier parentId : def.parents()) {
+                    if (isAbilityExcluded(prog, parentId)) {
+                        return true;
+                    }
+                }
+            } else {
+                // ANY
+                boolean allParentsExcluded = true;
+                for (Identifier parentId : def.parents()) {
+                    if (!isAbilityExcluded(prog, parentId)) {
+                        allParentsExcluded = false;
+                        break;
+                    }
+                }
+                if (allParentsExcluded) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -55,9 +109,29 @@ public final class SkillService {
             return UnlockResult.ALREADY_UNLOCKED;
         }
 
-        for (Identifier parentId : def.parents()) {
-            if (!prog.hasAbility(parentId)) {
-                return UnlockResult.MISSING_PARENT;
+        if (isAbilityExcluded(prog, abilityId)) {
+            return UnlockResult.EXCLUDED_BY_BRANCH;
+        }
+
+        if (!def.parents().isEmpty()) {
+            if (def.parentRequirement() == ParentRequirement.ALL) {
+                for (Identifier parentId : def.parents()) {
+                    if (!prog.hasAbility(parentId)) {
+                        return UnlockResult.MISSING_PARENT;
+                    }
+                }
+            } else {
+                // ANY parent: at least one unlocked parent is sufficient
+                boolean hasAnyParent = false;
+                for (Identifier parentId : def.parents()) {
+                    if (prog.hasAbility(parentId)) {
+                        hasAnyParent = true;
+                        break;
+                    }
+                }
+                if (!hasAnyParent) {
+                    return UnlockResult.MISSING_PARENT;
+                }
             }
         }
 

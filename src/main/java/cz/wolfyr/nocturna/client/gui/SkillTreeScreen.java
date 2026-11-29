@@ -1,11 +1,12 @@
 package cz.wolfyr.nocturna.client.gui;
 
-import cz.wolfyr.nocturna.client.key.NocturnaKeyMappings;
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.network.UnlockAbilityPayload;
 import cz.wolfyr.nocturna.core.skill.AbilityBranch;
 import cz.wolfyr.nocturna.core.skill.AbilityDefinition;
+import cz.wolfyr.nocturna.core.skill.ParentRequirement;
+import cz.wolfyr.nocturna.core.skill.SkillService;
 import cz.wolfyr.nocturna.core.skill.WerewolfSkills;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -26,14 +27,32 @@ import java.util.*;
 
 public final class SkillTreeScreen extends Screen {
 
-    private static final int PANEL_WIDTH = 450;
-    private static final int PANEL_HEIGHT = 265;
+    private static final int PANEL_WIDTH = 460;
+    private static final int PANEL_HEIGHT = 270;
+
+    public enum Tab {
+        ALL("gui.nocturna.skill_tree.tab.all"),
+        ATTACK("gui.nocturna.skill_tree.tab.attack"),
+        DEFENSE("gui.nocturna.skill_tree.tab.defense"),
+        SUPPORT("gui.nocturna.skill_tree.tab.support");
+
+        private final String key;
+
+        Tab(String key) {
+            this.key = key;
+        }
+
+        public Component getTitle() {
+            return Component.translatable(key);
+        }
+    }
 
     public enum NodeStatus {
         UNLOCKED,
         AVAILABLE,
         LOCKED_POINTS,
-        LOCKED_PARENTS
+        LOCKED_PARENTS,
+        EXCLUDED
     }
 
     public record NodeBounds(AbilityDefinition def, int x, int y, int width, int height) {
@@ -54,6 +73,7 @@ public final class SkillTreeScreen extends Screen {
         }
     }
 
+    private Tab currentTab = Tab.ALL;
     private final Map<Identifier, NodeBounds> nodeBoundsMap = new LinkedHashMap<>();
 
     public SkillTreeScreen() {
@@ -68,9 +88,24 @@ public final class SkillTreeScreen extends Screen {
         int left = (this.width - PANEL_WIDTH) / 2;
         int top = (this.height - PANEL_HEIGHT) / 2;
 
+        // Bottom Done Button
         this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, btn -> this.onClose())
-                .bounds(left + (PANEL_WIDTH - 80) / 2, top + PANEL_HEIGHT - 24, 80, 18)
+                .bounds(left + (PANEL_WIDTH - 80) / 2, top + PANEL_HEIGHT - 23, 80, 18)
                 .build());
+
+        // Branch Tabs
+        int tabWidth = 68;
+        int tabHeight = 16;
+        int startX = left + 14;
+        int tabY = top + 26;
+
+        for (Tab tab : Tab.values()) {
+            this.addRenderableWidget(Button.builder(tab.getTitle(), btn -> {
+                this.currentTab = tab;
+                recalculateNodePositions();
+            }).bounds(startX, tabY, tabWidth, tabHeight).build());
+            startX += tabWidth + 4;
+        }
     }
 
     private void recalculateNodePositions() {
@@ -79,47 +114,120 @@ public final class SkillTreeScreen extends Screen {
         int left = (this.width - PANEL_WIDTH) / 2;
         int top = (this.height - PANEL_HEIGHT) / 2;
 
-        int col0Center = left + 75;
-        int col1Center = left + 225;
-        int col2Center = left + 375;
+        int rowY0 = top + 52;
+        int rowY1 = top + 80;
+        int rowY2 = top + 108;
+        int rowY3 = top + 136;
+        int rowY4 = top + 164;
+        int rowY5 = top + 192;
+        int rowY6 = top + 220;
 
-        int rowY0 = top + 46;
-        int rowY1 = top + 72;
-        int rowY2 = top + 98;
-        int rowY3 = top + 124;
-        int rowY4 = top + 150;
-        int rowY5 = top + 176;
-        int rowY6 = top + 202;
+        if (currentTab == Tab.ALL) {
+            int col0Center = left + 76;
+            int col1Center = left + 228;
+            int col2Center = left + 380;
 
-        // Core Abilities (Row 0)
-        registerNode(WerewolfSkills.WOLF_FORM, col0Center - 55, rowY0, 110, 20);
-        registerNode(WerewolfSkills.POISON_REDUCTION_1, col1Center - 55, rowY0, 110, 20);
-        registerNode(WerewolfSkills.REGENERATION, col2Center - 55, rowY0, 110, 20);
+            // Core Row
+            registerNode(WerewolfSkills.WOLF_FORM, col0Center - 54, rowY0, 108, 18);
+            registerNode(WerewolfSkills.REGENERATION, col1Center - 54, rowY0, 108, 18);
+            registerNode(WerewolfSkills.POISON_REDUCTION_1, col2Center - 54, rowY0, 108, 18);
 
-        // Attack Branch (Col 0)
-        registerNode(WerewolfSkills.STRENGTH_1, col0Center - 55, rowY1, 110, 20);
-        registerNode(WerewolfSkills.DIRE_FORM, col0Center - 55, rowY2, 110, 20);
-        registerNode(WerewolfSkills.STRENGTH_2, col0Center - 55, rowY3, 110, 20);
-        // Tier 4 sub-lanes
-        registerNode(WerewolfSkills.STRENGTH_3, col0Center - 64, rowY4, 60, 20);
-        registerNode(WerewolfSkills.RENDING_SLASHES, col0Center + 4, rowY4, 60, 20);
-        // Tier 5 sub-lanes
-        registerNode(WerewolfSkills.BLEEDING, col0Center - 64, rowY5, 60, 20);
-        registerNode(WerewolfSkills.BLOODLUST, col0Center + 4, rowY5, 60, 20);
-        // Tier 6 apex
-        registerNode(WerewolfSkills.BESTIAL_RAGE, col0Center - 55, rowY6, 110, 20);
+            // Attack Branch (Col 0)
+            registerNode(WerewolfSkills.STRENGTH_1, col0Center - 54, rowY1, 108, 18);
+            registerNode(WerewolfSkills.DIRE_FORM, col0Center - 54, rowY2, 108, 18);
+            registerNode(WerewolfSkills.STRENGTH_2, col0Center - 54, rowY3, 108, 18);
+            // Split A/B
+            registerNode(WerewolfSkills.STRENGTH_3, col0Center - 58, rowY4, 56, 18);
+            registerNode(WerewolfSkills.RENDING_SLASHES, col0Center + 2, rowY4, 56, 18);
+            registerNode(WerewolfSkills.BLEEDING, col0Center - 58, rowY5, 56, 18);
+            registerNode(WerewolfSkills.BLOODLUST, col0Center + 2, rowY5, 56, 18);
+            registerNode(WerewolfSkills.BESTIAL_RAGE, col0Center - 54, rowY6, 108, 18);
 
-        // Defense Branch (Col 1)
-        registerNode(WerewolfSkills.SURVIVAL_INSTINCT, col1Center - 55, rowY2, 110, 20);
-        registerNode(WerewolfSkills.ARMOR_1, col1Center - 55, rowY3, 110, 20);
-        registerNode(WerewolfSkills.ARMOR_2, col1Center - 55, rowY4, 110, 20);
-        registerNode(WerewolfSkills.ARMOR_3, col1Center - 55, rowY5, 110, 20);
-        registerNode(WerewolfSkills.HYPER_ARMOR, col1Center - 55, rowY6, 110, 20);
+            // Defense Branch (Col 1)
+            registerNode(WerewolfSkills.FASTER_REGENERATION, col1Center - 54, rowY1, 108, 18);
+            registerNode(WerewolfSkills.SURVIVAL_INSTINCT, col1Center - 54, rowY2, 108, 18);
+            registerNode(WerewolfSkills.ARMOR_1, col1Center - 54, rowY3, 108, 18);
+            // Split A/B
+            registerNode(WerewolfSkills.ARMOR_2, col1Center - 58, rowY4, 56, 18);
+            registerNode(WerewolfSkills.POISON_REDUCTION_2, col1Center + 2, rowY4, 56, 18);
+            registerNode(WerewolfSkills.ARMOR_3, col1Center - 58, rowY5, 56, 18);
+            registerNode(WerewolfSkills.WITHER_REDUCTION, col1Center + 2, rowY5, 56, 18);
+            registerNode(WerewolfSkills.HYPER_ARMOR, col1Center - 54, rowY6, 108, 18);
 
-        // Support Branch (Col 2)
-        registerNode(WerewolfSkills.FASTER_REGENERATION, col2Center - 55, rowY1, 110, 20);
-        registerNode(WerewolfSkills.POISON_REDUCTION_2, col2Center - 55, rowY3, 110, 20);
-        registerNode(WerewolfSkills.WITHER_REDUCTION, col2Center - 55, rowY4, 110, 20);
+            // Support Branch (Col 2 - Compact 3-way split)
+            registerNode(WerewolfSkills.NIGHT_PROWLER, col2Center - 54, rowY1, 108, 18);
+            registerNode(WerewolfSkills.PACK_SPIRIT, col2Center - 54, rowY2, 108, 18);
+            registerNode(WerewolfSkills.UNPLEASANT_PRESENCE, col2Center - 54, rowY3, 108, 18);
+            // Triple Split (3 sub-columns of width 36px)
+            registerNode(WerewolfSkills.BORN_LEADER, col2Center - 58, rowY4, 36, 18);
+            registerNode(WerewolfSkills.BESTIAL_INSTINCTS, col2Center - 18, rowY4, 36, 18);
+            registerNode(WerewolfSkills.HUMAN_METABOLISM, col2Center + 22, rowY4, 36, 18);
+
+            registerNode(WerewolfSkills.WOLF_MASTER, col2Center - 58, rowY5, 36, 18);
+            registerNode(WerewolfSkills.BURY, col2Center - 18, rowY5, 36, 18);
+            registerNode(WerewolfSkills.MOON_SERVANT, col2Center + 22, rowY5, 36, 18);
+
+            registerNode(WerewolfSkills.ALPHA_STRIKE, col2Center - 58, rowY6, 36, 18);
+            registerNode(WerewolfSkills.TRACKING, col2Center - 18, rowY6, 36, 18);
+            registerNode(WerewolfSkills.VOLUNTARY_SHAPESHIFTER, col2Center + 22, rowY6, 36, 18);
+
+        } else if (currentTab == Tab.ATTACK) {
+            int center = left + PANEL_WIDTH / 2;
+            registerNode(WerewolfSkills.WOLF_FORM, center - 60, rowY0, 120, 20);
+            registerNode(WerewolfSkills.STRENGTH_1, center - 60, rowY1, 120, 20);
+            registerNode(WerewolfSkills.DIRE_FORM, center - 60, rowY2, 120, 20);
+            registerNode(WerewolfSkills.STRENGTH_2, center - 60, rowY3, 120, 20);
+
+            // Split lanes
+            registerNode(WerewolfSkills.STRENGTH_3, center - 110, rowY4, 100, 20);
+            registerNode(WerewolfSkills.RENDING_SLASHES, center + 10, rowY4, 100, 20);
+
+            registerNode(WerewolfSkills.BLEEDING, center - 110, rowY5, 100, 20);
+            registerNode(WerewolfSkills.BLOODLUST, center + 10, rowY5, 100, 20);
+
+            registerNode(WerewolfSkills.BESTIAL_RAGE, center - 70, rowY6, 140, 20);
+
+        } else if (currentTab == Tab.DEFENSE) {
+            int center = left + PANEL_WIDTH / 2;
+            registerNode(WerewolfSkills.REGENERATION, center - 60, rowY0, 120, 20);
+            registerNode(WerewolfSkills.FASTER_REGENERATION, center - 60, rowY1, 120, 20);
+            registerNode(WerewolfSkills.SURVIVAL_INSTINCT, center - 60, rowY2, 120, 20);
+            registerNode(WerewolfSkills.ARMOR_1, center - 60, rowY3, 120, 20);
+
+            // Split lanes
+            registerNode(WerewolfSkills.ARMOR_2, center - 110, rowY4, 100, 20);
+            registerNode(WerewolfSkills.POISON_REDUCTION_2, center + 10, rowY4, 100, 20);
+
+            registerNode(WerewolfSkills.ARMOR_3, center - 110, rowY5, 100, 20);
+            registerNode(WerewolfSkills.WITHER_REDUCTION, center + 10, rowY5, 100, 20);
+
+            registerNode(WerewolfSkills.HYPER_ARMOR, center - 70, rowY6, 140, 20);
+
+        } else if (currentTab == Tab.SUPPORT) {
+            int center = left + PANEL_WIDTH / 2;
+            registerNode(WerewolfSkills.POISON_REDUCTION_1, center - 60, rowY0, 120, 20);
+            registerNode(WerewolfSkills.NIGHT_PROWLER, center - 60, rowY1, 120, 20);
+            registerNode(WerewolfSkills.PACK_SPIRIT, center - 60, rowY2, 120, 20);
+            registerNode(WerewolfSkills.UNPLEASANT_PRESENCE, center - 60, rowY3, 120, 20);
+
+            // 3 wide lanes
+            int laneA = center - 160;
+            int laneB = center - 45;
+            int laneC = center + 70;
+            int laneWidth = 90;
+
+            registerNode(WerewolfSkills.BORN_LEADER, laneA, rowY4, laneWidth, 20);
+            registerNode(WerewolfSkills.BESTIAL_INSTINCTS, laneB, rowY4, laneWidth, 20);
+            registerNode(WerewolfSkills.HUMAN_METABOLISM, laneC, rowY4, laneWidth, 20);
+
+            registerNode(WerewolfSkills.WOLF_MASTER, laneA, rowY5, laneWidth, 20);
+            registerNode(WerewolfSkills.BURY, laneB, rowY5, laneWidth, 20);
+            registerNode(WerewolfSkills.MOON_SERVANT, laneC, rowY5, laneWidth, 20);
+
+            registerNode(WerewolfSkills.ALPHA_STRIKE, laneA, rowY6, laneWidth, 20);
+            registerNode(WerewolfSkills.TRACKING, laneB, rowY6, laneWidth, 20);
+            registerNode(WerewolfSkills.VOLUNTARY_SHAPESHIFTER, laneC, rowY6, laneWidth, 20);
+        }
     }
 
     private void registerNode(Identifier id, int x, int y, int width, int height) {
@@ -139,12 +247,8 @@ public final class SkillTreeScreen extends Screen {
         extractor.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xEE12131A);
         extractor.outline(left, top, PANEL_WIDTH, PANEL_HEIGHT, 0xFF353945);
 
-        // Column separator lines
-        extractor.verticalLine(left + 150, top + 34, top + PANEL_HEIGHT - 30, 0xFF282C37);
-        extractor.verticalLine(left + 300, top + 34, top + PANEL_HEIGHT - 30, 0xFF282C37);
-
         // Header Title
-        extractor.centeredText(this.font, this.title, left + PANEL_WIDTH / 2, top + 6, 0xFFEEEEEE);
+        extractor.centeredText(this.font, this.title, left + PANEL_WIDTH / 2, top + 5, 0xFFEEEEEE);
 
         // Player Progression Header (Level, XP, SP)
         PlayerProgression prog = getPlayerProgression();
@@ -152,12 +256,18 @@ public final class SkillTreeScreen extends Screen {
                 String.format("Level %d   •   %d XP   •   ", prog.getLevel(), prog.getExperience())
         ).append(Component.literal(prog.getSkillPoints() + " SP").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
 
-        extractor.centeredText(this.font, statsText, left + PANEL_WIDTH / 2, top + 18, 0xFFCCCCCC);
+        extractor.centeredText(this.font, statsText, left + PANEL_WIDTH / 2, top + 15, 0xFFCCCCCC);
 
-        // Column Branch Headers
-        extractor.centeredText(this.font, Component.translatable("branch.nocturna.attack"), left + 75, top + 32, 0xFFFF6B6B);
-        extractor.centeredText(this.font, Component.translatable("branch.nocturna.defense"), left + 225, top + 32, 0xFF4DD0E1);
-        extractor.centeredText(this.font, Component.translatable("branch.nocturna.support"), left + 375, top + 32, 0xFF81C784);
+        if (currentTab == Tab.ALL) {
+            // Column separator lines
+            extractor.verticalLine(left + 152, top + 46, top + PANEL_HEIGHT - 28, 0xFF282C37);
+            extractor.verticalLine(left + 304, top + 46, top + PANEL_HEIGHT - 28, 0xFF282C37);
+
+            // Column Branch Headers
+            extractor.centeredText(this.font, Component.translatable("branch.nocturna.attack"), left + 76, top + 43, 0xFFFF6B6B);
+            extractor.centeredText(this.font, Component.translatable("branch.nocturna.defense"), left + 228, top + 43, 0xFF4DD0E1);
+            extractor.centeredText(this.font, Component.translatable("branch.nocturna.support"), left + 380, top + 43, 0xFF81C784);
+        }
 
         // Draw connecting circuit lines between parents and children
         drawConnectingLines(extractor, prog);
@@ -188,9 +298,12 @@ public final class SkillTreeScreen extends Screen {
 
                 boolean parentUnlocked = prog.hasAbility(parentId);
                 boolean childUnlocked = prog.hasAbility(child.def().id());
+                boolean childExcluded = SkillService.isAbilityExcluded(prog, child.def().id());
 
                 int color = 0xFF353945; // default dim
-                if (parentUnlocked && childUnlocked) {
+                if (childExcluded) {
+                    color = 0xFF26262B; // excluded path
+                } else if (parentUnlocked && childUnlocked) {
                     color = 0xFF4CAF50; // green active connection
                 } else if (parentUnlocked) {
                     color = 0xFFFFD54F; // gold available connection
@@ -244,6 +357,12 @@ public final class SkillTreeScreen extends Screen {
                 textColor = 0xFF6C7280;
                 badge = "🔒";
             }
+            case EXCLUDED -> {
+                bgColor = 0xFF18181A;
+                borderColor = 0xFF3D3D42;
+                textColor = 0xFF55555B;
+                badge = "✕";
+            }
             default -> {
                 bgColor = 0xFF1E2026;
                 borderColor = 0xFF353945;
@@ -254,27 +373,33 @@ public final class SkillTreeScreen extends Screen {
 
         // Highlight if hovered
         boolean isHovered = bounds.contains(mouseX, mouseY);
-        if (isHovered) {
+        if (isHovered && status != NodeStatus.EXCLUDED) {
             borderColor = (status == NodeStatus.AVAILABLE) ? 0xFFFFFFFF : borderColor | 0x00333333;
         }
 
         extractor.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), bgColor);
         extractor.outline(bounds.x(), bounds.y(), bounds.width(), bounds.height(), borderColor);
 
-        // Display Name truncated if needed
-        String nameStr = bounds.def().getName().getString();
-        if (bounds.width() < 80 && nameStr.length() > 9) {
-            nameStr = nameStr.substring(0, 8) + ".";
-        } else if (nameStr.length() > 14) {
-            nameStr = nameStr.substring(0, 13) + ".";
+        // If EXCLUDED, draw diagonal strikethrough lines
+        if (status == NodeStatus.EXCLUDED) {
+            extractor.horizontalLine(bounds.x() + 2, bounds.x() + bounds.width() - 2, bounds.y() + bounds.height() / 2, 0x88772222);
         }
 
-        extractor.text(this.font, nameStr, bounds.x() + 4, bounds.y() + 6, textColor, false);
+        // Display Name truncated if needed
+        String nameStr = bounds.def().getName().getString();
+        int maxChars = bounds.width() < 50 ? 5 : (bounds.width() < 70 ? 8 : (bounds.width() < 100 ? 12 : 16));
+        if (nameStr.length() > maxChars) {
+            nameStr = nameStr.substring(0, Math.max(1, maxChars - 1)) + ".";
+        }
+
+        extractor.text(this.font, nameStr, bounds.x() + 3, bounds.y() + 5, textColor, false);
 
         // Badge
-        int badgeWidth = this.font.width(badge);
-        extractor.text(this.font, badge, bounds.x() + bounds.width() - badgeWidth - 4, bounds.y() + 6,
-                (status == NodeStatus.AVAILABLE) ? 0xFFFFD54F : textColor, false);
+        if (bounds.width() >= 50) {
+            int badgeWidth = this.font.width(badge);
+            extractor.text(this.font, badge, bounds.x() + bounds.width() - badgeWidth - 3, bounds.y() + 5,
+                    (status == NodeStatus.AVAILABLE) ? 0xFFFFD54F : textColor, false);
+        }
     }
 
     private void renderNodeTooltip(GuiGraphicsExtractor extractor, NodeBounds bounds, PlayerProgression prog, int mouseX, int mouseY) {
@@ -289,6 +414,7 @@ public final class SkillTreeScreen extends Screen {
             case AVAILABLE -> ChatFormatting.GOLD;
             case LOCKED_POINTS -> ChatFormatting.YELLOW;
             case LOCKED_PARENTS -> ChatFormatting.GRAY;
+            case EXCLUDED -> ChatFormatting.DARK_RED;
         };
         tooltip.add(Component.literal(def.getName().getString()).withStyle(nameColor, ChatFormatting.BOLD));
 
@@ -314,13 +440,15 @@ public final class SkillTreeScreen extends Screen {
             case LOCKED_PARENTS -> {
                 StringBuilder reqs = new StringBuilder();
                 for (Identifier pId : def.parents()) {
-                    if (reqs.length() > 0) reqs.append(", ");
+                    if (reqs.length() > 0) reqs.append(def.parentRequirement() == ParentRequirement.ANY ? " OR " : ", ");
                     WerewolfSkills.get(pId).ifPresent(pDef -> reqs.append(pDef.getName().getString()));
                 }
                 tooltip.add(Component.translatable("gui.nocturna.skill_tree.status.missing_parent")
                         .append(": " + reqs)
                         .withStyle(ChatFormatting.GRAY));
             }
+            case EXCLUDED -> tooltip.add(Component.translatable("gui.nocturna.skill_tree.status.excluded")
+                    .withStyle(ChatFormatting.RED, ChatFormatting.ITALIC));
         }
 
         // Ability Description
@@ -335,9 +463,23 @@ public final class SkillTreeScreen extends Screen {
             return NodeStatus.UNLOCKED;
         }
 
-        boolean parentsUnlocked = def.parents().stream().allMatch(prog::hasAbility);
-        if (!parentsUnlocked) {
-            return NodeStatus.LOCKED_PARENTS;
+        if (SkillService.isAbilityExcluded(prog, def.id())) {
+            return NodeStatus.EXCLUDED;
+        }
+
+        if (!def.parents().isEmpty()) {
+            if (def.parentRequirement() == ParentRequirement.ALL) {
+                boolean allParentsUnlocked = def.parents().stream().allMatch(prog::hasAbility);
+                if (!allParentsUnlocked) {
+                    return NodeStatus.LOCKED_PARENTS;
+                }
+            } else {
+                // ANY
+                boolean anyParentUnlocked = def.parents().stream().anyMatch(prog::hasAbility);
+                if (!anyParentUnlocked) {
+                    return NodeStatus.LOCKED_PARENTS;
+                }
+            }
         }
 
         if (prog.getSkillPoints() >= def.cost()) {
