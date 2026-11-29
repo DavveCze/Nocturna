@@ -70,3 +70,12 @@ Všechna pravidla jsou serverově autoritativní a per-player:
   1. `UNBOUND` (`boundOnce == false`): bez glintu, tooltip *"Připraven k propojení s měsícem"*. První pravé kliknutí vlkodlakem naváže amulet na jeho `UUID`, vygeneruje `pendantId`, nastaví `boundOnce = true` a přepíše `progression.activePendantId` (starý amulet tím navždy vyhasne).
   2. `BOUND` (vlastník sedí A `pendantId.equals(activePendantId)`): září (`isFoil == true`), tooltip *"Spojeno s tvou duší"* + nabití. Pravé kliknutí spotřebuje 1 nabití a buď potlačí aktuální úplněk na tuto noc, nebo umožní jednu dobrovolnou přeměnu mimo noc. Nabití se obnoví přes noc venku pod měsíčním světlem (nebo admin příkazem).
   3. `EXHAUSTED` / Cizí (`boundOnce == true` a nesedí majitel nebo `activePendantId`): bez glintu, nikdy nejde znovu propojit; tooltip *"Vyhaslý — bez vazby"* (příp. *"Patří jinému vlkodlakovi"*).
+
+---
+
+## 5. Plošné lunární a denní modifikátory (`LunarModifierRules`)
+
+Proměněný vlkodlak (`wolf_form` nebo `dire_form`) v Overworldu dostává serverově autoritativní `AttributeModifier` (`ADD_MULTIPLIED_TOTAL`), aby se nebil s lektvary ani skilly:
+- **`FULL_MOON_APEX`** (noc úplňku): `+30 %` `ATTACK_DAMAGE`, `+15 %` `MOVEMENT_SPEED`, `+20 %` `MAX_HEALTH` + jemné měsíční částice (`END_ROD`) každých ~20 ticků.
+- **`DAYLIGHT_WEAKENED`** (den mimo Creative): `-20 %` `ATTACK_DAMAGE`, `-15 %` `MOVEMENT_SPEED`.
+- **`NEUTRAL`** (`HUMAN`, běžná noc, jiná dimenze nebo den v Creative): všechny lunární/denní modifikátory jsou okamžitě odstraněny (s ošetřením `MAX_HEALTH`, aby aktuální HP nepřesáhlo maximum).

@@ -30,3 +30,8 @@
 2. V `Wolf_form` klikni pravým tlačítkem s `minecraft:wolf_armor` (případně obarveným) -> brnění se nasadí, vykreslí se na vlčím modelu (včetně barvy a případných prasklin) a přidá hráči ochranu (`+11` armor).
 3. Zkus v `Wolf_form` nasadit běžné lidské brnění -> nadále se vrátí do inventáře / na zem.
 4. Přepni z `Wolf_form` do `Human` nebo `Dire_form` -> `wolf_armor` se automaticky sundá do inventáře (nebo spadne na zem při plném inventáři) bez penalizace durability.
+
+## 5. Lunární a denní modifikátory atributů
+1. V Overworldu za noci úplňku se proměň do `Wolf_form` nebo `Dire_form` -> hráč získá `+30 %` `ATTACK_DAMAGE`, `+15 %` `MOVEMENT_SPEED`, `+20 %` `MAX_HEALTH` a každých ~20 ticků kolem něj létají jemné měsíční částice (`END_ROD`).
+2. Přepni čas na den (`6000` ticků) v Survival módu -> bonusy zmizí (HP se ořízne na nové maximum) a aplikuje se oslabení `-20 %` `ATTACK_DAMAGE` a `-15 %` `MOVEMENT_SPEED`.
+3. Přepni do Creative módu (`/gamemode creative`) nebo přejdi do Netheru / Endu či do `Human` formy -> všechny lunární/denní modifikátory se okamžitě odstraní (`NEUTRAL`).

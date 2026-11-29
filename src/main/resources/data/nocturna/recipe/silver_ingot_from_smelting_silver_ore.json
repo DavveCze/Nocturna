@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.7,
+  "ingredient": "nocturna:silver_ore",
+  "result": {
+    "id": "nocturna:silver_ingot"
+  }
+}

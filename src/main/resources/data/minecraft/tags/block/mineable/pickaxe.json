@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "nocturna:silver_ore",
+    "nocturna:deepslate_silver_ore",
+    "nocturna:silver_block"
+  ]
+}

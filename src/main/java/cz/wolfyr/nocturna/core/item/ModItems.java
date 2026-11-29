@@ -1,11 +1,32 @@
 package cz.wolfyr.nocturna.core.item;
 
+import cz.wolfyr.nocturna.core.block.ModBlocks;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ToolMaterial;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(NocturnaConstants.MODID);
+
+    public static final TagKey<Item> SILVER_REPAIR_MATERIALS =
+            ItemTags.create(NocturnaConstants.TAG_SILVER_REPAIR_MATERIALS);
+    public static final TagKey<Item> SILVER_WEAPONS =
+            ItemTags.create(NocturnaConstants.TAG_SILVER_WEAPONS);
+
+    public static final ToolMaterial SILVER_TOOL_MATERIAL = new ToolMaterial(
+            BlockTags.INCORRECT_FOR_IRON_TOOL,
+            220,
+            7.0F,
+            2.0F,
+            20,
+            SILVER_REPAIR_MATERIALS
+    );
 
     public static final DeferredItem<BandageItem> BANDAGE = ITEMS.registerItem(
             "bandage",
@@ -17,6 +38,29 @@ public final class ModItems {
             "moon_pendant",
             MoonPendantItem::new,
             properties -> properties.stacksTo(1)
+    );
+
+    // Silver blocks
+    public static final DeferredItem<BlockItem> SILVER_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.SILVER_ORE);
+    public static final DeferredItem<BlockItem> DEEPSLATE_SILVER_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.DEEPSLATE_SILVER_ORE);
+    public static final DeferredItem<BlockItem> SILVER_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.SILVER_BLOCK);
+
+    // Silver materials
+    public static final DeferredItem<Item> RAW_SILVER = ITEMS.registerSimpleItem("raw_silver");
+    public static final DeferredItem<Item> SILVER_INGOT = ITEMS.registerSimpleItem("silver_ingot");
+    public static final DeferredItem<Item> SILVER_NUGGET = ITEMS.registerSimpleItem("silver_nugget");
+
+    // Silver weapons
+    public static final DeferredItem<Item> SILVER_SWORD = ITEMS.registerItem(
+            "silver_sword",
+            Item::new,
+            properties -> SILVER_TOOL_MATERIAL.applySwordProperties(properties, 3.0F, -2.4F)
+    );
+
+    public static final DeferredItem<SilverDaggerItem> SILVER_DAGGER = ITEMS.registerItem(
+            "silver_dagger",
+            SilverDaggerItem::new,
+            properties -> SILVER_TOOL_MATERIAL.applySwordProperties(properties, 1.0F, -1.8F)
     );
 
     private ModItems() {}

@@ -44,5 +44,21 @@ public final class NocturnaConstants {
     public static final double DIRE_FORM_KNOCKBACK_BONUS = 0.30;
     public static final double DIRE_CROUCH_RANGE_PENALTY = -0.10; // -10% attack reach when crouching on all fours
 
+    // Lunar / Daylight Form Attribute Modifier IDs & Values
+    public static final Identifier MODIFIER_LUNAR_DAMAGE = Identifier.fromNamespaceAndPath(MODID, "werewolf_lunar_damage");
+    public static final Identifier MODIFIER_LUNAR_SPEED = Identifier.fromNamespaceAndPath(MODID, "werewolf_lunar_speed");
+    public static final Identifier MODIFIER_LUNAR_HEALTH = Identifier.fromNamespaceAndPath(MODID, "werewolf_lunar_health");
+
+    public static final double LUNAR_FULL_MOON_DAMAGE_BONUS = 0.30D;
+    public static final double LUNAR_FULL_MOON_SPEED_BONUS = 0.15D;
+    public static final double LUNAR_FULL_MOON_HEALTH_BONUS = 0.20D;
+    public static final double LUNAR_DAYLIGHT_DAMAGE_PENALTY = -0.20D;
+    public static final double LUNAR_DAYLIGHT_SPEED_PENALTY = -0.15D;
+
+    // Silver & Combat
+    public static final Identifier TAG_SILVER_WEAPONS = Identifier.fromNamespaceAndPath(MODID, "silver_weapons");
+    public static final Identifier TAG_SILVER_REPAIR_MATERIALS = Identifier.fromNamespaceAndPath(MODID, "silver_repair_materials");
+    public static final float WEREWOLF_SILVER_DAMAGE_MULTIPLIER = 2.5F;
+
     private NocturnaConstants() {}
 }

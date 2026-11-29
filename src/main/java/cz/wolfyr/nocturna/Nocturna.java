@@ -22,9 +22,10 @@ public final class Nocturna {
         // Register data attachments on the mod event bus
         ModAttachments.ATTACHMENT_TYPES.register(modEventBus);
 
-        // Register effects, data components, items, creative tabs, and sounds
+        // Register effects, data components, blocks, items, creative tabs, and sounds
         cz.wolfyr.nocturna.core.effect.ModMobEffects.MOB_EFFECTS.register(modEventBus);
         cz.wolfyr.nocturna.core.item.ModDataComponents.DATA_COMPONENT_TYPES.register(modEventBus);
+        cz.wolfyr.nocturna.core.block.ModBlocks.BLOCKS.register(modEventBus);
         cz.wolfyr.nocturna.core.item.ModItems.ITEMS.register(modEventBus);
         cz.wolfyr.nocturna.core.item.ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         cz.wolfyr.nocturna.core.sound.ModSounds.SOUND_EVENTS.register(modEventBus);

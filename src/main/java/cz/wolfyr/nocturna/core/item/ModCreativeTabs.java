@@ -20,6 +20,14 @@ public final class ModCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.BANDAGE.get());
                         output.accept(ModItems.MOON_PENDANT.get());
+                        output.accept(ModItems.SILVER_ORE.get());
+                        output.accept(ModItems.DEEPSLATE_SILVER_ORE.get());
+                        output.accept(ModItems.SILVER_BLOCK.get());
+                        output.accept(ModItems.RAW_SILVER.get());
+                        output.accept(ModItems.SILVER_INGOT.get());
+                        output.accept(ModItems.SILVER_NUGGET.get());
+                        output.accept(ModItems.SILVER_SWORD.get());
+                        output.accept(ModItems.SILVER_DAGGER.get());
                     })
                     .build()
     );

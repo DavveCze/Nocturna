@@ -3,12 +3,16 @@ package cz.wolfyr.nocturna.core.event;
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
+import cz.wolfyr.nocturna.core.combat.SilverCombatRules;
+import cz.wolfyr.nocturna.core.item.ModItems;
+import cz.wolfyr.nocturna.core.transformation.LunarModifierRules;
 import cz.wolfyr.nocturna.core.transformation.MoonPhaseHelper;
 import cz.wolfyr.nocturna.core.transformation.TransformationManager;
 import cz.wolfyr.nocturna.core.transformation.TransformationRules;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import cz.wolfyr.nocturna.core.skill.SkillService;
 import cz.wolfyr.nocturna.core.skill.WerewolfSkills;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,6 +32,7 @@ import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
@@ -81,6 +86,7 @@ public final class CommonPlayerEvents {
             // Ensure modifiers are cleaned up on respawned player entity
             TransformationManager.removeWolfFormModifiers(player);
             TransformationManager.removeDireFormModifiers(player);
+            TransformationManager.removeLunarModifiers(player);
             TransformationManager.clearPlayerTransientData(player);
             SkillService.removeBestialRageModifiers(player);
 
@@ -91,6 +97,7 @@ public final class CommonPlayerEvents {
             } else if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)) {
                 TransformationManager.applyDireFormModifiers(player);
             }
+            TransformationManager.syncLunarModifiers(player);
 
             // Re-apply passive skill modifiers
             SkillService.applyPassiveModifiers(player);
@@ -119,8 +126,9 @@ public final class CommonPlayerEvents {
                 TransformationManager.removeDireFormModifiers(player);
             }
 
-            // Restore passive skill bonuses
+            // Restore passive skill bonuses and lunar/daylight modifiers
             SkillService.applyPassiveModifiers(player);
+            TransformationManager.syncLunarModifiers(player);
 
             // Explicitly sync both attachments to newly logged-in client and refresh dimensions
             player.refreshDimensions();
@@ -134,8 +142,16 @@ public final class CommonPlayerEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             TransformationManager.removeWolfFormModifiers(player);
             TransformationManager.removeDireFormModifiers(player);
+            TransformationManager.removeLunarModifiers(player);
             TransformationManager.clearPlayerTransientData(player);
             SkillService.removeBestialRageModifiers(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            TransformationManager.syncLunarModifiers(player);
         }
     }
 
@@ -221,6 +237,22 @@ public final class CommonPlayerEvents {
                 && level.canSeeSky(player.blockPosition())) {
             player.setData(ModAttachments.PROGRESSION, prog.withPendantCharges(PlayerProgression.MAX_PENDANT_CHARGES));
             player.syncData(ModAttachments.PROGRESSION);
+        }
+
+        // 5. Lunar / Daylight attribute modifiers & full moon ambient particles
+        LunarModifierRules.LunarFormState lunarState = TransformationManager.syncLunarModifiers(player);
+        if (lunarState == LunarModifierRules.LunarFormState.FULL_MOON_APEX) {
+            level.sendParticles(
+                    ParticleTypes.END_ROD,
+                    player.getX(),
+                    player.getY() + player.getBbHeight() * 0.5,
+                    player.getZ(),
+                    3,
+                    0.35D,
+                    0.45D,
+                    0.35D,
+                    0.01D
+            );
         }
     }
 
@@ -435,6 +467,27 @@ public final class CommonPlayerEvents {
 
         if (anyExpired || periodicSecondSync) {
             player.syncData(ModAttachments.PROGRESSION);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer target)) {
+            return;
+        }
+        if (!(event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker)) {
+            return;
+        }
+        ItemStack weapon = attacker.getMainHandItem();
+        boolean weaponIsSilver = !weapon.isEmpty() && weapon.is(ModItems.SILVER_WEAPONS);
+        if (!weaponIsSilver) {
+            return;
+        }
+        PlayerTransformation trans = target.getData(ModAttachments.TRANSFORMATION);
+        boolean targetIsWerewolf = trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+        float adjusted = SilverCombatRules.applySilverWeakness(event.getAmount(), targetIsWerewolf, true);
+        if (adjusted != event.getAmount()) {
+            event.setAmount(adjusted);
         }
     }
 }

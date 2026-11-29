@@ -23,6 +23,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariant;
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
 import net.minecraft.world.item.ItemStack;
@@ -196,6 +197,7 @@ public final class TransformationManager {
 
         // Update transformation attachment
         player.setData(ModAttachments.TRANSFORMATION, trans.withForm(NocturnaConstants.FORM_WEREWOLF_WOLF));
+        syncLunarModifiers(player);
         player.refreshDimensions();
         return true;
     }
@@ -233,6 +235,7 @@ public final class TransformationManager {
 
         // Update transformation attachment
         player.setData(ModAttachments.TRANSFORMATION, trans.withForm(NocturnaConstants.FORM_WEREWOLF_DIRE));
+        syncLunarModifiers(player);
         player.refreshDimensions();
         return true;
     }
@@ -248,6 +251,7 @@ public final class TransformationManager {
         if (trans.isHuman()) {
             removeWolfFormModifiers(player);
             removeDireFormModifiers(player);
+            removeLunarModifiers(player);
             player.refreshDimensions();
             return true;
         }
@@ -258,6 +262,7 @@ public final class TransformationManager {
 
         removeWolfFormModifiers(player);
         removeDireFormModifiers(player);
+        removeLunarModifiers(player);
         player.setData(ModAttachments.TRANSFORMATION, trans.withForm(NocturnaConstants.FORM_HUMAN));
         player.refreshDimensions();
         return true;
@@ -284,6 +289,111 @@ public final class TransformationManager {
         if (armorAttr != null) {
             armorAttr.removeModifier(NocturnaConstants.MODIFIER_WOLF_ARMOR);
         }
+    }
+
+    /**
+     * Synchronizes lunar (full moon) and daylight attribute modifiers for transformed werewolves.
+     */
+    public static LunarModifierRules.LunarFormState syncLunarModifiers(ServerPlayer player) {
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        boolean isOverworld = player.level().dimension() == Level.OVERWORLD;
+        long dayTime = player.level().getOverworldClockTime();
+        long currentDay = MoonPhaseHelper.getDayNumber(dayTime);
+        int moonPhase = (int) Math.floorMod(currentDay, 8L);
+
+        LunarModifierRules.LunarFormState state = LunarModifierRules.evaluateState(
+                trans.getActiveFormId(),
+                isOverworld,
+                dayTime,
+                moonPhase,
+                player.isCreative()
+        );
+
+        switch (state) {
+            case FULL_MOON_APEX -> {
+                setOrUpdateTransientModifier(
+                        player.getAttribute(Attributes.ATTACK_DAMAGE),
+                        NocturnaConstants.MODIFIER_LUNAR_DAMAGE,
+                        NocturnaConstants.LUNAR_FULL_MOON_DAMAGE_BONUS,
+                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                );
+                setOrUpdateTransientModifier(
+                        player.getAttribute(Attributes.MOVEMENT_SPEED),
+                        NocturnaConstants.MODIFIER_LUNAR_SPEED,
+                        NocturnaConstants.LUNAR_FULL_MOON_SPEED_BONUS,
+                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                );
+                setOrUpdateTransientModifier(
+                        player.getAttribute(Attributes.MAX_HEALTH),
+                        NocturnaConstants.MODIFIER_LUNAR_HEALTH,
+                        NocturnaConstants.LUNAR_FULL_MOON_HEALTH_BONUS,
+                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                );
+            }
+            case DAYLIGHT_WEAKENED -> {
+                removeHealthModifierSafe(player, NocturnaConstants.MODIFIER_LUNAR_HEALTH);
+                setOrUpdateTransientModifier(
+                        player.getAttribute(Attributes.ATTACK_DAMAGE),
+                        NocturnaConstants.MODIFIER_LUNAR_DAMAGE,
+                        NocturnaConstants.LUNAR_DAYLIGHT_DAMAGE_PENALTY,
+                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                );
+                setOrUpdateTransientModifier(
+                        player.getAttribute(Attributes.MOVEMENT_SPEED),
+                        NocturnaConstants.MODIFIER_LUNAR_SPEED,
+                        NocturnaConstants.LUNAR_DAYLIGHT_SPEED_PENALTY,
+                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                );
+            }
+            case NEUTRAL -> removeLunarModifiers(player);
+        }
+        return state;
+    }
+
+    /**
+     * Removes all lunar/daylight attribute modifiers and clamps health if max health decreased.
+     */
+    public static void removeLunarModifiers(ServerPlayer player) {
+        removeHealthModifierSafe(player, NocturnaConstants.MODIFIER_LUNAR_HEALTH);
+
+        AttributeInstance damageAttr = player.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (damageAttr != null) {
+            damageAttr.removeModifier(NocturnaConstants.MODIFIER_LUNAR_DAMAGE);
+        }
+
+        AttributeInstance speedAttr = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speedAttr != null) {
+            speedAttr.removeModifier(NocturnaConstants.MODIFIER_LUNAR_SPEED);
+        }
+    }
+
+    private static void removeHealthModifierSafe(ServerPlayer player, Identifier modifierId) {
+        AttributeInstance healthAttr = player.getAttribute(Attributes.MAX_HEALTH);
+        if (healthAttr != null && healthAttr.hasModifier(modifierId)) {
+            healthAttr.removeModifier(modifierId);
+            if (player.getHealth() > player.getMaxHealth()) {
+                player.setHealth(player.getMaxHealth());
+            }
+        }
+    }
+
+    private static void setOrUpdateTransientModifier(
+            AttributeInstance attr,
+            Identifier id,
+            double amount,
+            AttributeModifier.Operation operation
+    ) {
+        if (attr == null) {
+            return;
+        }
+        AttributeModifier existing = attr.getModifier(id);
+        if (existing != null && Double.compare(existing.amount(), amount) == 0 && existing.operation() == operation) {
+            return;
+        }
+        if (existing != null) {
+            attr.removeModifier(id);
+        }
+        attr.addTransientModifier(new AttributeModifier(id, amount, operation));
     }
 
     public static void syncWolfArmorAttribute(ServerPlayer player) {

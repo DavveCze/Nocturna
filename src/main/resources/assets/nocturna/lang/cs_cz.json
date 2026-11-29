@@ -119,5 +119,13 @@
   "message.nocturna.pendant.suppressed": "Měsíční přívěsek potlačil dnešní úplněk.",
   "message.nocturna.pendant.granted": "Měsíční přívěsek ti umožnil jednu dobrovolnou přeměnu.",
   "message.nocturna.pendant.exhausted": "Tento přívěsek je vyhaslý a už ho nelze znovu propojit.",
-  "message.nocturna.pendant.foreign": "Tento přívěsek patří jinému vlkodlakovi."
+  "message.nocturna.pendant.foreign": "Tento přívěsek patří jinému vlkodlakovi.",
+  "block.nocturna.silver_ore": "Stříbrná ruda",
+  "block.nocturna.deepslate_silver_ore": "Hlubinná stříbrná ruda",
+  "block.nocturna.silver_block": "Blok stříbra",
+  "item.nocturna.raw_silver": "Surové stříbro",
+  "item.nocturna.silver_ingot": "Stříbrný ingot",
+  "item.nocturna.silver_nugget": "Stříbrný nuget",
+  "item.nocturna.silver_sword": "Stříbrný meč",
+  "item.nocturna.silver_dagger": "Stříbrná dýka"
 }

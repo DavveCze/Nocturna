@@ -119,5 +119,13 @@
   "message.nocturna.pendant.suppressed": "The Moon Pendant suppresses tonight's full moon.",
   "message.nocturna.pendant.granted": "The Moon Pendant grants you one voluntary transformation.",
   "message.nocturna.pendant.exhausted": "This Moon Pendant is exhausted and can never be bound again.",
-  "message.nocturna.pendant.foreign": "This Moon Pendant belongs to another werewolf."
+  "message.nocturna.pendant.foreign": "This Moon Pendant belongs to another werewolf.",
+  "block.nocturna.silver_ore": "Silver Ore",
+  "block.nocturna.deepslate_silver_ore": "Deepslate Silver Ore",
+  "block.nocturna.silver_block": "Block of Silver",
+  "item.nocturna.raw_silver": "Raw Silver",
+  "item.nocturna.silver_ingot": "Silver Ingot",
+  "item.nocturna.silver_nugget": "Silver Nugget",
+  "item.nocturna.silver_sword": "Silver Sword",
+  "item.nocturna.silver_dagger": "Silver Dagger"
 }
