@@ -15,6 +15,7 @@ public final class BleedingMath {
 
     public static final int BASE_DAMAGE_INTERVAL = 120; // 6 seconds at depth 1
     public static final int BASE_DURATION_TICKS = 100;
+    public static final float DAGGER_BLEED_CHANCE = 0.20F;
 
     /**
      * Clamps the wound depth to the supported range [1, 4].
@@ -42,6 +43,15 @@ public final class BleedingMath {
      */
     public static int nextDepth(int currentDepth) {
         return Math.min(MAX_DEPTH, currentDepth + 1);
+    }
+
+    /**
+     * Returns the probability (0..1) of deepening an existing bleeding wound
+     * from {@code currentDepth} to {@code currentDepth + 1}.
+     * Diminishes with depth: 1.0 at depth 1, 0.5 at depth 2, 0.33 at depth 3.
+     */
+    public static float getDeepenChance(int currentDepth) {
+        return 1.0F / clampDepth(currentDepth);
     }
 
     /**

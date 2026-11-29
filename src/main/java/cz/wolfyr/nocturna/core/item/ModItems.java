@@ -57,9 +57,9 @@ public final class ModItems {
             properties -> SILVER_TOOL_MATERIAL.applySwordProperties(properties, 3.0F, -2.4F)
     );
 
-    public static final DeferredItem<SilverDaggerItem> SILVER_DAGGER = ITEMS.registerItem(
+    public static final DeferredItem<DaggerItem> SILVER_DAGGER = ITEMS.registerItem(
             "silver_dagger",
-            SilverDaggerItem::new,
+            DaggerItem::new,
             properties -> SILVER_TOOL_MATERIAL.applySwordProperties(properties, 1.0F, -1.8F)
     );
 

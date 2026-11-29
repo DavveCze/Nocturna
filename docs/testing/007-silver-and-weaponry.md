@@ -27,3 +27,15 @@
 ### 5. Werewolf Silver Weakness
 - Hit a werewolf player with `silver_sword` or `silver_dagger`.
 - Verify incoming damage is multiplied by `2.5x` compared to a human player.
+
+
+## Manuální test: Dual-wielding, házení a sbírání dýky (`DaggerItem` & `ThrownDaggerEntity`)
+1. **Dual-wielding offhand sek**:
+   - Dej si `nocturna:silver_dagger` do `OFF_HAND` a druhou dýku (nebo prázdnou ruku) do `MAIN_HAND`.
+   - Krátce klikni pravým tlačítkem (`< 8` ticků) směrem na moba v dosahu 3 bloků.
+   - Ověř: spustí se animace švihu `OFF_HAND`, dýka dostane krátký cooldown, cíl dostane damage (2.5x pokud je vlkodlak) + efekt `Bleeding`, a v Survivalu se ubere 1 durability z offhand dýky.
+2. **Nabíjený hod dýkou**:
+   - Podrž pravé tlačítko (`>= 8` ticků) a pusť.
+   - Ověř: vystřelí se projektil `nocturna:thrown_dagger` vykreslený jako letící stříbrná dýka (žádný bílý box), v Survivalu zmizí z ruky, v Creative zůstane v ruce.
+   - Při zásahu moba: udělí `thrownDamage` (2.5x proti vlkodlakům), aplikuje `Bleeding`, ubere 1 durability.
+   - Při zásahu bloku: zapíchne se do bloku a hráč si ji může sebrat zpět se zachovanou durabilitou a enchanty.

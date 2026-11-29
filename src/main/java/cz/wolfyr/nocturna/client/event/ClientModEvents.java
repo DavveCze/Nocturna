@@ -1,6 +1,9 @@
 package cz.wolfyr.nocturna.client.event;
 
 import cz.wolfyr.nocturna.client.key.NocturnaKeyMappings;
+import cz.wolfyr.nocturna.client.renderer.ThrownDaggerRenderer;
+import cz.wolfyr.nocturna.core.entity.ModEntities;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 
 public final class ClientModEvents {
@@ -10,6 +13,10 @@ public final class ClientModEvents {
         event.register(NocturnaKeyMappings.TOGGLE_DIRE_FORM);
         event.register(NocturnaKeyMappings.OPEN_SKILL_TREE);
         event.register(NocturnaKeyMappings.ACTIVATE_ABILITY);
+    }
+
+    public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.THROWN_DAGGER.get(), ThrownDaggerRenderer::new);
     }
 
     private ClientModEvents() {}

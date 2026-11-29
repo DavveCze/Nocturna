@@ -18,6 +18,7 @@
 - Veškerý stav hráče (archetyp, forma, XP, body, odemčené schopnosti, cooldowny) patří výhradně konkrétnímu hráči (per-player data attachment), nikdy do statických polí.
 - Definice archetypů a schopností jsou sdílené a neměnné (immutable).
 - Veškerá herní rozhodnutí (přeměna, použití schopnosti, cooldowny) validuje server; klient pouze posílá požadavky a vykresluje synchronizovaný stav.
+- Když vytváříš předmět, efekt, blok cokoliv a nemáš specifikované kde to najdeš, tak NEGENERUJ nové vlastní textury tam, kde existuje originální textura v `legacy`; ve výstupu přesně vypiš, které textury se z `legacy` vzaly a které případně v `legacy` nebyly a poté tě požádám o případnou generaci v našem stylu textur.
 
 ## Využívání MCP serverů při vývoji
 - **`java-jdtls`**: Java Language Server Protocol (Eclipse JDTLS). Poskytuje rychlou navigaci v kódu, signatury tříd, diagnostiku chyb a dekompilaci NeoForge/Minecraft zdrojů přímo v Gradle cache bez nutnosti manuálního grepu.

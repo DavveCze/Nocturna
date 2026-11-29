@@ -32,3 +32,13 @@ In the legacy `Supernaturals` / `snweaponry` design, silver is mined in the Over
 ### 4. Werewolf Silver Weakness (Server-Authoritative)
 - `SilverCombatRules.applySilverWeakness(float incomingDamage, boolean targetIsWerewolf, boolean weaponIsSilver)` multiplies incoming damage by `NocturnaConstants.WEREWOLF_SILVER_DAMAGE_MULTIPLIER` (`2.5F`) when `targetIsWerewolf && weaponIsSilver && incomingDamage > 0.0F`.
 - Hooked into `CommonPlayerEvents` via `LivingIncomingDamageEvent` (server-side only).
+
+
+## Aktualizace: Refaktor `DaggerItem`, dual-wielding a házení (`ThrownDaggerEntity`)
+- `SilverDaggerItem` byl zobecněn na znovupoužitelnou základní třídu `cz.wolfyr.nocturna.core.item.DaggerItem` (připravenou pro budoucí dýky z dalších materiálů).
+- `DaggerCombatRules` odděluje čistou logiku rozhodování bez kolize ovládání:
+  - Krátký pravý klik (`< 8` ticků) s dýkou v `OFF_HAND` a dýkou nebo prázdnou rukou v `MAIN_HAND` provede rychlý offhand sek (dosah ~3.0 bloky, animace `OFF_HAND`, cooldown `offhandCooldownTicks`, silver násobič `2.5x`, `Bleeding`, -1 durability).
+  - Podržení pravého kliku (`>= 8` ticků) a puštění hodí `ThrownDaggerEntity` nesoucí přesný `ItemStack` (durability, enchanty).
+- `ThrownDaggerEntity` (`nocturna:thrown_dagger`) při zásahu živé entity udělí `thrownDamage` (s `2.5x` silver násobičem proti vlkodlakům), aplikuje `Bleeding` a ubere 1 durability; při zásahu bloku se zapíchne a lze ji sebrat.
+- `ThrownDaggerRenderer` vykresluje skutečný `ItemStack` natočený ve směru letu.
+- Placeholder textury pro `silver_ore`, `silver_block`, `silver_ingot`, `silver_nugget`, `silver_sword` a `silver_dagger` byly nahrazeny originálními texturami z `legacy/Supernaturals_Weaponry`.

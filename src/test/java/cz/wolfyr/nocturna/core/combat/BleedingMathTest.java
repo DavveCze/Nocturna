@@ -77,4 +77,13 @@ class BleedingMathTest {
         assertTrue(BleedingMath.isTickReady(60, 3));
         assertFalse(BleedingMath.isTickReady(61, 3));
     }
+
+    @Test
+    @DisplayName("Deepen chance diminishes with higher wound depth")
+    void testDeepenChanceScaling() {
+        assertEquals(1.0F, BleedingMath.getDeepenChance(1), 0.001F);
+        assertEquals(0.5F, BleedingMath.getDeepenChance(2), 0.001F);
+        assertEquals(1.0F / 3.0F, BleedingMath.getDeepenChance(3), 0.001F);
+        assertEquals(0.25F, BleedingMath.getDeepenChance(4), 0.001F);
+    }
 }

@@ -27,6 +27,7 @@ public final class Nocturna {
         cz.wolfyr.nocturna.core.item.ModDataComponents.DATA_COMPONENT_TYPES.register(modEventBus);
         cz.wolfyr.nocturna.core.block.ModBlocks.BLOCKS.register(modEventBus);
         cz.wolfyr.nocturna.core.item.ModItems.ITEMS.register(modEventBus);
+        cz.wolfyr.nocturna.core.entity.ModEntities.ENTITY_TYPES.register(modEventBus);
         cz.wolfyr.nocturna.core.item.ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         cz.wolfyr.nocturna.core.sound.ModSounds.SOUND_EVENTS.register(modEventBus);
 
@@ -36,6 +37,7 @@ public final class Nocturna {
         // Register client-side mappings on the mod event bus
         if (net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT) {
             modEventBus.addListener(cz.wolfyr.nocturna.client.event.ClientModEvents::onRegisterKeyMappings);
+            modEventBus.addListener(cz.wolfyr.nocturna.client.event.ClientModEvents::onRegisterRenderers);
         }
 
         // Register gameplay lifecycle and command listeners on the game event bus

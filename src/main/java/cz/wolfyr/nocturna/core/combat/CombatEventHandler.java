@@ -83,15 +83,39 @@ public final class CombatEventHandler {
     public static void applyOrDeepenBleeding(LivingEntity target) {
         if (target.hasEffect(ModMobEffects.BLEEDING)) {
             MobEffectInstance current = target.getEffect(ModMobEffects.BLEEDING);
-            int nextAmp = BleedingMath.nextAmplifier(current != null ? current.getAmplifier() : 0);
-            int depth = BleedingMath.amplifierToDepth(nextAmp);
-            int duration = BleedingMath.getDurationTicks(depth);
-            target.addEffect(new MobEffectInstance(ModMobEffects.BLEEDING, duration, nextAmp));
+            int currentAmp = current != null ? current.getAmplifier() : 0;
+            int currentDepth = BleedingMath.amplifierToDepth(currentAmp);
+
+            if (currentDepth < BleedingMath.MAX_DEPTH
+                    && target.getRandom().nextFloat() < BleedingMath.getDeepenChance(currentDepth)) {
+                int nextAmp = BleedingMath.nextAmplifier(currentAmp);
+                int nextDepth = BleedingMath.amplifierToDepth(nextAmp);
+                int duration = BleedingMath.getDurationTicks(nextDepth);
+                target.addEffect(new MobEffectInstance(ModMobEffects.BLEEDING, duration, nextAmp));
+                spawnBleedingDeepenParticles(target);
+            } else {
+                int duration = BleedingMath.getDurationTicks(currentDepth);
+                target.addEffect(new MobEffectInstance(ModMobEffects.BLEEDING, duration, currentAmp));
+            }
         } else {
             int depth = 1;
             int amp = BleedingMath.depthToAmplifier(depth);
             int duration = BleedingMath.getDurationTicks(depth);
             target.addEffect(new MobEffectInstance(ModMobEffects.BLEEDING, duration, amp));
+        }
+    }
+
+    private static void spawnBleedingDeepenParticles(LivingEntity target) {
+        if (target.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            serverLevel.sendParticles(
+                    new net.minecraft.core.particles.DustParticleOptions(0xAA0000, 1.3F),
+                    target.getX(),
+                    target.getY() + target.getBbHeight() * 0.5,
+                    target.getZ(),
+                    18,
+                    0.35, 0.35, 0.35,
+                    0.08
+            );
         }
     }
 
