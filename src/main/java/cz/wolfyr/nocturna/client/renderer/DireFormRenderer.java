@@ -6,12 +6,16 @@ import com.geckolib.renderer.GeoObjectRenderer;
 import com.geckolib.renderer.base.BoneSnapshots;
 import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.RenderPassInfo;
+import com.geckolib.renderer.layer.builtin.TextureLayerGeoLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,6 +33,41 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, AvatarRenderState, GeoRenderState.Impl> {
     public static final DataTicket<Boolean> IS_AWARE = DataTicket.create("is_aware", Boolean.class);
     public static final DataTicket<Boolean> IS_HOWLING = DataTicket.create("is_howling", Boolean.class);
+    public static final DataTicket<Identifier> PATTERN_TEXTURE = DataTicket.create("dire_pattern_texture", Identifier.class);
+    public static final DataTicket<Identifier> EYES_TEXTURE = DataTicket.create("dire_eyes_texture", Identifier.class);
+
+    private static final Identifier[] FUR_VARIANTS = {
+            tex("werewolf_beast"),
+            tex("werewolf_beast_ashen"),
+            tex("werewolf_beast_black"),
+            tex("werewolf_beast_chestnut"),
+            tex("werewolf_beast_pale"),
+            tex("werewolf_beast_woods")
+    };
+
+    private static final Identifier[] PATTERN_VARIANTS = {
+            null,
+            tex("werewolf_beast_pattern_underbelly"),
+            tex("werewolf_beast_pattern_dorsal_stripe"),
+            tex("werewolf_beast_pattern_socks"),
+            tex("werewolf_beast_pattern_brindle"),
+            tex("werewolf_beast_pattern_dappled"),
+            tex("werewolf_beast_pattern_mask")
+    };
+
+    private static final Identifier[] EYE_VARIANTS = {
+            tex("werewolf_beast_eyes_yellow"),
+            tex("werewolf_beast_eyes_blue"),
+            tex("werewolf_beast_eyes_green"),
+            tex("werewolf_beast_eyes_red"),
+            tex("werewolf_beast_eyes_orange"),
+            tex("werewolf_beast_eyes_violet"),
+            tex("werewolf_beast_eyes_white")
+    };
+
+    private static Identifier tex(String name) {
+        return Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/" + name + ".png");
+    }
 
     private static final Map<Integer, Integer> activeHowls = new ConcurrentHashMap<>();
     private static final Map<Integer, Integer> activeAware = new ConcurrentHashMap<>();
@@ -62,6 +101,32 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
 
     public DireFormRenderer() {
         super(new DireFormModel());
+        withRenderLayer(new TextureLayerGeoLayer<>(this, DireFormModel.TEXTURE, RenderTypes::eyes) {
+            @Override
+            protected Identifier getTextureResource(GeoRenderState.Impl renderState) {
+                return renderState.getGeckolibData(PATTERN_TEXTURE);
+            }
+
+            @Override
+            public void submitRenderTask(RenderPassInfo<GeoRenderState.Impl> renderPassInfo, SubmitNodeCollector submitNodeCollector) {
+                if (renderPassInfo.renderState().getGeckolibData(PATTERN_TEXTURE) != null) {
+                    super.submitRenderTask(renderPassInfo, submitNodeCollector);
+                }
+            }
+        });
+        withRenderLayer(new TextureLayerGeoLayer<>(this, DireFormModel.TEXTURE, RenderTypes::eyes) {
+            @Override
+            protected Identifier getTextureResource(GeoRenderState.Impl renderState) {
+                return renderState.getGeckolibData(EYES_TEXTURE);
+            }
+
+            @Override
+            public void submitRenderTask(RenderPassInfo<GeoRenderState.Impl> renderPassInfo, SubmitNodeCollector submitNodeCollector) {
+                if (renderPassInfo.renderState().getGeckolibData(EYES_TEXTURE) != null) {
+                    super.submitRenderTask(renderPassInfo, submitNodeCollector);
+                }
+            }
+        });
     }
 
     @Override
@@ -96,6 +161,11 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
             renderState.addGeckolibData(DataTickets.ENTITY_PITCH, state.xRot);
             renderState.addGeckolibData(IS_AWARE, isAware);
             renderState.addGeckolibData(IS_HOWLING, isHowling);
+
+            int seed = Math.abs((int) state.id);
+            renderState.addGeckolibData(DireFormModel.FUR_TEXTURE, FUR_VARIANTS[seed % FUR_VARIANTS.length]);
+            renderState.addGeckolibData(PATTERN_TEXTURE, PATTERN_VARIANTS[(seed / 7) % PATTERN_VARIANTS.length]);
+            renderState.addGeckolibData(EYES_TEXTURE, EYE_VARIANTS[(seed / 49) % EYE_VARIANTS.length]);
         }
     }
 
