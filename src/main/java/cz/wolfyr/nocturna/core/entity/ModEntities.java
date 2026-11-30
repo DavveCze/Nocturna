@@ -1,6 +1,9 @@
 package cz.wolfyr.nocturna.core.entity;
 
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import cz.wolfyr.nocturna.hunters.entity.CampLeaderEntity;
+import cz.wolfyr.nocturna.hunters.entity.HunterEntity;
+import cz.wolfyr.nocturna.hunters.entity.MasterHunterEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
@@ -37,8 +40,44 @@ public final class ModEntities {
                             .updateInterval(3)
             );
 
+    public static final DeferredHolder<EntityType<?>, EntityType<HunterEntity>> HUNTER =
+            ENTITY_TYPES.registerEntityType(
+                    "hunter",
+                    HunterEntity::new,
+                    MobCategory.CREATURE,
+                    builder -> builder
+                            .sized(0.6F, 1.95F)
+                            .clientTrackingRange(8)
+                            .updateInterval(3)
+            );
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MasterHunterEntity>> MASTER_HUNTER =
+            ENTITY_TYPES.registerEntityType(
+                    "master_hunter",
+                    MasterHunterEntity::new,
+                    MobCategory.CREATURE,
+                    builder -> builder
+                            .sized(0.6F, 1.95F)
+                            .clientTrackingRange(8)
+                            .updateInterval(3)
+            );
+
+    public static final DeferredHolder<EntityType<?>, EntityType<CampLeaderEntity>> CAMP_LEADER =
+            ENTITY_TYPES.registerEntityType(
+                    "camp_leader",
+                    CampLeaderEntity::new,
+                    MobCategory.CREATURE,
+                    builder -> builder
+                            .sized(0.6F, 1.95F)
+                            .clientTrackingRange(8)
+                            .updateInterval(3)
+            );
+
     public static void onRegisterAttributes(EntityAttributeCreationEvent event) {
         event.put(WILD_WEREWOLF.get(), WildWerewolfEntity.createAttributes().build());
+        event.put(HUNTER.get(), HunterEntity.createAttributes().build());
+        event.put(MASTER_HUNTER.get(), MasterHunterEntity.createAttributes().build());
+        event.put(CAMP_LEADER.get(), CampLeaderEntity.createAttributes().build());
     }
 
     public static void onRegisterSpawnPlacements(RegisterSpawnPlacementsEvent event) {
@@ -47,6 +86,27 @@ public final class ModEntities {
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 WildWerewolfEntity::checkWildWerewolfSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE
+        );
+        event.register(
+                HUNTER.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                HunterEntity::checkHunterSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE
+        );
+        event.register(
+                MASTER_HUNTER.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                HunterEntity::checkHunterSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE
+        );
+        event.register(
+                CAMP_LEADER.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                HunterEntity::checkHunterSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE
         );
     }

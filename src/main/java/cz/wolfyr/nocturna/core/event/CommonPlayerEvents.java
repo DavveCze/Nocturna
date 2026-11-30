@@ -525,6 +525,15 @@ public final class CommonPlayerEvents {
         boolean isFullMoonNight = MoonPhaseHelper.isNight(dayTime)
                 && MoonPhaseHelper.isFullMoon((int) Math.floorMod(MoonPhaseHelper.getDayNumber(dayTime), 8L));
         int xp = TransformationRules.calculateFullMoonXp(10, true, isFullMoonNight);
+        var quests = player.getData(ModAttachments.QUESTS);
+        boolean hasBloodpact = quests.getActiveHiddenPassive()
+                .map(cz.wolfyr.nocturna.core.quest.QuestService.PASSIVE_BLOODPACT::equals)
+                .orElse(false);
+        boolean isLycanthropeVictim = event.getEntity() instanceof cz.wolfyr.nocturna.core.entity.WildWerewolfEntity
+                || (event.getEntity() instanceof Player vp && vp.getData(ModAttachments.TRANSFORMATION).isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF));
+        if (hasBloodpact && isLycanthropeVictim) {
+            xp = Math.round(xp * 1.5F);
+        }
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
         player.setData(ModAttachments.PROGRESSION, prog.addExperience(xp));
         player.syncData(ModAttachments.PROGRESSION);

@@ -101,6 +101,33 @@ public final class SkillService {
     public static final int BURY_COOLDOWN_TICKS = 300; // 15 seconds
     public static final int TRACKING_COOLDOWN_TICKS = 400; // 20 seconds
 
+    public static final Identifier MODIFIER_CARNAGE_DAMAGE =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "carnage_attack_damage");
+    public static final Identifier MODIFIER_CARNAGE_HEALTH =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "carnage_max_health");
+    private static final java.util.Map<java.util.UUID, Integer> CARNAGE_STACKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void addCarnageStack(ServerPlayer player) {
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        var quests = player.getData(ModAttachments.QUESTS);
+        boolean hasCarnage = quests.getActiveHiddenPassive()
+                .map(cz.wolfyr.nocturna.core.quest.QuestService.PASSIVE_CARNAGE::equals)
+                .orElse(false);
+        if (!hasCarnage || !trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)) {
+            return;
+        }
+        int stacks = Math.min(5, CARNAGE_STACKS.getOrDefault(player.getUUID(), 0) + 1);
+        CARNAGE_STACKS.put(player.getUUID(), stacks);
+        applyTempMultipliedModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_CARNAGE_DAMAGE, 0.03D * stacks);
+        applyTempMultipliedModifier(player.getAttribute(Attributes.MAX_HEALTH), MODIFIER_CARNAGE_HEALTH, 0.02D * stacks);
+    }
+
+    public static void resetCarnageStacks(ServerPlayer player) {
+        CARNAGE_STACKS.remove(player.getUUID());
+        applyTempMultipliedModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_CARNAGE_DAMAGE, 0.0D);
+        applyTempMultipliedModifier(player.getAttribute(Attributes.MAX_HEALTH), MODIFIER_CARNAGE_HEALTH, 0.0D);
+    }
+
     public enum ActivationResult {
         SUCCESS,
         NOT_WEREWOLF,
@@ -302,14 +329,27 @@ public final class SkillService {
     public static void applyPassiveModifiers(ServerPlayer player) {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        var quests = player.getData(ModAttachments.QUESTS);
+        boolean hasBeastless = quests.getActiveHiddenPassive()
+                .map(cz.wolfyr.nocturna.core.quest.QuestService.PASSIVE_BEASTLESS::equals)
+                .orElse(false);
 
-        PassiveBonuses bonuses = trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)
-                ? calculatePassiveBonuses(trans.getActiveFormId(), prog)
-                : PassiveBonuses.ZERO;
+        PassiveBonuses bonuses = PassiveBonuses.ZERO;
+        if (trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            if (trans.isHuman() && hasBeastless) {
+                PassiveBonuses wolfBonuses = calculatePassiveBonuses(NocturnaConstants.FORM_WEREWOLF_WOLF, prog);
+                bonuses = new PassiveBonuses(wolfBonuses.attackDamage() * 0.5, wolfBonuses.armor() * 0.5, wolfBonuses.armorToughness() * 0.5);
+            } else {
+                bonuses = calculatePassiveBonuses(trans.getActiveFormId(), prog);
+            }
+        }
 
         applyOrRemoveModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_STRENGTH, bonuses.attackDamage());
         applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR), MODIFIER_ARMOR, bonuses.armor());
         applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR_TOUGHNESS), MODIFIER_ARMOR_TOUGHNESS, bonuses.armorToughness());
+        if (trans.isHuman()) {
+            resetCarnageStacks(player);
+        }
         applyFormLevelScale(player, trans, prog);
         applyBestialInstinctsModifiers(player, trans, prog);
     }

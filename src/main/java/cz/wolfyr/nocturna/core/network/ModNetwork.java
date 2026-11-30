@@ -34,6 +34,16 @@ public final class ModNetwork {
                 HowlAnimationPayload.STREAM_CODEC,
                 HowlAnimationPayload::handle
         );
+        registrar.playToServer(
+                SwitchKarmaBranchPayload.TYPE,
+                SwitchKarmaBranchPayload.STREAM_CODEC,
+                SwitchKarmaBranchPayload::handle
+        );
+        registrar.playToServer(
+                SelectHiddenPassivePayload.TYPE,
+                SelectHiddenPassivePayload.STREAM_CODEC,
+                SelectHiddenPassivePayload::handle
+        );
     }
 
     private ModNetwork() {}

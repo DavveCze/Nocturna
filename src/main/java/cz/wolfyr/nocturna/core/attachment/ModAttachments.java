@@ -40,5 +40,19 @@ public final class ModAttachments {
                     .build()
     );
 
+    /**
+     * Private quest and karma attachment.
+     * Synchronized exclusively to the owner player.
+     * Preserved on death and respawn.
+     */
+    public static final Supplier<AttachmentType<PlayerQuests>> QUESTS = ATTACHMENT_TYPES.register(
+            "player_quests",
+            () -> AttachmentType.builder(() -> PlayerQuests.DEFAULT)
+                    .serialize(PlayerQuests.MAP_CODEC)
+                    .copyOnDeath()
+                    .sync((holder, to) -> holder == to, PlayerQuests.STREAM_CODEC)
+                    .build()
+    );
+
     private ModAttachments() {}
 }

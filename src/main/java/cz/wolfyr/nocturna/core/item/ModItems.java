@@ -87,5 +87,23 @@ public final class ModItems {
             properties -> properties.spawnEgg(ModEntities.WILD_WEREWOLF.get())
     );
 
+    public static final DeferredItem<SpawnEggItem> HUNTER_SPAWN_EGG = ITEMS.registerItem(
+            "hunter_spawn_egg",
+            SpawnEggItem::new,
+            properties -> properties.spawnEgg(ModEntities.HUNTER.get())
+    );
+
+    public static final DeferredItem<SpawnEggItem> MASTER_HUNTER_SPAWN_EGG = ITEMS.registerItem(
+            "master_hunter_spawn_egg",
+            SpawnEggItem::new,
+            properties -> properties.spawnEgg(ModEntities.MASTER_HUNTER.get())
+    );
+
+    public static final DeferredItem<SpawnEggItem> CAMP_LEADER_SPAWN_EGG = ITEMS.registerItem(
+            "camp_leader_spawn_egg",
+            SpawnEggItem::new,
+            properties -> properties.spawnEgg(ModEntities.CAMP_LEADER.get())
+    );
+
     private ModItems() {}
 }

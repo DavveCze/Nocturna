@@ -1,6 +1,7 @@
 package cz.wolfyr.nocturna.client.event;
 
 import cz.wolfyr.nocturna.client.key.NocturnaKeyMappings;
+import cz.wolfyr.nocturna.client.renderer.HunterRenderer;
 import cz.wolfyr.nocturna.client.renderer.ThrownDaggerRenderer;
 import cz.wolfyr.nocturna.client.renderer.WildWerewolfRenderer;
 import cz.wolfyr.nocturna.core.entity.ModEntities;
@@ -20,6 +21,9 @@ public final class ClientModEvents {
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.THROWN_DAGGER.get(), ThrownDaggerRenderer::new);
         event.registerEntityRenderer(ModEntities.WILD_WEREWOLF.get(), WildWerewolfRenderer::new);
+        event.registerEntityRenderer(ModEntities.HUNTER.get(), HunterRenderer::hunter);
+        event.registerEntityRenderer(ModEntities.MASTER_HUNTER.get(), HunterRenderer::masterHunter);
+        event.registerEntityRenderer(ModEntities.CAMP_LEADER.get(), HunterRenderer::campLeader);
     }
 
     private ClientModEvents() {}
