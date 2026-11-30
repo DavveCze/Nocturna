@@ -13,8 +13,12 @@ import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import cz.wolfyr.nocturna.hunters.entity.CampLeaderEntity;
 import cz.wolfyr.nocturna.hunters.entity.HunterEntity;
 import cz.wolfyr.nocturna.hunters.entity.MasterHunterEntity;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.illager.AbstractIllager;
@@ -140,14 +144,21 @@ public final class WerewolfQuestEvents {
             }
         }
 
-        // Discover Hunter Camp (near CampLeaderEntity)
+        // Discover Hunter Village (entering nocturna:hunter_village or near CampLeaderEntity)
         if (!quests.isCompleted(WerewolfQuests.FIND_AND_KILL)) {
+            ResourceKey<Structure> hunterVillageKey = ResourceKey.create(
+                    Registries.STRUCTURE,
+                    Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_village")
+            );
+            boolean inHunterVillage = level.structureManager()
+                    .getStructureWithPieceAt(player.blockPosition(), holder -> holder.is(hunterVillageKey))
+                    .isValid();
             boolean nearCampLeader = !level.getEntitiesOfClass(
                     CampLeaderEntity.class,
                     player.getBoundingBox().inflate(24.0D),
                     CampLeaderEntity::isAlive
             ).isEmpty();
-            if (nearCampLeader) {
+            if (inHunterVillage || nearCampLeader) {
                 QuestService.completeQuest(player, WerewolfQuests.FIND_AND_KILL);
             }
         }

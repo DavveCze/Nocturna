@@ -10,6 +10,9 @@ import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import cz.wolfyr.nocturna.hunters.HunterBehaviorRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -56,6 +59,9 @@ import java.util.UUID;
  */
 public class HunterEntity extends PathfinderMob {
 
+    private static final EntityDataAccessor<Integer> DATA_VARIANT =
+            SynchedEntityData.defineId(HunterEntity.class, EntityDataSerializers.INT);
+
     @Nullable
     private UUID ownerUuid;
     private boolean followingOwner = true;
@@ -65,6 +71,24 @@ public class HunterEntity extends PathfinderMob {
 
     public HunterEntity(EntityType<? extends HunterEntity> entityType, Level level) {
         super(entityType, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_VARIANT, 0);
+    }
+
+    protected int getVariantCount() {
+        return 12;
+    }
+
+    public int getVariant() {
+        return Math.floorMod(this.entityData.get(DATA_VARIANT), getVariantCount());
+    }
+
+    public void setVariant(int variant) {
+        this.entityData.set(DATA_VARIANT, Math.floorMod(variant, getVariantCount()));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -243,6 +267,7 @@ public class HunterEntity extends PathfinderMob {
             @Nullable SpawnGroupData spawnGroupData
     ) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
+        setVariant(level.getRandom().nextInt(getVariantCount()));
         equipHunterGear(level.getRandom());
         return data;
     }
@@ -253,6 +278,16 @@ public class HunterEntity extends PathfinderMob {
         } else {
             this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.SILVER_DAGGER.get()));
         }
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.08F);
+
+        equipArmorSlot(EquipmentSlot.CHEST, new ItemStack(Items.CHAINMAIL_CHESTPLATE));
+        equipArmorSlot(EquipmentSlot.LEGS, new ItemStack(Items.LEATHER_LEGGINGS));
+        equipArmorSlot(EquipmentSlot.FEET, new ItemStack(Items.LEATHER_BOOTS));
+    }
+
+    protected void equipArmorSlot(EquipmentSlot slot, ItemStack stack) {
+        this.setItemSlot(slot, stack);
+        this.setDropChance(slot, 0.05F);
     }
 
     @Override
@@ -262,6 +297,7 @@ public class HunterEntity extends PathfinderMob {
             output.putString("OwnerUuid", ownerUuid.toString());
         }
         output.putBoolean("FollowingOwner", followingOwner);
+        output.putInt("Variant", getVariant());
     }
 
     @Override
@@ -278,6 +314,7 @@ public class HunterEntity extends PathfinderMob {
             this.ownerUuid = null;
         }
         this.followingOwner = input.getBooleanOr("FollowingOwner", true);
+        setVariant(input.getIntOr("Variant", 0));
     }
 
     private static final class FollowOwnerGoal extends Goal {

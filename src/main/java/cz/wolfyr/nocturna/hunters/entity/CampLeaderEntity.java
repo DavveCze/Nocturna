@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
@@ -26,6 +27,11 @@ public class CampLeaderEntity extends HunterEntity {
 
     public CampLeaderEntity(EntityType<? extends CampLeaderEntity> entityType, Level level) {
         super(entityType, level);
+    }
+
+    @Override
+    protected int getVariantCount() {
+        return 8;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -45,6 +51,12 @@ public class CampLeaderEntity extends HunterEntity {
     @Override
     protected void equipHunterGear(RandomSource random) {
         this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.SILVER_SWORD.get()));
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.10F);
+
+        equipArmorSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        equipArmorSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        equipArmorSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+        equipArmorSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
     }
 
     @Override
