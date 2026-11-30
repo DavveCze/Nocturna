@@ -4,6 +4,9 @@ import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerQuests;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
+import cz.wolfyr.nocturna.core.codex.CodexPageDefinition;
+import cz.wolfyr.nocturna.core.codex.CodexPageRegistry;
+import cz.wolfyr.nocturna.core.codex.CodexPageRules;
 import cz.wolfyr.nocturna.core.karma.KarmaAlignment;
 import cz.wolfyr.nocturna.core.karma.KarmaRules;
 import cz.wolfyr.nocturna.core.skill.SkillService;
@@ -152,6 +155,22 @@ public final class QuestService {
                 ),
                 false
         );
+
+        List<CodexPageDefinition> newlyUnlocked = CodexPageRules.getNewlyUnlockedPages(
+                CodexPageRegistry.getPagesForArchetype(def.archetypeId()),
+                state.getCompletedQuests(),
+                updatedQuests.getCompletedQuests(),
+                updatedQuests.getAlignment()
+        );
+        for (CodexPageDefinition page : newlyUnlocked) {
+            player.sendSystemMessage(
+                    Component.translatable(
+                            "message.nocturna.codex.page_unlocked",
+                            Component.translatable(page.titleKey())
+                    ),
+                    false
+            );
+        }
         return true;
     }
 

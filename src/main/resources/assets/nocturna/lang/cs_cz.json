@@ -227,5 +227,21 @@
   "message.nocturna.hunter.follow": "Lovec tě nyní následuje.",
   "message.nocturna.hunter.guard": "Lovec nyní hlídá toto místo.",
   "message.nocturna.hunter.need_emeralds": "K najmutí lovce potřebuješ %s smaragdů.",
-  "message.nocturna.hunter.cannot_hire": "Tento lovec odmítá pro tebe pracovat."
+  "message.nocturna.hunter.cannot_hire": "Tento lovec odmítá pro tebe pracovat.",
+  "screen.nocturna.codex.tab.quests": "Příběh & Questy",
+  "screen.nocturna.codex.tab.entries": "Záznamy Kodexu",
+  "screen.nocturna.codex.page_indicator": "Stránka %s / %s",
+  "message.nocturna.codex.page_unlocked": "Nová stránka odemčena v Codex Lycanis: %s!",
+  "codex.nocturna.page.intro_curse.title": "Vlkodlačí kletba",
+  "codex.nocturna.page.intro_curse.body": "Lykantropie se probouzí buď přežitím kousnutí divokého vlkodlaka pod noční oblohou, nebo dobrovolným vypitím zakázaného lektvaru Elixir de Lycanis. Jakmile se krev promění, není snadné cesty zpět k obyčejnému životu.",
+  "codex.nocturna.page.fullmoon_and_forms.title": "Úplněk a formy",
+  "codex.nocturna.page.fullmoon_and_forms.body": "Úplněk probouzí bestii uvnitř. Ovládni přeměnu mezi formami Human, Wolf a Dire. Moon Pendant dokáže zklidnit mysl před nechtěnou proměnou, zatímco klávesy [R] a [V] slouží k přepínání a spouštění aktivních schopností.",
+  "codex.nocturna.page.lost_village_page.title": "Ztracená vesnická stránka",
+  "codex.nocturna.page.lost_village_page.body": "Tento vytržený pergamen od vesnického vlkodlaka vypráví o První smečce. Ve vlčí podobě tě žene syrový hlad a bystří tvé smysly, ale lov na nevinné pomalu poskvrňuje tvou duši.",
+  "codex.nocturna.page.karma_balance.title": "Rovnováha Karmy",
+  "codex.nocturna.page.karma_balance.body": "Každý čin se otiskne do tvé krve. Ochrana vesnic a zdrženlivost vedou k Dobru (Good), bezhlavé zabíjení ke Zlu (Evil) a vyvážená cesta tě drží v Neutralitě. Karma určuje, jaká větev příběhu se ti otevře.",
+  "codex.nocturna.page.hidden_passives.title": "Skryté pasivní schopnosti",
+  "codex.nocturna.page.hidden_passives.body": "Ti, kteří dokončí zkoušky Dobra nebo Zla, odemknou tajné dary krve: Beastless a Camouflage pro ty, kdo se ovládají, nebo Carnage a Bloodpact pro nemilosrdné. Aktivní může být vždy jen jedna.",
+  "codex.nocturna.page.silver_and_hunters.title": "Stříbro a Řád Lovců",
+  "codex.nocturna.page.silver_and_hunters.body": "Řád Lovců střeží opevněné tábory se stříbrnými čepelemi a šipkami. Stříbro spaluje vlkodlačí tělo, obchází přirozenou odolnost a brzdí regeneraci — udeř první, nebo se jejich oceli vyhni."
 }

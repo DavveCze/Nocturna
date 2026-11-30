@@ -3,12 +3,17 @@ package cz.wolfyr.nocturna.client.gui;
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerQuests;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
+import cz.wolfyr.nocturna.core.codex.CodexPageDefinition;
+import cz.wolfyr.nocturna.core.codex.CodexPageRegistry;
+import cz.wolfyr.nocturna.core.codex.CodexPageRules;
+import cz.wolfyr.nocturna.core.karma.KarmaAlignment;
 import cz.wolfyr.nocturna.core.network.SelectHiddenPassivePayload;
 import cz.wolfyr.nocturna.core.network.SwitchKarmaBranchPayload;
 import cz.wolfyr.nocturna.core.quest.QuestService;
 import cz.wolfyr.nocturna.core.quest.QuestVisibilityRules;
 import cz.wolfyr.nocturna.core.quest.QuestVisibilityRules.QuestStatus;
 import cz.wolfyr.nocturna.core.quest.QuestVisibilityRules.VisibleQuest;
+import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -20,18 +25,28 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
- * In-game guide for the Codex Lycanis with dynamic Karma & Questline tracking.
+ * In-game guide for the Codex Lycanis with two tabs:
+ * - Story & Quests (dynamic Karma & Questline tracking)
+ * - Codex Entries (unlockable lore & guide pages)
  */
 public class CodexScreen extends Screen {
 
-    private static final int TOTAL_PAGES = 4;
-    private static final int QUESTS_PAGE_INDEX = 3;
-    private static final int PANEL_WIDTH = 280;
-    private static final int PANEL_HEIGHT = 190;
+    private enum Tab {
+        QUESTS,
+        ENTRIES
+    }
 
+    private static final int PANEL_WIDTH = 280;
+    private static final int PANEL_HEIGHT = 196;
+
+    private Tab activeTab = Tab.QUESTS;
     private int currentPage = 0;
+
+    private Button questsTabButton;
+    private Button entriesTabButton;
     private Button prevButton;
     private Button nextButton;
     private final List<Button> dynamicButtons = new ArrayList<>();
@@ -44,7 +59,22 @@ public class CodexScreen extends Screen {
     protected void init() {
         int left = (this.width - PANEL_WIDTH) / 2;
         int top = (this.height - PANEL_HEIGHT) / 2;
+        int tabY = top + 8;
         int buttonY = top + PANEL_HEIGHT - 28;
+
+        this.questsTabButton = this.addRenderableWidget(
+                Button.builder(Component.translatable("screen.nocturna.codex.tab.quests"), button -> {
+                    this.activeTab = Tab.QUESTS;
+                    updateButtons();
+                }).bounds(left + 14, tabY, 122, 18).build()
+        );
+
+        this.entriesTabButton = this.addRenderableWidget(
+                Button.builder(Component.translatable("screen.nocturna.codex.tab.entries"), button -> {
+                    this.activeTab = Tab.ENTRIES;
+                    updateButtons();
+                }).bounds(left + PANEL_WIDTH - 136, tabY, 122, 18).build()
+        );
 
         this.prevButton = this.addRenderableWidget(
                 Button.builder(Component.literal("<"), button -> {
@@ -63,7 +93,8 @@ public class CodexScreen extends Screen {
 
         this.nextButton = this.addRenderableWidget(
                 Button.builder(Component.literal(">"), button -> {
-                    if (this.currentPage < TOTAL_PAGES - 1) {
+                    List<CodexPageDefinition> unlocked = getUnlockedPages();
+                    if (this.currentPage < unlocked.size() - 1) {
                         this.currentPage++;
                         updateButtons();
                     }
@@ -73,12 +104,46 @@ public class CodexScreen extends Screen {
         updateButtons();
     }
 
+    private List<CodexPageDefinition> getUnlockedPages() {
+        var player = Minecraft.getInstance().player;
+        if (player == null) {
+            return CodexPageRules.getUnlockedPages(
+                    CodexPageRegistry.getPagesForArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF),
+                    Set.of(),
+                    KarmaAlignment.NEUTRAL
+            );
+        }
+        PlayerQuests quests = player.getData(ModAttachments.QUESTS);
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        Identifier archetypeId = trans.getArchetypeId().orElse(NocturnaConstants.ARCHETYPE_WEREWOLF);
+        return CodexPageRules.getUnlockedPages(
+                CodexPageRegistry.getPagesForArchetype(archetypeId),
+                quests.getCompletedQuests(),
+                quests.getAlignment()
+        );
+    }
+
     private void updateButtons() {
+        if (this.questsTabButton != null) {
+            this.questsTabButton.active = this.activeTab != Tab.QUESTS;
+        }
+        if (this.entriesTabButton != null) {
+            this.entriesTabButton.active = this.activeTab != Tab.ENTRIES;
+        }
+
+        boolean entriesActive = this.activeTab == Tab.ENTRIES;
+        List<CodexPageDefinition> unlocked = getUnlockedPages();
+        if (this.currentPage >= unlocked.size()) {
+            this.currentPage = Math.max(0, unlocked.size() - 1);
+        }
+
         if (this.prevButton != null) {
-            this.prevButton.active = this.currentPage > 0;
+            this.prevButton.visible = entriesActive;
+            this.prevButton.active = entriesActive && this.currentPage > 0;
         }
         if (this.nextButton != null) {
-            this.nextButton.active = this.currentPage < TOTAL_PAGES - 1;
+            this.nextButton.visible = entriesActive;
+            this.nextButton.active = entriesActive && this.currentPage < unlocked.size() - 1;
         }
         rebuildDynamicQuestButtons();
     }
@@ -89,7 +154,7 @@ public class CodexScreen extends Screen {
         }
         this.dynamicButtons.clear();
 
-        if (this.currentPage != QUESTS_PAGE_INDEX) {
+        if (this.activeTab != Tab.QUESTS) {
             return;
         }
         var player = Minecraft.getInstance().player;
@@ -105,7 +170,7 @@ public class CodexScreen extends Screen {
 
         int left = (this.width - PANEL_WIDTH) / 2;
         int top = (this.height - PANEL_HEIGHT) / 2;
-        int actionY = top + PANEL_HEIGHT - 64;
+        int actionY = top + PANEL_HEIGHT - 54;
 
         boolean hasSuspended = visible.stream().anyMatch(v -> v.status() == QuestStatus.SUSPENDED);
         if (hasSuspended) {
@@ -154,28 +219,38 @@ public class CodexScreen extends Screen {
         graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xCC1A141E);
         graphics.outline(left, top, PANEL_WIDTH, PANEL_HEIGHT, 0xFF8C739C);
 
-        if (this.currentPage == QUESTS_PAGE_INDEX) {
+        if (this.activeTab == Tab.QUESTS) {
             renderQuestsPage(graphics, left, top);
         } else {
-            Component pageTitle = Component.translatable("screen.nocturna.codex.page_" + (this.currentPage + 1) + ".title");
-            Component pageBody = Component.translatable("screen.nocturna.codex.page_" + (this.currentPage + 1) + ".body");
+            renderEntriesPage(graphics, left, top);
+        }
+    }
 
-            graphics.centeredText(this.font, pageTitle, left + PANEL_WIDTH / 2, top + 14, 0xFFE6D5F5);
+    private void renderEntriesPage(GuiGraphicsExtractor graphics, int left, int top) {
+        List<CodexPageDefinition> unlocked = getUnlockedPages();
+        if (unlocked.isEmpty()) {
+            return;
+        }
+        int index = Math.min(this.currentPage, unlocked.size() - 1);
+        CodexPageDefinition page = unlocked.get(index);
 
-            List<FormattedCharSequence> lines = this.font.split(pageBody, PANEL_WIDTH - 28);
-            int y = top + 36;
-            for (FormattedCharSequence line : lines) {
-                graphics.text(this.font, line, left + 14, y, 0xFFD0C8D8, false);
-                y += 11;
-            }
+        Component pageTitle = Component.translatable(page.titleKey());
+        Component pageBody = Component.translatable(page.bodyKey());
+
+        graphics.centeredText(this.font, pageTitle, left + PANEL_WIDTH / 2, top + 34, 0xFFE6D5F5);
+
+        List<FormattedCharSequence> lines = this.font.split(pageBody, PANEL_WIDTH - 28);
+        int y = top + 50;
+        for (FormattedCharSequence line : lines) {
+            graphics.text(this.font, line, left + 14, y, 0xFFD0C8D8, false);
+            y += 11;
         }
 
-        String pageIndicator = (this.currentPage + 1) + " / " + TOTAL_PAGES;
-        graphics.centeredText(this.font, pageIndicator, left + PANEL_WIDTH / 2, top + PANEL_HEIGHT - 42, 0xFF9E8FB2);
+        Component indicator = Component.translatable("screen.nocturna.codex.page_indicator", index + 1, unlocked.size());
+        graphics.centeredText(this.font, indicator, left + PANEL_WIDTH / 2, top + PANEL_HEIGHT - 42, 0xFF9E8FB2);
     }
 
     private void renderQuestsPage(GuiGraphicsExtractor graphics, int left, int top) {
-        graphics.centeredText(this.font, Component.translatable("screen.nocturna.codex.quests.title"), left + PANEL_WIDTH / 2, top + 12, 0xFFE6D5F5);
         var player = Minecraft.getInstance().player;
         if (player == null) {
             return;
@@ -184,12 +259,12 @@ public class CodexScreen extends Screen {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         Component alignmentText = Component.translatable("karma.nocturna.alignment." + quests.getAlignment().id());
         Component karmaLine = Component.translatable("screen.nocturna.codex.karma", quests.getKarma(), alignmentText);
-        graphics.text(this.font, karmaLine, left + 14, top + 26, 0xFFE8C872, false);
+        graphics.text(this.font, karmaLine, left + 14, top + 34, 0xFFE8C872, false);
 
         List<VisibleQuest> visible = QuestVisibilityRules.getVisibleQuests(
                 trans.getArchetypeId().map(QuestService::getQuestsForArchetype).orElse(List.of()), quests
         );
-        int y = top + 42;
+        int y = top + 50;
         int startIdx = Math.max(0, visible.size() - 6);
         for (int i = startIdx; i < visible.size(); i++) {
             VisibleQuest vq = visible.get(i);

@@ -227,5 +227,21 @@
   "message.nocturna.hunter.follow": "Hunter is now following you.",
   "message.nocturna.hunter.guard": "Hunter is now guarding this area.",
   "message.nocturna.hunter.need_emeralds": "You need %s emeralds to hire this Hunter.",
-  "message.nocturna.hunter.cannot_hire": "This Hunter refuses to work for you."
+  "message.nocturna.hunter.cannot_hire": "This Hunter refuses to work for you.",
+  "screen.nocturna.codex.tab.quests": "Story & Quests",
+  "screen.nocturna.codex.tab.entries": "Codex Entries",
+  "screen.nocturna.codex.page_indicator": "Page %s / %s",
+  "message.nocturna.codex.page_unlocked": "New page unlocked in Codex Lycanis: %s!",
+  "codex.nocturna.page.intro_curse.title": "The Lycanthrope's Curse",
+  "codex.nocturna.page.intro_curse.body": "Lycanthropy awakens either by surviving the bite of a wild werewolf under the night sky, or by willingly drinking the forbidden Elixir de Lycanis. Once the blood turns, there is no simple path back to an ordinary mortal life.",
+  "codex.nocturna.page.fullmoon_and_forms.title": "Full Moon & Forms",
+  "codex.nocturna.page.fullmoon_and_forms.body": "The full moon commands the beast within. Master the shift between Human, Wolf, and Dire forms. A Moon Pendant can steady your mind against unwanted transformations, while [R] and [V] let you cycle and unleash active abilities.",
+  "codex.nocturna.page.lost_village_page.title": "The Lost Village Page",
+  "codex.nocturna.page.lost_village_page.body": "Traded from a hidden village werewolf, this torn parchment speaks of the First Pack. In wolf form, raw hunger sharpens your senses, yet feeding on the innocent slowly stains your soul.",
+  "codex.nocturna.page.karma_balance.title": "Balance of Karma",
+  "codex.nocturna.page.karma_balance.body": "Every choice echoes through your blood. Sparing the weak and protecting villages leads to Good; embracing slaughter drags you into Evil; walking the razor's edge keeps you Neutral. Your Karma shapes which path of the Codex opens to you.",
+  "codex.nocturna.page.hidden_passives.title": "Hidden Passives",
+  "codex.nocturna.page.hidden_passives.body": "Those who finish the Good or Evil trials unlock secret arts of the blood: Beastless and Camouflage for the restrained, or Carnage and Bloodpact for the ruthless. Only one hidden passive may be active at a time.",
+  "codex.nocturna.page.silver_and_hunters.title": "Silver & The Order of Hunters",
+  "codex.nocturna.page.silver_and_hunters.body": "The Order of Hunters patrols fortified camps armed with silvered blades and bolts. Silver burns werewolf flesh, bypasses natural resilience, and slows regeneration—strike first, or avoid their steel."
 }
