@@ -14,6 +14,7 @@ public final class ClientModEvents {
         event.register(NocturnaKeyMappings.TOGGLE_DIRE_FORM);
         event.register(NocturnaKeyMappings.OPEN_SKILL_TREE);
         event.register(NocturnaKeyMappings.ACTIVATE_ABILITY);
+        event.register(NocturnaKeyMappings.CYCLE_ABILITY);
     }
 
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {

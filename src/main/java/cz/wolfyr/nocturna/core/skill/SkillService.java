@@ -3,17 +3,36 @@ package cz.wolfyr.nocturna.core.skill;
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
+import cz.wolfyr.nocturna.core.block.ModBlocks;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -44,6 +63,43 @@ public final class SkillService {
 
     public static final int BESTIAL_RAGE_DURATION_TICKS = 300; // 15 seconds
     public static final int BESTIAL_RAGE_COOLDOWN_TICKS = 900; // 45 seconds
+
+    public static final Identifier MODIFIER_HYPER_ARMOR_KNOCKBACK =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hyper_armor_knockback");
+    public static final int HYPER_ARMOR_DURATION_TICKS = 200; // 10 seconds
+    public static final int HYPER_ARMOR_COOLDOWN_TICKS = 1200; // 60 seconds
+
+    public static final Identifier MODIFIER_SURVIVAL_INSTINCT_SPEED =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "survival_instinct_speed");
+    public static final int SURVIVAL_INSTINCT_DURATION_TICKS = 160; // 8 seconds
+    public static final int SURVIVAL_INSTINCT_SPEED_DURATION_TICKS = 100; // 5 seconds
+    public static final int SURVIVAL_INSTINCT_COOLDOWN_TICKS = 1200; // 60 seconds
+
+    public static final Identifier MODIFIER_PACK_SPIRIT_ATTACK =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "pack_spirit_attack");
+    public static final Identifier MODIFIER_PACK_SPIRIT_SPEED =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "pack_spirit_speed");
+
+    public static final Identifier MODIFIER_BORN_LEADER_ATTACK =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "born_leader_attack");
+    public static final Identifier MODIFIER_BORN_LEADER_ARMOR =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "born_leader_armor");
+
+    public static final Identifier MODIFIER_ALPHA_STRIKE_ATTACK =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "alpha_strike_attack");
+    public static final Identifier MODIFIER_ALPHA_STRIKE_SPEED =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "alpha_strike_speed");
+    public static final int ALPHA_STRIKE_COOLDOWN_TICKS = 600; // 30 seconds
+
+    public static final Identifier MODIFIER_BESTIAL_INSTINCTS_STEP =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "bestial_instincts_step");
+    public static final Identifier MODIFIER_BESTIAL_INSTINCTS_JUMP =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "bestial_instincts_jump");
+    public static final Identifier MODIFIER_BESTIAL_INSTINCTS_FALL =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "bestial_instincts_fall");
+
+    public static final int BURY_COOLDOWN_TICKS = 300; // 15 seconds
+    public static final int TRACKING_COOLDOWN_TICKS = 400; // 20 seconds
 
     public enum ActivationResult {
         SUCCESS,
@@ -255,6 +311,17 @@ public final class SkillService {
         applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR), MODIFIER_ARMOR, bonuses.armor());
         applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR_TOUGHNESS), MODIFIER_ARMOR_TOUGHNESS, bonuses.armorToughness());
         applyFormLevelScale(player, trans, prog);
+        applyBestialInstinctsModifiers(player, trans, prog);
+    }
+
+    private static void applyBestialInstinctsModifiers(ServerPlayer player, PlayerTransformation trans, PlayerProgression prog) {
+        boolean isBeastForm = trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)
+                && (trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF) || trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE));
+        boolean active = isBeastForm && prog.hasAbility(WerewolfSkills.BESTIAL_INSTINCTS);
+
+        applyOrRemoveModifier(player.getAttribute(Attributes.STEP_HEIGHT), MODIFIER_BESTIAL_INSTINCTS_STEP, active ? 0.5 : 0.0);
+        applyTempMultipliedModifier(player.getAttribute(Attributes.JUMP_STRENGTH), MODIFIER_BESTIAL_INSTINCTS_JUMP, active ? 0.12 : 0.0);
+        applyOrRemoveModifier(player.getAttribute(Attributes.SAFE_FALL_DISTANCE), MODIFIER_BESTIAL_INSTINCTS_FALL, active ? 3.0 : 0.0);
     }
 
     private static void applyFormLevelScale(ServerPlayer player, PlayerTransformation trans, PlayerProgression prog) {
@@ -341,6 +408,105 @@ public final class SkillService {
                 player.heal(healAmount);
             }
         }
+
+        // Poison immunity (POISON_REDUCTION_2)
+        if (prog.hasAbility(WerewolfSkills.POISON_REDUCTION_2) && player.hasEffect(MobEffects.POISON)) {
+            player.removeEffect(MobEffects.POISON);
+        }
+
+        boolean isBeastForm = trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF)
+                || trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE);
+
+        // Night Prowler: Night Vision at night or in beast form
+        if (prog.hasAbility(WerewolfSkills.NIGHT_PROWLER)) {
+            boolean isNight = player.level().isDarkOutside();
+            if (isNight || isBeastForm) {
+                player.addEffect(new MobEffectInstance(
+                        MobEffects.NIGHT_VISION,
+                        300,
+                        0,
+                        true,
+                        false,
+                        true
+                ));
+            }
+        }
+
+        // Unpleasant Presence: gently repel passive animals within 8 blocks when transformed
+        if (isBeastForm && prog.hasAbility(WerewolfSkills.UNPLEASANT_PRESENCE)) {
+            AABB box = player.getBoundingBox().inflate(8.0);
+            List<Animal> animals = player.level().getEntitiesOfClass(Animal.class, box, animal -> {
+                if (animal instanceof Wolf) {
+                    return false;
+                }
+                if (animal instanceof TamableAnimal tamable && tamable.isTame()) {
+                    return false;
+                }
+                return animal.isAlive();
+            });
+            for (Animal animal : animals) {
+                Vec3 away = animal.position().subtract(player.position());
+                double distSq = away.lengthSqr();
+                if (distSq > 0.001) {
+                    Vec3 push = away.normalize().scale(0.35);
+                    animal.push(push.x, 0.05, push.z);
+                }
+            }
+        }
+
+        // Bestial Instincts: repel skeletons within 10 blocks when transformed
+        if (isBeastForm && prog.hasAbility(WerewolfSkills.BESTIAL_INSTINCTS)) {
+            AABB skelBox = player.getBoundingBox().inflate(10.0);
+            List<AbstractSkeleton> skeletons = player.level().getEntitiesOfClass(
+                    AbstractSkeleton.class, skelBox, LivingEntity::isAlive);
+            for (AbstractSkeleton skeleton : skeletons) {
+                Vec3 away = skeleton.position().subtract(player.position());
+                double distSq = away.lengthSqr();
+                if (distSq > 0.001) {
+                    Vec3 push = away.normalize().scale(0.4);
+                    skeleton.push(push.x, 0.05, push.z);
+                }
+            }
+        }
+
+        // Pack Spirit: +4% ATTACK_DAMAGE & +4% MOVEMENT_SPEED per nearby werewolf or owned wolf (max 4)
+        if (prog.hasAbility(WerewolfSkills.PACK_SPIRIT)) {
+            AABB packBox = player.getBoundingBox().inflate(24.0);
+            int nearbyWerewolves = player.level().getEntitiesOfClass(ServerPlayer.class, packBox, other -> {
+                if (other == player || !other.isAlive()) {
+                    return false;
+                }
+                PlayerTransformation otherTrans = other.getData(ModAttachments.TRANSFORMATION);
+                return otherTrans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+            }).size();
+            int nearbyOwnedWolves = player.level().getEntitiesOfClass(Wolf.class, packBox,
+                    wolf -> wolf.isAlive() && wolf.isTame() && wolf.isOwnedBy(player)).size();
+            int stacks = WerewolfAbilityRules.calculatePackSpiritStacks(nearbyWerewolves + nearbyOwnedWolves);
+            applyPackSpiritModifiers(player, stacks);
+        } else {
+            removePackSpiritModifiers(player);
+        }
+
+        // Born Leader: +3.0 ATTACK_DAMAGE & +6.0 ARMOR to owned wolves within 20 blocks
+        AABB leaderCleanupBox = player.getBoundingBox().inflate(32.0);
+        List<Wolf> nearbyWolves = player.level().getEntitiesOfClass(Wolf.class, leaderCleanupBox,
+                wolf -> wolf.isAlive() && wolf.isTame() && wolf.isOwnedBy(player));
+        boolean hasBornLeader = prog.hasAbility(WerewolfSkills.BORN_LEADER);
+        long gameTime = player.level().getGameTime();
+        for (Wolf wolf : nearbyWolves) {
+            boolean inRange = hasBornLeader && wolf.distanceToSqr(player) <= 20.0 * 20.0;
+            applyOrRemoveModifier(wolf.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_BORN_LEADER_ATTACK, inRange ? 3.0 : 0.0);
+            applyOrRemoveModifier(wolf.getAttribute(Attributes.ARMOR), MODIFIER_BORN_LEADER_ARMOR, inRange ? 6.0 : 0.0);
+
+            long alphaUntil = wolf.getPersistentData().getLongOr("nocturna_alpha_strike_until", 0L);
+            if (alphaUntil > 0L && gameTime >= alphaUntil) {
+                AttributeInstance wolfAttack = wolf.getAttribute(Attributes.ATTACK_DAMAGE);
+                if (wolfAttack != null) wolfAttack.removeModifier(MODIFIER_ALPHA_STRIKE_ATTACK);
+                AttributeInstance wolfSpeed = wolf.getAttribute(Attributes.MOVEMENT_SPEED);
+                if (wolfSpeed != null) wolfSpeed.removeModifier(MODIFIER_ALPHA_STRIKE_SPEED);
+                wolf.getPersistentData().remove("nocturna_alpha_strike_until");
+            }
+        }
     }
 
     /**
@@ -356,10 +522,80 @@ public final class SkillService {
         if (!prog.isCooldownReady(abilityId)) {
             return ActivationResult.ON_COOLDOWN;
         }
-        if (WerewolfSkills.BESTIAL_RAGE.equals(abilityId)) {
+        if (WerewolfSkills.BESTIAL_RAGE.equals(abilityId)
+                || WerewolfSkills.HYPER_ARMOR.equals(abilityId)
+                || WerewolfSkills.ALPHA_STRIKE.equals(abilityId)
+                || WerewolfSkills.BURY.equals(abilityId)
+                || WerewolfSkills.TRACKING.equals(abilityId)) {
             return ActivationResult.SUCCESS;
         }
         return ActivationResult.UNKNOWN_ABILITY;
+    }
+
+    public static void cycleSelectedActiveAbility(ServerPlayer player) {
+        if (player.level().isClientSide()) {
+            return;
+        }
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            player.sendSystemMessage(Component.translatable("message.nocturna.not_werewolf"), true);
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        Optional<Identifier> nextOpt = WerewolfAbilityRules.cycleSelectedActiveAbility(
+                prog.getSelectedActiveAbility(),
+                prog.getUnlockedAbilities()
+        );
+        if (nextOpt.isEmpty()) {
+            player.sendSystemMessage(Component.translatable("message.nocturna.no_active_ability"), true);
+            return;
+        }
+        Identifier nextId = nextOpt.get();
+        PlayerProgression updated = prog.withSelectedActiveAbility(Optional.of(nextId));
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+
+        Component abilityName = Component.translatable("ability.nocturna." + nextId.getPath().replace('/', '.'));
+        int cooldownTicks = updated.getCooldown(nextId);
+        if (cooldownTicks > 0) {
+            int seconds = (cooldownTicks + 19) / 20;
+            player.sendSystemMessage(
+                    Component.translatable("message.nocturna.ability_selected_cooldown", abilityName, seconds),
+                    true
+            );
+        } else {
+            player.sendSystemMessage(
+                    Component.translatable("message.nocturna.ability_selected_ready", abilityName),
+                    true
+            );
+        }
+    }
+
+    public static ActivationResult activateSelectedAbility(ServerPlayer player) {
+        if (player.level().isClientSide()) {
+            return ActivationResult.NOT_WEREWOLF;
+        }
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            player.sendSystemMessage(Component.translatable("message.nocturna.not_werewolf"), true);
+            return ActivationResult.NOT_WEREWOLF;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        Optional<Identifier> targetOpt = WerewolfAbilityRules.resolveActiveAbilityToActivate(
+                prog.getSelectedActiveAbility(),
+                prog.getUnlockedAbilities()
+        );
+        if (targetOpt.isEmpty()) {
+            player.sendSystemMessage(Component.translatable("message.nocturna.no_active_ability"), true);
+            return ActivationResult.NOT_UNLOCKED;
+        }
+        Identifier targetId = targetOpt.get();
+        if (!prog.getSelectedActiveAbility().equals(Optional.of(targetId))) {
+            prog = prog.withSelectedActiveAbility(Optional.of(targetId));
+            player.setData(ModAttachments.PROGRESSION, prog);
+            player.syncData(ModAttachments.PROGRESSION);
+        }
+        return activateAbility(player, targetId);
     }
 
     /**
@@ -400,6 +636,14 @@ public final class SkillService {
 
         if (WerewolfSkills.BESTIAL_RAGE.equals(abilityId)) {
             applyBestialRage(player);
+        } else if (WerewolfSkills.HYPER_ARMOR.equals(abilityId)) {
+            applyHyperArmor(player);
+        } else if (WerewolfSkills.ALPHA_STRIKE.equals(abilityId)) {
+            applyAlphaStrike(player);
+        } else if (WerewolfSkills.BURY.equals(abilityId)) {
+            applyBury(player);
+        } else if (WerewolfSkills.TRACKING.equals(abilityId)) {
+            applyTracking(player);
         }
 
         return ActivationResult.SUCCESS;
@@ -475,6 +719,252 @@ public final class SkillService {
         AttributeInstance attackSpeed = entity.getAttribute(Attributes.ATTACK_SPEED);
         if (attackSpeed != null) {
             attackSpeed.removeModifier(MODIFIER_BESTIAL_RAGE_ATTACK_SPEED);
+        }
+    }
+
+    public static void applyHyperArmor(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        removeHyperArmorModifiers(player);
+
+        AttributeInstance kb = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kb != null) {
+            kb.addTransientModifier(new AttributeModifier(
+                    MODIFIER_HYPER_ARMOR_KNOCKBACK,
+                    1.0,
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
+        }
+
+        PlayerProgression updated = prog
+                .setCooldown(WerewolfSkills.HYPER_ARMOR, HYPER_ARMOR_COOLDOWN_TICKS)
+                .setCooldown(WerewolfSkills.HYPER_ARMOR_TIMER, HYPER_ARMOR_DURATION_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+
+        player.sendSystemMessage(Component.translatable("message.nocturna.hyper_armor_activated"), true);
+    }
+
+    public static void removeHyperArmorModifiers(LivingEntity entity) {
+        AttributeInstance kb = entity.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kb != null) {
+            kb.removeModifier(MODIFIER_HYPER_ARMOR_KNOCKBACK);
+        }
+    }
+
+    public static void triggerSurvivalInstinct(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        removeSurvivalInstinctModifiers(player);
+
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.addTransientModifier(new AttributeModifier(
+                    MODIFIER_SURVIVAL_INSTINCT_SPEED,
+                    0.15,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+            ));
+        }
+
+        PlayerProgression updated = prog
+                .setCooldown(WerewolfSkills.SURVIVAL_INSTINCT, SURVIVAL_INSTINCT_COOLDOWN_TICKS)
+                .setCooldown(WerewolfSkills.SURVIVAL_INSTINCT_TIMER, SURVIVAL_INSTINCT_DURATION_TICKS)
+                .setCooldown(WerewolfSkills.SURVIVAL_INSTINCT_SPEED_TIMER, SURVIVAL_INSTINCT_SPEED_DURATION_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+
+        player.sendSystemMessage(Component.translatable("message.nocturna.survival_instinct_triggered"), true);
+    }
+
+    public static void removeSurvivalInstinctModifiers(LivingEntity entity) {
+        AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.removeModifier(MODIFIER_SURVIVAL_INSTINCT_SPEED);
+        }
+    }
+
+    public static void applyPackSpiritModifiers(LivingEntity entity, int stacks) {
+        removePackSpiritModifiers(entity);
+        if (stacks <= 0) {
+            return;
+        }
+        double bonus = 0.04 * stacks;
+        applyTempMultipliedModifier(entity.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_PACK_SPIRIT_ATTACK, bonus);
+        applyTempMultipliedModifier(entity.getAttribute(Attributes.MOVEMENT_SPEED), MODIFIER_PACK_SPIRIT_SPEED, bonus);
+    }
+
+    public static void removePackSpiritModifiers(LivingEntity entity) {
+        AttributeInstance attack = entity.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack != null) {
+            attack.removeModifier(MODIFIER_PACK_SPIRIT_ATTACK);
+        }
+        AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.removeModifier(MODIFIER_PACK_SPIRIT_SPEED);
+        }
+    }
+
+    public static void applyAlphaStrike(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+
+        AABB searchBox = player.getBoundingBox().inflate(64.0);
+        List<Wolf> ownedWolves = player.level().getEntitiesOfClass(Wolf.class, searchBox,
+                wolf -> wolf.isAlive() && wolf.isTame() && wolf.isOwnedBy(player));
+        ownedWolves.sort(Comparator.comparingDouble(w -> w.distanceToSqr(player)));
+
+        int maxWolves = Math.min(6, ownedWolves.size());
+        LivingEntity target = player.getLastHurtMob();
+        if (target == null || !target.isAlive() || target == player) {
+            target = player.getLastHurtByMob();
+        }
+        if (target != null && (!target.isAlive() || target == player)) {
+            target = null;
+        }
+
+        long expiresAt = player.level().getGameTime() + 200L;
+        for (int i = 0; i < maxWolves; i++) {
+            Wolf wolf = ownedWolves.get(i);
+            double angle = (2.0 * Math.PI * i) / Math.max(1, maxWolves);
+            double radius = 2.5;
+            double tx = player.getX() + Math.cos(angle) * radius;
+            double tz = player.getZ() + Math.sin(angle) * radius;
+            wolf.teleportTo(tx, player.getY(), tz);
+
+            if (wolf.isInSittingPose()) {
+                wolf.setInSittingPose(false);
+            }
+            if (target != null) {
+                wolf.setTarget(target);
+            }
+
+            applyTempMultipliedModifier(wolf.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_ALPHA_STRIKE_ATTACK, 0.30);
+            applyTempMultipliedModifier(wolf.getAttribute(Attributes.MOVEMENT_SPEED), MODIFIER_ALPHA_STRIKE_SPEED, 0.25);
+            wolf.getPersistentData().putLong("nocturna_alpha_strike_until", expiresAt);
+        }
+
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.WOLF_STEP.value(), SoundSource.PLAYERS, 1.0F, 0.75F);
+
+        PlayerProgression updated = prog.setCooldown(WerewolfSkills.ALPHA_STRIKE, ALPHA_STRIKE_COOLDOWN_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+
+        player.sendSystemMessage(Component.translatable("message.nocturna.alpha_strike_activated"), true);
+    }
+
+    public static void applyBury(ServerPlayer player) {
+        ServerLevel level = player.level();
+        Vec3 eyePos = player.getEyePosition();
+        Vec3 lookEnd = eyePos.add(player.getLookAngle().scale(4.0));
+        BlockHitResult hit = level.clip(new ClipContext(
+                eyePos, lookEnd, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+
+        BlockPos targetPos = (hit.getType() == HitResult.Type.BLOCK)
+                ? hit.getBlockPos()
+                : player.blockPosition().below();
+
+        BlockState existingState = level.getBlockState(targetPos);
+        if (!WerewolfUtilityRules.isBuryableBlock(existingState.getBlock())
+                || level.getBlockEntity(targetPos) != null) {
+            player.sendSystemMessage(Component.translatable("message.nocturna.bury_invalid_block"), true);
+            return;
+        }
+
+        level.setBlockAndUpdate(targetPos, ModBlocks.BURIED_STASH.get().defaultBlockState());
+        level.playSound(null, targetPos, net.minecraft.sounds.SoundEvents.GRAVEL_BREAK,
+                SoundSource.BLOCKS, 1.0F, 0.9F);
+        level.sendParticles(
+                new BlockParticleOption(ParticleTypes.BLOCK, existingState),
+                targetPos.getX() + 0.5, targetPos.getY() + 1.05, targetPos.getZ() + 0.5,
+                16, 0.3, 0.1, 0.3, 0.05
+        );
+
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        PlayerProgression updated = prog.setCooldown(WerewolfSkills.BURY, BURY_COOLDOWN_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+
+        player.sendSystemMessage(
+                Component.translatable("message.nocturna.bury_created",
+                        targetPos.getX(), targetPos.getY(), targetPos.getZ()),
+                true
+        );
+    }
+
+    public static void applyTracking(ServerPlayer player) {
+        ServerLevel level = player.level();
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        int range = WerewolfUtilityRules.calculateTrackingRange(prog.getLevel());
+
+        List<LivingEntity> tracked = new java.util.ArrayList<>();
+        LivingEntity lastTarget = player.getLastHurtMob();
+        if (lastTarget == null || !lastTarget.isAlive() || lastTarget == player
+                || lastTarget.distanceToSqr(player) > (double) range * range) {
+            lastTarget = player.getLastHurtByMob();
+        }
+        if (lastTarget != null && lastTarget.isAlive() && lastTarget != player
+                && lastTarget.distanceToSqr(player) <= (double) range * range) {
+            tracked.add(lastTarget);
+        } else {
+            AABB box = player.getBoundingBox().inflate(range);
+            List<ServerPlayer> otherPlayers = level.getEntitiesOfClass(ServerPlayer.class, box,
+                    other -> other != player && other.isAlive() && !other.isSpectator());
+            otherPlayers.sort(Comparator.comparingDouble(p -> p.distanceToSqr(player)));
+            if (!otherPlayers.isEmpty()) {
+                tracked.addAll(otherPlayers.subList(0, Math.min(5, otherPlayers.size())));
+            } else {
+                List<LivingEntity> mobs = level.getEntitiesOfClass(LivingEntity.class, box,
+                        entity -> entity != player && entity.isAlive());
+                mobs.sort(Comparator.comparingDouble(m -> m.distanceToSqr(player)));
+                tracked.addAll(mobs.subList(0, Math.min(5, mobs.size())));
+            }
+        }
+
+        PlayerProgression updated = prog.setCooldown(WerewolfSkills.TRACKING, TRACKING_COOLDOWN_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+
+        if (tracked.isEmpty()) {
+            player.sendSystemMessage(Component.translatable("message.nocturna.tracking_none"), true);
+            return;
+        }
+
+        for (LivingEntity target : tracked) {
+            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0, false, false, true));
+        }
+
+        LivingEntity nearest = tracked.get(0);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                net.minecraft.sounds.SoundEvents.WOLF_STEP.value(), SoundSource.PLAYERS, 1.0F, 1.2F);
+
+        Vec3 start = player.getEyePosition();
+        Vec3 dir = nearest.getEyePosition().subtract(start).normalize();
+        for (int i = 1; i <= 6; i++) {
+            Vec3 p = start.add(dir.scale(i * 0.6));
+            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
+        }
+
+        int distance = (int) Math.round(Math.sqrt(nearest.distanceToSqr(player)));
+        String dirKey = WerewolfUtilityRules.getCardinalDirectionKey(
+                nearest.getX() - player.getX(),
+                nearest.getZ() - player.getZ()
+        );
+        player.sendSystemMessage(
+                Component.translatable("message.nocturna.tracking_found",
+                        distance, Component.translatable(dirKey)),
+                true
+        );
+    }
+
+    private static void applyTempMultipliedModifier(AttributeInstance attr, Identifier modifierId, double amount) {
+        if (attr == null) {
+            return;
+        }
+        attr.removeModifier(modifierId);
+        if (amount > 0.0) {
+            attr.addTransientModifier(new AttributeModifier(
+                    modifierId,
+                    amount,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+            ));
         }
     }
 

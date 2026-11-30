@@ -113,10 +113,17 @@ public final class ClientForgeEvents {
             }
         }
 
-        // Process key press to activate ability (defaults to Bestial Rage for attack branch)
+        // Process key press to activate selected ability
         while (NocturnaKeyMappings.ACTIVATE_ABILITY.consumeClick()) {
             ClientPacketDistributor.sendToServer(
                     new cz.wolfyr.nocturna.core.network.ActivateAbilityPayload(cz.wolfyr.nocturna.core.skill.WerewolfSkills.BESTIAL_RAGE)
+            );
+        }
+
+        // Process key press to cycle active ability
+        while (NocturnaKeyMappings.CYCLE_ABILITY.consumeClick()) {
+            ClientPacketDistributor.sendToServer(
+                    cz.wolfyr.nocturna.core.network.CycleActiveAbilityPayload.INSTANCE
             );
         }
 

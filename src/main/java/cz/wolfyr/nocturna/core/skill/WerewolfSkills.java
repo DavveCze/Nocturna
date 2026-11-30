@@ -38,6 +38,8 @@ public final class WerewolfSkills {
     // --- Defense Branch (8 skills) ---
     public static final Identifier FASTER_REGENERATION = id("faster_regeneration");
     public static final Identifier SURVIVAL_INSTINCT = id("survival_instinct");
+    public static final Identifier SURVIVAL_INSTINCT_TIMER = id("survival_instinct_timer");
+    public static final Identifier SURVIVAL_INSTINCT_SPEED_TIMER = id("survival_instinct_speed_timer");
     public static final Identifier ARMOR_1 = id("armor_1");
     // defense_split Line A
     public static final Identifier ARMOR_2 = id("armor_2");
@@ -47,6 +49,7 @@ public final class WerewolfSkills {
     public static final Identifier WITHER_REDUCTION = id("wither_reduction");
     // Ultimate (ANY parent: armor_3 or wither_reduction)
     public static final Identifier HYPER_ARMOR = id("hyper_armor");
+    public static final Identifier HYPER_ARMOR_TIMER = id("hyper_armor_timer");
 
     // --- Support Branch (12 skills) ---
     public static final Identifier NIGHT_PROWLER = id("night_prowler");
@@ -66,6 +69,14 @@ public final class WerewolfSkills {
     public static final Identifier VOLUNTARY_SHAPESHIFTER = id("voluntary_shapeshifter");
 
     // Exclusive group constants
+    public static final List<Identifier> CYCLABLE_ACTIVE_ABILITIES = List.of(
+            BESTIAL_RAGE,
+            HYPER_ARMOR,
+            ALPHA_STRIKE,
+            BURY,
+            TRACKING
+    );
+
     public static final String GROUP_ATTACK_A = "attack_split_a";
     public static final String GROUP_ATTACK_B = "attack_split_b";
 

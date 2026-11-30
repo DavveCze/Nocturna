@@ -42,5 +42,14 @@ public final class ModBlocks {
                     .sound(SoundType.METAL)
     );
 
+    public static final DeferredBlock<BuriedStashBlock> BURIED_STASH = BLOCKS.registerBlock(
+            "buried_stash",
+            BuriedStashBlock::new,
+            () -> BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.DIRT)
+                    .strength(0.6F)
+                    .sound(SoundType.GRAVEL)
+    );
+
     private ModBlocks() {}
 }

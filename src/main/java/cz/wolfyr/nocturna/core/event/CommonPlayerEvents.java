@@ -14,6 +14,7 @@ import cz.wolfyr.nocturna.core.transformation.TransformationRules;
 import cz.wolfyr.nocturna.core.transformation.WerewolfInfectionRules;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import cz.wolfyr.nocturna.core.skill.SkillService;
+import cz.wolfyr.nocturna.core.skill.WerewolfAbilityRules;
 import cz.wolfyr.nocturna.core.skill.WerewolfSkills;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.particles.ParticleTypes;
@@ -108,6 +109,9 @@ public final class CommonPlayerEvents {
             TransformationManager.removeLunarModifiers(player);
             TransformationManager.clearPlayerTransientData(player);
             SkillService.removeBestialRageModifiers(player);
+            SkillService.removeHyperArmorModifiers(player);
+            SkillService.removeSurvivalInstinctModifiers(player);
+            SkillService.removePackSpiritModifiers(player);
 
             // Keep the last active form across death/respawn and re-apply its modifiers
             PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
@@ -168,6 +172,9 @@ public final class CommonPlayerEvents {
             TransformationManager.removeLunarModifiers(player);
             TransformationManager.clearPlayerTransientData(player);
             SkillService.removeBestialRageModifiers(player);
+            SkillService.removeHyperArmorModifiers(player);
+            SkillService.removeSurvivalInstinctModifiers(player);
+            SkillService.removePackSpiritModifiers(player);
         }
     }
 
@@ -618,13 +625,23 @@ public final class CommonPlayerEvents {
             return;
         }
 
-        int activeTimerBefore = prog.getCooldown(cz.wolfyr.nocturna.core.skill.WerewolfSkills.BESTIAL_RAGE_TIMER);
+        int activeTimerBefore = prog.getCooldown(WerewolfSkills.BESTIAL_RAGE_TIMER);
+        int hyperBefore = prog.getCooldown(WerewolfSkills.HYPER_ARMOR_TIMER);
+        int survivalSpeedBefore = prog.getCooldown(WerewolfSkills.SURVIVAL_INSTINCT_SPEED_TIMER);
         PlayerProgression ticked = prog.tickCooldowns();
-        int activeTimerAfter = ticked.getCooldown(cz.wolfyr.nocturna.core.skill.WerewolfSkills.BESTIAL_RAGE_TIMER);
+        int activeTimerAfter = ticked.getCooldown(WerewolfSkills.BESTIAL_RAGE_TIMER);
+        int hyperAfter = ticked.getCooldown(WerewolfSkills.HYPER_ARMOR_TIMER);
+        int survivalSpeedAfter = ticked.getCooldown(WerewolfSkills.SURVIVAL_INSTINCT_SPEED_TIMER);
 
         // Remove transient modifiers when active duration expires
         if (activeTimerBefore > 0 && activeTimerAfter == 0) {
             SkillService.removeBestialRageModifiers(player);
+        }
+        if (hyperBefore > 0 && hyperAfter == 0) {
+            SkillService.removeHyperArmorModifiers(player);
+        }
+        if (survivalSpeedBefore > 0 && survivalSpeedAfter == 0) {
+            SkillService.removeSurvivalInstinctModifiers(player);
         }
 
         player.setData(ModAttachments.PROGRESSION, ticked);
@@ -644,19 +661,99 @@ public final class CommonPlayerEvents {
         if (!(event.getEntity() instanceof ServerPlayer target)) {
             return;
         }
-        if (!(event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker)) {
-            return;
-        }
-        ItemStack weapon = attacker.getMainHandItem();
-        boolean weaponIsSilver = !weapon.isEmpty() && weapon.is(ModItems.SILVER_WEAPONS);
-        if (!weaponIsSilver) {
-            return;
-        }
         PlayerTransformation trans = target.getData(ModAttachments.TRANSFORMATION);
         boolean targetIsWerewolf = trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
-        float adjusted = SilverCombatRules.applySilverWeakness(event.getAmount(), targetIsWerewolf, true);
-        if (adjusted != event.getAmount()) {
-            event.setAmount(adjusted);
+        if (!targetIsWerewolf) {
+            return;
+        }
+
+        PlayerProgression prog = target.getData(ModAttachments.PROGRESSION);
+        float amount = event.getAmount();
+
+        boolean weaponIsSilver = false;
+        if (event.getSource().getEntity() instanceof LivingEntity attacker) {
+            ItemStack weapon = attacker.getMainHandItem();
+            weaponIsSilver = !weapon.isEmpty() && weapon.is(ModItems.SILVER_WEAPONS);
+            if (weaponIsSilver) {
+                amount = SilverCombatRules.applySilverWeakness(amount, true, true);
+            }
+        }
+
+        // Poison & Wither reductions
+        boolean isPoison = event.getSource().is(net.minecraft.world.damagesource.DamageTypes.MAGIC)
+                && target.hasEffect(MobEffects.POISON);
+        boolean isWither = event.getSource().is(net.minecraft.world.damagesource.DamageTypes.WITHER);
+        amount = WerewolfAbilityRules.applyPoisonWitherMultiplier(
+                amount,
+                isPoison,
+                isWither,
+                prog.hasAbility(WerewolfSkills.POISON_REDUCTION_1),
+                prog.hasAbility(WerewolfSkills.POISON_REDUCTION_2),
+                prog.hasAbility(WerewolfSkills.WITHER_REDUCTION)
+        );
+
+        // Defensive active/triggered reductions (Hyper Armor vs Survival Instinct, never stacked)
+        boolean hyperArmorActive = prog.getCooldown(WerewolfSkills.HYPER_ARMOR_TIMER) > 0;
+        boolean survivalInstinctActive = prog.getCooldown(WerewolfSkills.SURVIVAL_INSTINCT_TIMER) > 0;
+        amount = WerewolfAbilityRules.applyDefensiveAbilityReduction(
+                amount,
+                hyperArmorActive,
+                survivalInstinctActive,
+                weaponIsSilver
+        );
+
+        if (amount != event.getAmount()) {
+            event.setAmount(amount);
+        }
+
+        // Trigger Survival Instinct if health drops to or below 15%
+        if (prog.hasAbility(WerewolfSkills.SURVIVAL_INSTINCT)
+                && WerewolfAbilityRules.shouldTriggerSurvivalInstinct(
+                        target.getHealth() - amount,
+                        target.getMaxHealth(),
+                        prog.isCooldownReady(WerewolfSkills.SURVIVAL_INSTINCT))) {
+            SkillService.triggerSurvivalInstinct(target);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (!(event.getTarget() instanceof Wolf wolf) || wolf.isTame()) {
+            return;
+        }
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        if (!prog.hasAbility(WerewolfSkills.WOLF_MASTER)) {
+            return;
+        }
+
+        ItemStack stack = player.getItemInHand(event.getHand());
+        boolean isBeastForm = trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF)
+                || trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE);
+
+        if (stack.is(Items.BONE)) {
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(1);
+            }
+            wolf.tame(player);
+            wolf.setInSittingPose(false);
+            wolf.level().broadcastEntityEvent(wolf, (byte) 7);
+            event.setCanceled(true);
+        } else if (stack.isEmpty() && isBeastForm) {
+            if (player.getRandom().nextFloat() < 0.40F) {
+                wolf.tame(player);
+                wolf.setInSittingPose(false);
+                wolf.level().broadcastEntityEvent(wolf, (byte) 7);
+            } else {
+                wolf.level().broadcastEntityEvent(wolf, (byte) 6);
+            }
+            event.setCanceled(true);
         }
     }
 }

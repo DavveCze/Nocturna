@@ -39,5 +39,12 @@ public final class NocturnaKeyMappings {
             CATEGORY
     );
 
+    public static final KeyMapping CYCLE_ABILITY = new KeyMapping(
+            "key.nocturna.cycle_ability",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_V),
+            CATEGORY
+    );
+
     private NocturnaKeyMappings() {}
 }

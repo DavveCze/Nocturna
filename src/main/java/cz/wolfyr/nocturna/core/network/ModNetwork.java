@@ -24,6 +24,11 @@ public final class ModNetwork {
                 ActivateAbilityPayload.STREAM_CODEC,
                 ActivateAbilityPayload::handle
         );
+        registrar.playToServer(
+                CycleActiveAbilityPayload.TYPE,
+                CycleActiveAbilityPayload.STREAM_CODEC,
+                CycleActiveAbilityPayload::handle
+        );
         registrar.playToClient(
                 HowlAnimationPayload.TYPE,
                 HowlAnimationPayload.STREAM_CODEC,

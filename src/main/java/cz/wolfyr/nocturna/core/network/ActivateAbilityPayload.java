@@ -32,7 +32,7 @@ public record ActivateAbilityPayload(Identifier abilityId) implements CustomPack
     public static void handle(ActivateAbilityPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player) {
-                SkillService.activateAbility(player, payload.abilityId());
+                SkillService.activateSelectedAbility(player);
             }
         });
     }

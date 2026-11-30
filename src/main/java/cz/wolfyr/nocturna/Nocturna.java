@@ -26,6 +26,7 @@ public final class Nocturna {
         cz.wolfyr.nocturna.core.effect.ModMobEffects.MOB_EFFECTS.register(modEventBus);
         cz.wolfyr.nocturna.core.item.ModDataComponents.DATA_COMPONENT_TYPES.register(modEventBus);
         cz.wolfyr.nocturna.core.block.ModBlocks.BLOCKS.register(modEventBus);
+        cz.wolfyr.nocturna.core.block.ModBlockEntities.BLOCK_ENTITY_TYPES.register(modEventBus);
         cz.wolfyr.nocturna.core.item.ModItems.ITEMS.register(modEventBus);
         cz.wolfyr.nocturna.core.entity.ModEntities.ENTITY_TYPES.register(modEventBus);
         cz.wolfyr.nocturna.core.item.ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
