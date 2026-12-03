@@ -201,7 +201,7 @@ public class WildWerewolfEntity extends PathfinderMob {
         setWerewolfLevel(npcLevel);
         this.npcSkills = WildWerewolfRules.rollRandomSkills(npcLevel, new java.util.Random(level.getRandom().nextLong()));
         setVisualScale(WildWerewolfRules.visualScaleForLevel(npcLevel));
-        applyLevelStats();
+        applyLevelStats(true);
         return result;
     }
 
@@ -240,9 +240,16 @@ public class WildWerewolfEntity extends PathfinderMob {
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        boolean hitBySilver = isSilverDamageSource(source);
+        var ctx = source.getEntity() instanceof LivingEntity attacker
+                ? cz.wolfyr.nocturna.core.combat.CombatAttackContext.currentFor(attacker)
+                : null;
+        boolean hitBySilver = isSilverDamageSource(source, ctx);
+        boolean silverAlreadyApplied = (source.getDirectEntity() instanceof ThrownDaggerEntity)
+                || (ctx != null && ctx.silverAlreadyApplied());
         if (hitBySilver) {
-            amount = SilverCombatRules.applySilverWeakness(amount, true, true);
+            if (!silverAlreadyApplied) {
+                amount = SilverCombatRules.applySilverWeakness(amount, true, true);
+            }
             this.silverProvocationTicks = 300; // 15 seconds of provocation
             if (!isDireForm()) {
                 setDireForm(true);
@@ -259,12 +266,13 @@ public class WildWerewolfEntity extends PathfinderMob {
     public boolean doHurtTarget(ServerLevel level, Entity target) {
         boolean hit = super.doHurtTarget(level, target);
         if (hit && isDireForm() && target instanceof ServerPlayer player) {
-            boolean targetIsWerewolf = player.getData(ModAttachments.TRANSFORMATION)
-                    .isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+            boolean targetHasArchetype = player.getData(ModAttachments.TRANSFORMATION).hasArchetype();
             boolean targetHasWolfGift = player.hasEffect(ModMobEffects.WOLF_GIFT);
-            if (WildWerewolfRules.canInfectTarget(true, targetIsWerewolf, targetHasWolfGift, this.random.nextDouble())) {
-                player.addEffect(new MobEffectInstance(ModMobEffects.WOLF_GIFT, 24000, 0));
+            if (WildWerewolfRules.canInfectTarget(true, targetHasArchetype, targetHasWolfGift, this.random.nextDouble())) {
                 long dayTime = level.getOverworldClockTime();
+                int durationTicks = cz.wolfyr.nocturna.core.transformation.WerewolfInfectionRules
+                        .calculateWolfGiftDurationTicks(dayTime);
+                player.addEffect(new MobEffectInstance(ModMobEffects.WOLF_GIFT, durationTicks, 0));
                 long currentDay = cz.wolfyr.nocturna.core.transformation.MoonPhaseHelper.getDayNumber(dayTime);
                 boolean isFullMoonNight = cz.wolfyr.nocturna.core.transformation.MoonPhaseHelper.isNight(dayTime)
                         && cz.wolfyr.nocturna.core.transformation.MoonPhaseHelper.isFullMoon((int) Math.floorMod(currentDay, 8L));
@@ -286,9 +294,15 @@ public class WildWerewolfEntity extends PathfinderMob {
         return hit;
     }
 
-    private static boolean isSilverDamageSource(DamageSource source) {
+    private static boolean isSilverDamageSource(
+            DamageSource source,
+            cz.wolfyr.nocturna.core.combat.CombatAttackContext.Entry ctx
+    ) {
         if (source.getDirectEntity() instanceof ThrownDaggerEntity dagger) {
             return dagger.getDaggerStack().is(ModItems.SILVER_WEAPONS);
+        }
+        if (ctx != null) {
+            return ctx.weaponStack().is(ModItems.SILVER_WEAPONS);
         }
         if (source.getEntity() instanceof LivingEntity attacker) {
             return attacker.getMainHandItem().is(ModItems.SILVER_WEAPONS);
@@ -352,16 +366,21 @@ public class WildWerewolfEntity extends PathfinderMob {
         return WildWerewolfRules.computeCombatStats(getWerewolfLevel(), this.npcSkills);
     }
 
-    private void applyLevelStats() {
+    private void applyLevelStats(boolean resetHealthToMax) {
         WildWerewolfRules.NpcCombatStats stats = getCombatStats();
         AttributeInstance maxHealth = this.getAttribute(Attributes.MAX_HEALTH);
         if (maxHealth != null) {
             maxHealth.setBaseValue(stats.maxHealth());
-            this.setHealth((float) stats.maxHealth());
+            if (resetHealthToMax) {
+                this.setHealth((float) stats.maxHealth());
+            } else {
+                float clamped = WildWerewolfRules.clampLoadedHealth(this.getHealth(), stats.maxHealth());
+                if (clamped != this.getHealth()) {
+                    this.setHealth(clamped);
+                }
+            }
         }
-        if (isDireForm()) {
-            updateDireAttributes(true);
-        }
+        updateDireAttributes(isDireForm());
     }
 
     public WildWerewolfRules.WerewolfVariant getVariant() {
@@ -414,10 +433,11 @@ public class WildWerewolfEntity extends PathfinderMob {
         } else {
             this.npcSkills = java.util.Set.of();
         }
-        setDireForm(input.getBooleanOr("DireForm", false));
+        this.entityData.set(DATA_DIRE_FORM, input.getBooleanOr("DireForm", false));
+        this.refreshDimensions();
         setVariant(WildWerewolfRules.WerewolfVariant.byId(input.getIntOr("VariantId", 0)));
         setVisualScale(input.getFloatOr("VisualScale", WildWerewolfRules.visualScaleForLevel(getWerewolfLevel())));
         this.silverProvocationTicks = input.getIntOr("SilverProvocationTicks", 0);
-        applyLevelStats();
+        applyLevelStats(false);
     }
 }

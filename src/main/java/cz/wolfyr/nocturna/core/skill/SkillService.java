@@ -52,6 +52,19 @@ public final class SkillService {
     public static final Identifier MODIFIER_ARMOR_TOUGHNESS =
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf_armor_toughness");
 
+    public static final Identifier MODIFIER_BEASTLESS_ATTACK =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "beastless_attack_damage");
+    public static final Identifier MODIFIER_BEASTLESS_ARMOR =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "beastless_armor");
+    public static final Identifier MODIFIER_BEASTLESS_SPEED =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "beastless_movement_speed");
+    public static final double BEASTLESS_ATTACK_DAMAGE = 1.5D;
+    public static final double BEASTLESS_ARMOR = 3.0D;
+    public static final double BEASTLESS_SPEED_MULTIPLIER = 0.10D;
+    public static final float BEASTLESS_HEAL_AMOUNT = 0.5F;
+    public static final int BEASTLESS_HEAL_INTERVAL_TICKS = 60;
+    public static final int PASSIVE_REGEN_INTERVAL_TICKS = 40;
+
     public static final Identifier MODIFIER_BESTIAL_RAGE_ATTACK_DAMAGE =
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "bestial_rage_attack_damage");
 
@@ -89,7 +102,12 @@ public final class SkillService {
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "alpha_strike_attack");
     public static final Identifier MODIFIER_ALPHA_STRIKE_SPEED =
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "alpha_strike_speed");
+    public static final int ALPHA_STRIKE_DURATION_TICKS = 200; // 10 seconds
     public static final int ALPHA_STRIKE_COOLDOWN_TICKS = 600; // 30 seconds
+    public static final long BORN_LEADER_AURA_TTL_TICKS = 80L; // 4 seconds, refreshed every 40 ticks
+    public static final double BORN_LEADER_RANGE_SQ = 20.0D * 20.0D;
+    public static final String KEY_ALPHA_STRIKE_UNTIL = "nocturna_alpha_strike_until";
+    public static final String KEY_BORN_LEADER_UNTIL = "nocturna_born_leader_until";
 
     public static final Identifier MODIFIER_BESTIAL_INSTINCTS_STEP =
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "bestial_instincts_step");
@@ -107,13 +125,21 @@ public final class SkillService {
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "carnage_max_health");
     private static final java.util.Map<java.util.UUID, Integer> CARNAGE_STACKS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    public static boolean isCarnageActive(
+            PlayerTransformation trans,
+            cz.wolfyr.nocturna.core.attachment.PlayerQuests quests
+    ) {
+        return trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)
+                && trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)
+                && quests.getActiveHiddenPassive()
+                        .map(cz.wolfyr.nocturna.core.quest.QuestService.PASSIVE_CARNAGE::equals)
+                        .orElse(false);
+    }
+
     public static void addCarnageStack(ServerPlayer player) {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         var quests = player.getData(ModAttachments.QUESTS);
-        boolean hasCarnage = quests.getActiveHiddenPassive()
-                .map(cz.wolfyr.nocturna.core.quest.QuestService.PASSIVE_CARNAGE::equals)
-                .orElse(false);
-        if (!hasCarnage || !trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)) {
+        if (!isCarnageActive(trans, quests)) {
             return;
         }
         int stacks = Math.min(5, CARNAGE_STACKS.getOrDefault(player.getUUID(), 0) + 1);
@@ -126,6 +152,9 @@ public final class SkillService {
         CARNAGE_STACKS.remove(player.getUUID());
         applyTempMultipliedModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_CARNAGE_DAMAGE, 0.0D);
         applyTempMultipliedModifier(player.getAttribute(Attributes.MAX_HEALTH), MODIFIER_CARNAGE_HEALTH, 0.0D);
+        if (player.getHealth() > player.getMaxHealth()) {
+            player.setHealth(player.getMaxHealth());
+        }
     }
 
     public enum ActivationResult {
@@ -322,32 +351,67 @@ public final class SkillService {
         return new PassiveBonuses(attackDamage, armor, armorToughness);
     }
 
+    public static boolean isBeastlessActive(
+            PlayerTransformation trans,
+            cz.wolfyr.nocturna.core.attachment.PlayerQuests quests
+    ) {
+        return trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)
+                && trans.isHuman()
+                && quests.getActiveHiddenPassive()
+                        .map(cz.wolfyr.nocturna.core.quest.QuestService.PASSIVE_BEASTLESS::equals)
+                        .orElse(false);
+    }
+
     /**
-     * Applies/refreshes form-scaled passive attribute modifiers (strength, armor, armor toughness).
+     * Pure calculation of the single server-side werewolf passive regeneration heal amount
+     * applied every {@link #PASSIVE_REGEN_INTERVAL_TICKS} ticks.
+     */
+    public static float calculatePassiveRegenAmount(PlayerTransformation trans, PlayerProgression prog) {
+        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            return 0.0F;
+        }
+        int regenTier = -1;
+        if (prog.hasAbility(WerewolfSkills.FASTER_REGENERATION)) {
+            regenTier = 1;
+        } else if (prog.hasAbility(WerewolfSkills.REGENERATION)) {
+            regenTier = 0;
+        }
+        if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE)) {
+            regenTier = (regenTier >= 0) ? regenTier + 1 : 1;
+        }
+        if (regenTier < 0) {
+            return 0.0F;
+        }
+        if (regenTier >= 2) {
+            return 2.0F;
+        }
+        return (regenTier >= 1) ? 1.5F : 1.0F;
+    }
+
+    /**
+     * Applies/refreshes form-scaled passive attribute modifiers (strength, armor, armor toughness,
+     * and Beastless bonuses in human form).
      * Ensures only the highest tier is active and cleans up previous/other-form modifiers.
      */
     public static void applyPassiveModifiers(ServerPlayer player) {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
         var quests = player.getData(ModAttachments.QUESTS);
-        boolean hasBeastless = quests.getActiveHiddenPassive()
-                .map(cz.wolfyr.nocturna.core.quest.QuestService.PASSIVE_BEASTLESS::equals)
-                .orElse(false);
 
-        PassiveBonuses bonuses = PassiveBonuses.ZERO;
-        if (trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
-            if (trans.isHuman() && hasBeastless) {
-                PassiveBonuses wolfBonuses = calculatePassiveBonuses(NocturnaConstants.FORM_WEREWOLF_WOLF, prog);
-                bonuses = new PassiveBonuses(wolfBonuses.attackDamage() * 0.5, wolfBonuses.armor() * 0.5, wolfBonuses.armorToughness() * 0.5);
-            } else {
-                bonuses = calculatePassiveBonuses(trans.getActiveFormId(), prog);
-            }
-        }
+        PassiveBonuses bonuses = trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)
+                ? calculatePassiveBonuses(trans.getActiveFormId(), prog)
+                : PassiveBonuses.ZERO;
 
         applyOrRemoveModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_STRENGTH, bonuses.attackDamage());
         applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR), MODIFIER_ARMOR, bonuses.armor());
         applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR_TOUGHNESS), MODIFIER_ARMOR_TOUGHNESS, bonuses.armorToughness());
-        if (trans.isHuman()) {
+
+        boolean beastlessActive = isBeastlessActive(trans, quests);
+        applyOrRemoveModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_BEASTLESS_ATTACK, beastlessActive ? BEASTLESS_ATTACK_DAMAGE : 0.0D);
+        applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR), MODIFIER_BEASTLESS_ARMOR, beastlessActive ? BEASTLESS_ARMOR : 0.0D);
+        applyTempMultipliedModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), MODIFIER_BEASTLESS_SPEED, beastlessActive ? BEASTLESS_SPEED_MULTIPLIER : 0.0D);
+
+        if (!isCarnageActive(trans, quests)) {
             resetCarnageStacks(player);
         }
         applyFormLevelScale(player, trans, prog);
@@ -405,48 +469,34 @@ public final class SkillService {
     }
 
     /**
-     * Periodic passive tick logic (e.g. passive Regeneration).
+     * Periodic passive tick logic (e.g. passive Regeneration and Beastless human-form healing).
      */
     public static void tickPassiveEffects(ServerPlayer player) {
-        if (player.tickCount % 40 != 0) {
-            return;
-        }
-
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
             return;
         }
 
-        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
-        int regenAmp = -1;
-        if (prog.hasAbility(WerewolfSkills.FASTER_REGENERATION)) {
-            regenAmp = 1; // Regeneration II
-        } else if (prog.hasAbility(WerewolfSkills.REGENERATION)) {
-            regenAmp = 0; // Regeneration I
-        }
-
-        // Dire Form always has passive regeneration +1 tier above normal form regeneration
-        boolean isDire = trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE);
-        if (isDire) {
-            regenAmp = (regenAmp >= 0) ? regenAmp + 1 : 1; // Minimum Regeneration II in Dire Form
-        }
-
-        if (regenAmp >= 0) {
-            player.addEffect(new MobEffectInstance(
-                    MobEffects.REGENERATION,
-                    80, // duration 4 seconds
-                    regenAmp,
-                    true,  // ambient
-                    false, // visible particles
-                    true   // icon
-            ));
-
-            // Direct heal every 40 ticks (2 seconds) so supernatural werewolf regeneration
-            // ALWAYS restores health, even when the hunger bar is depleted or when under Hunger effect
-            if (player.getHealth() < player.getMaxHealth()) {
-                float healAmount = (regenAmp >= 2) ? 2.0F : (regenAmp >= 1 ? 1.5F : 1.0F);
-                player.heal(healAmount);
+        if (player.tickCount % BEASTLESS_HEAL_INTERVAL_TICKS == 0
+                && player.isAlive()
+                && !player.isDeadOrDying()) {
+            var quests = player.getData(ModAttachments.QUESTS);
+            if (isBeastlessActive(trans, quests) && player.getHealth() < player.getMaxHealth()) {
+                player.heal(BEASTLESS_HEAL_AMOUNT);
             }
+        }
+
+        if (player.tickCount % PASSIVE_REGEN_INTERVAL_TICKS != 0) {
+            return;
+        }
+
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        float regenAmount = calculatePassiveRegenAmount(trans, prog);
+        if (regenAmount > 0.0F
+                && player.isAlive()
+                && !player.isDeadOrDying()
+                && player.getHealth() < player.getMaxHealth()) {
+            player.heal(regenAmount);
         }
 
         // Poison immunity (POISON_REDUCTION_2)
@@ -527,25 +577,30 @@ public final class SkillService {
             removePackSpiritModifiers(player);
         }
 
-        // Born Leader: +3.0 ATTACK_DAMAGE & +6.0 ARMOR to owned wolves within 20 blocks
+        // Reconcile Carnage if passive/form/archetype condition no longer holds
+        if (CARNAGE_STACKS.containsKey(player.getUUID())) {
+            var quests = player.getData(ModAttachments.QUESTS);
+            if (!isCarnageActive(trans, quests)) {
+                resetCarnageStacks(player);
+            }
+        }
+
+        // Born Leader: +3.0 ATTACK_DAMAGE & +6.0 ARMOR to owned wolves within 20 blocks (TTL aura)
         AABB leaderCleanupBox = player.getBoundingBox().inflate(32.0);
         List<Wolf> nearbyWolves = player.level().getEntitiesOfClass(Wolf.class, leaderCleanupBox,
                 wolf -> wolf.isAlive() && wolf.isTame() && wolf.isOwnedBy(player));
         boolean hasBornLeader = prog.hasAbility(WerewolfSkills.BORN_LEADER);
         long gameTime = player.level().getGameTime();
         for (Wolf wolf : nearbyWolves) {
-            boolean inRange = hasBornLeader && wolf.distanceToSqr(player) <= 20.0 * 20.0;
-            applyOrRemoveModifier(wolf.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_BORN_LEADER_ATTACK, inRange ? 3.0 : 0.0);
-            applyOrRemoveModifier(wolf.getAttribute(Attributes.ARMOR), MODIFIER_BORN_LEADER_ARMOR, inRange ? 6.0 : 0.0);
-
-            long alphaUntil = wolf.getPersistentData().getLongOr("nocturna_alpha_strike_until", 0L);
-            if (alphaUntil > 0L && gameTime >= alphaUntil) {
-                AttributeInstance wolfAttack = wolf.getAttribute(Attributes.ATTACK_DAMAGE);
-                if (wolfAttack != null) wolfAttack.removeModifier(MODIFIER_ALPHA_STRIKE_ATTACK);
-                AttributeInstance wolfSpeed = wolf.getAttribute(Attributes.MOVEMENT_SPEED);
-                if (wolfSpeed != null) wolfSpeed.removeModifier(MODIFIER_ALPHA_STRIKE_SPEED);
-                wolf.getPersistentData().remove("nocturna_alpha_strike_until");
+            boolean inRange = player.isAlive() && hasBornLeader && wolf.distanceToSqr(player) <= BORN_LEADER_RANGE_SQ;
+            if (inRange) {
+                wolf.getPersistentData().putLong(KEY_BORN_LEADER_UNTIL, gameTime + BORN_LEADER_AURA_TTL_TICKS);
+                applyBornLeaderModifiers(wolf, true);
+            } else {
+                wolf.getPersistentData().remove(KEY_BORN_LEADER_UNTIL);
+                applyBornLeaderModifiers(wolf, false);
             }
+            reconcileAlphaStrikeBuff(wolf, gameTime);
         }
     }
 
@@ -859,7 +914,7 @@ public final class SkillService {
             target = null;
         }
 
-        long expiresAt = player.level().getGameTime() + 200L;
+        long expiresAt = player.level().getGameTime() + ALPHA_STRIKE_DURATION_TICKS;
         for (int i = 0; i < maxWolves; i++) {
             Wolf wolf = ownedWolves.get(i);
             double angle = (2.0 * Math.PI * i) / Math.max(1, maxWolves);
@@ -875,9 +930,8 @@ public final class SkillService {
                 wolf.setTarget(target);
             }
 
-            applyTempMultipliedModifier(wolf.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_ALPHA_STRIKE_ATTACK, 0.30);
-            applyTempMultipliedModifier(wolf.getAttribute(Attributes.MOVEMENT_SPEED), MODIFIER_ALPHA_STRIKE_SPEED, 0.25);
-            wolf.getPersistentData().putLong("nocturna_alpha_strike_until", expiresAt);
+            applyAlphaStrikeModifiers(wolf, true);
+            wolf.getPersistentData().putLong(KEY_ALPHA_STRIKE_UNTIL, expiresAt);
         }
 
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -888,6 +942,101 @@ public final class SkillService {
         player.syncData(ModAttachments.PROGRESSION);
 
         player.sendSystemMessage(Component.translatable("message.nocturna.alpha_strike_activated"), true);
+    }
+
+    public static boolean isPackBuffExpired(long currentGameTime, long expiresAtGameTime) {
+        return expiresAtGameTime <= 0L || currentGameTime >= expiresAtGameTime;
+    }
+
+    public static boolean isBornLeaderAuraValid(
+            long currentGameTime,
+            long expiresAtGameTime,
+            boolean ownerPresentAndAlive,
+            boolean ownerSameDimension,
+            boolean ownerHasAbility,
+            double distanceSq
+    ) {
+        return !isPackBuffExpired(currentGameTime, expiresAtGameTime)
+                && ownerPresentAndAlive
+                && ownerSameDimension
+                && ownerHasAbility
+                && distanceSq <= BORN_LEADER_RANGE_SQ;
+    }
+
+    public static void applyBornLeaderModifiers(Wolf wolf, boolean active) {
+        applyOrRemoveModifier(wolf.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_BORN_LEADER_ATTACK, active ? 3.0 : 0.0);
+        applyOrRemoveModifier(wolf.getAttribute(Attributes.ARMOR), MODIFIER_BORN_LEADER_ARMOR, active ? 6.0 : 0.0);
+    }
+
+    public static void applyAlphaStrikeModifiers(Wolf wolf, boolean active) {
+        applyTempMultipliedModifier(wolf.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_ALPHA_STRIKE_ATTACK, active ? 0.30 : 0.0);
+        applyTempMultipliedModifier(wolf.getAttribute(Attributes.MOVEMENT_SPEED), MODIFIER_ALPHA_STRIKE_SPEED, active ? 0.25 : 0.0);
+    }
+
+    /**
+     * Reconciles Born Leader and Alpha Strike transient modifiers and persistent expiry markers
+     * directly on the {@link Wolf} entity (on chunk load/join and periodic wolf ticks),
+     * independent of owner proximity or world-wide entity scans.
+     */
+    public static void reconcileWolfPackBuffs(Wolf wolf) {
+        if (!(wolf.level() instanceof ServerLevel level)) {
+            return;
+        }
+        long gameTime = level.getGameTime();
+        reconcileBornLeaderBuff(wolf, level, gameTime);
+        reconcileAlphaStrikeBuff(wolf, gameTime);
+    }
+
+    private static void reconcileBornLeaderBuff(Wolf wolf, ServerLevel level, long gameTime) {
+        var data = wolf.getPersistentData();
+        boolean hasMarker = data.contains(KEY_BORN_LEADER_UNTIL);
+        if (!hasMarker) {
+            AttributeInstance attack = wolf.getAttribute(Attributes.ATTACK_DAMAGE);
+            AttributeInstance armor = wolf.getAttribute(Attributes.ARMOR);
+            if ((attack != null && attack.hasModifier(MODIFIER_BORN_LEADER_ATTACK))
+                    || (armor != null && armor.hasModifier(MODIFIER_BORN_LEADER_ARMOR))) {
+                applyBornLeaderModifiers(wolf, false);
+            }
+            return;
+        }
+
+        long bornUntil = data.getLongOr(KEY_BORN_LEADER_UNTIL, 0L);
+        LivingEntity owner = wolf.isTame() ? wolf.getOwner() : null;
+        boolean ownerPresentAndAlive = owner instanceof ServerPlayer sp && sp.isAlive() && !sp.isDeadOrDying();
+        boolean ownerSameDimension = ownerPresentAndAlive && owner.level() == level;
+        boolean ownerHasAbility = owner instanceof ServerPlayer sp
+                && sp.getData(ModAttachments.TRANSFORMATION).isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)
+                && sp.getData(ModAttachments.PROGRESSION).hasAbility(WerewolfSkills.BORN_LEADER);
+        double distSq = ownerSameDimension ? wolf.distanceToSqr(owner) : Double.MAX_VALUE;
+
+        if (isBornLeaderAuraValid(gameTime, bornUntil, ownerPresentAndAlive, ownerSameDimension, ownerHasAbility, distSq)) {
+            applyBornLeaderModifiers(wolf, true);
+        } else {
+            data.remove(KEY_BORN_LEADER_UNTIL);
+            applyBornLeaderModifiers(wolf, false);
+        }
+    }
+
+    private static void reconcileAlphaStrikeBuff(Wolf wolf, long gameTime) {
+        var data = wolf.getPersistentData();
+        boolean hasMarker = data.contains(KEY_ALPHA_STRIKE_UNTIL);
+        if (!hasMarker) {
+            AttributeInstance attack = wolf.getAttribute(Attributes.ATTACK_DAMAGE);
+            AttributeInstance speed = wolf.getAttribute(Attributes.MOVEMENT_SPEED);
+            if ((attack != null && attack.hasModifier(MODIFIER_ALPHA_STRIKE_ATTACK))
+                    || (speed != null && speed.hasModifier(MODIFIER_ALPHA_STRIKE_SPEED))) {
+                applyAlphaStrikeModifiers(wolf, false);
+            }
+            return;
+        }
+
+        long alphaUntil = data.getLongOr(KEY_ALPHA_STRIKE_UNTIL, 0L);
+        if (isPackBuffExpired(gameTime, alphaUntil)) {
+            data.remove(KEY_ALPHA_STRIKE_UNTIL);
+            applyAlphaStrikeModifiers(wolf, false);
+        } else {
+            applyAlphaStrikeModifiers(wolf, true);
+        }
     }
 
     public static void applyBury(ServerPlayer player) {

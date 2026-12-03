@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WeaponRulesTest {
@@ -77,5 +79,55 @@ class WeaponRulesTest {
         WeaponRules.BlockOutcome w1 = WeaponRules.evaluateBlock(warHammer, 30.0F, 0.0F, 0);
         assertTrue(w1.exhausted());
         assertEquals(7.5F, w1.resultingDamage(), 0.001F);
+
+        // Zero incoming damage does not consume block hits or damage quota
+        WeaponRules.BlockOutcome zeroHit = WeaponRules.evaluateBlock(warHammer, 0.0F, 0.0F, 0);
+        assertFalse(zeroHit.exhausted());
+        assertEquals(0.0F, zeroHit.resultingDamage(), 0.001F);
+        assertEquals(0, zeroHit.newBlockedHits());
+        assertEquals(0.0F, zeroHit.newBlockedDamage(), 0.001F);
+    }
+
+    @Test
+    void testDamageMultiplierPreservesPriorReductions() {
+        // Suppose original damage was 20.0, reduced by prior stages (silver/armor/block) to 8.0
+        float currentAfterArmor = 8.0F;
+        float multiplier = WeaponRules.calculateDamageMultiplier(
+                new WeaponRequirement(WeaponAccess.HUNTER_EXCLUSIVE, WeaponStyle.TWO_HANDED, false, 1.0F, false, 0.0F, 0.0F, 0.0F, 0),
+                false, false, true, false
+        ); // 0.5 * 0.75 = 0.375
+        float result = WeaponRules.applyDamageMultiplier(currentAfterArmor, multiplier);
+        assertEquals(3.0F, result, 0.001F);
+    }
+
+    @Test
+    void testFrontalAttackDirectionAndMissingVectors() {
+        net.minecraft.world.phys.Vec3 defenderPos = new net.minecraft.world.phys.Vec3(0.0, 64.0, 0.0);
+        net.minecraft.world.phys.Vec3 defenderEye = new net.minecraft.world.phys.Vec3(0.0, 65.62, 0.0);
+        net.minecraft.world.phys.Vec3 lookSouth = new net.minecraft.world.phys.Vec3(0.0, 0.0, 1.0);
+
+        // Attack from front (+Z) -> blockable
+        assertTrue(WeaponRules.isFrontalAttack(defenderPos, defenderEye, lookSouth, lookSouth,
+                new net.minecraft.world.phys.Vec3(0.0, 64.0, 3.0)));
+        // Attack from behind (-Z) -> NOT blockable
+        assertFalse(WeaponRules.isFrontalAttack(defenderPos, defenderEye, lookSouth, lookSouth,
+                new net.minecraft.world.phys.Vec3(0.0, 64.0, -3.0)));
+        // Missing source position (environmental damage) -> NOT blockable
+        assertFalse(WeaponRules.isFrontalAttack(defenderPos, defenderEye, lookSouth, lookSouth, null));
+        // Zero-length vector at exact defender position -> NOT blockable
+        assertFalse(WeaponRules.isFrontalAttack(defenderPos, defenderEye, lookSouth, lookSouth, defenderEye));
+    }
+
+    @Test
+    void testCombatAttackContextNestedScopeAndCleanup() {
+        try (var outer = cz.wolfyr.nocturna.core.combat.CombatAttackContext.push(
+                cz.wolfyr.nocturna.core.combat.CombatAttackContext.AttackKind.OFFHAND_DAGGER, null, null, true)) {
+            try (var inner = cz.wolfyr.nocturna.core.combat.CombatAttackContext.push(
+                    cz.wolfyr.nocturna.core.combat.CombatAttackContext.AttackKind.CLEAVE, null, null, false)) {
+                assertNotNull(inner);
+            }
+            assertNotNull(outer);
+        }
+        assertNull(cz.wolfyr.nocturna.core.combat.CombatAttackContext.currentFor(null));
     }
 }

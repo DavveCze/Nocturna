@@ -1,11 +1,13 @@
 package cz.wolfyr.nocturna.core.item;
 
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
+import cz.wolfyr.nocturna.core.combat.CombatAttackContext;
 import cz.wolfyr.nocturna.core.combat.CombatEventHandler;
 import cz.wolfyr.nocturna.core.combat.DaggerCombatRules;
 import cz.wolfyr.nocturna.core.entity.ThrownDaggerEntity;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -19,9 +21,12 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -148,7 +153,12 @@ public class DaggerItem extends Item {
             boolean weaponIsSilver = stack.is(ModItems.SILVER_WEAPONS);
             float damage = DaggerCombatRules.computeOffhandDamage(meleeDamage, targetIsWerewolf, weaponIsSilver);
 
-            if (target.hurtServer(serverLevel, player.damageSources().playerAttack(player), damage)) {
+            boolean hit;
+            try (CombatAttackContext.Scope ignored = CombatAttackContext.push(
+                    CombatAttackContext.AttackKind.OFFHAND_DAGGER, player, stack, true)) {
+                hit = target.hurtServer(serverLevel, player.damageSources().playerAttack(player), damage);
+            }
+            if (hit) {
                 if (appliesBleeding && player.getRandom().nextFloat() < cz.wolfyr.nocturna.core.combat.BleedingMath.DAGGER_BLEED_CHANCE) {
                     CombatEventHandler.applyOrDeepenBleeding(target);
                 }
@@ -181,19 +191,37 @@ public class DaggerItem extends Item {
         Vec3 eyePos = player.getEyePosition();
         Vec3 lookVec = player.getLookAngle();
         Vec3 endPos = eyePos.add(lookVec.scale(range));
-        AABB searchBox = player.getBoundingBox().expandTowards(lookVec.scale(range)).inflate(1.0D);
+
+        BlockHitResult blockHit = player.level().clip(new ClipContext(
+                eyePos,
+                endPos,
+                ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,
+                player
+        ));
+        Vec3 effectiveEndPos = blockHit.getType() != HitResult.Type.MISS ? blockHit.getLocation() : endPos;
+        double maxDistSq = eyePos.distanceToSqr(effectiveEndPos);
+
+        AABB searchBox = player.getBoundingBox().expandTowards(effectiveEndPos.subtract(eyePos)).inflate(1.0D);
 
         EntityHitResult hitResult = ProjectileUtil.getEntityHitResult(
                 player.level(),
                 player,
                 eyePos,
-                endPos,
+                effectiveEndPos,
                 searchBox,
-                entity -> entity instanceof LivingEntity && !entity.isSpectator() && entity.isPickable(),
+                entity -> entity instanceof LivingEntity living
+                        && living != player
+                        && living.isAlive()
+                        && !living.isSpectator()
+                        && living.isPickable()
+                        && (!(living instanceof Player targetPlayer)
+                                || !(player instanceof ServerPlayer sp)
+                                || sp.canHarmPlayer(targetPlayer)),
                 0.3F
         );
 
-        if (hitResult != null) {
+        if (hitResult != null && hitResult.getLocation().distanceToSqr(eyePos) <= maxDistSq) {
             Entity entity = hitResult.getEntity();
             if (entity instanceof LivingEntity living) {
                 return living;

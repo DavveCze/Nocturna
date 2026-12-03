@@ -116,7 +116,7 @@ public final class ClientForgeEvents {
         // Process key press to activate selected ability
         while (NocturnaKeyMappings.ACTIVATE_ABILITY.consumeClick()) {
             ClientPacketDistributor.sendToServer(
-                    new cz.wolfyr.nocturna.core.network.ActivateAbilityPayload(cz.wolfyr.nocturna.core.skill.WerewolfSkills.BESTIAL_RAGE)
+                    cz.wolfyr.nocturna.core.network.ActivateAbilityPayload.INSTANCE
             );
         }
 

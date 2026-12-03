@@ -120,6 +120,16 @@ public final class WildWerewolfRules {
     /**
      * Checks whether a Dire Form bite can infect the target with {@code nocturna:wolf_gift}.
      */
+    public static float clampLoadedHealth(float savedHealth, double maxHealth) {
+        if (maxHealth <= 0.0D) {
+            return 0.0F;
+        }
+        if (savedHealth <= 0.0F) {
+            return 0.0F;
+        }
+        return (float) Math.min(savedHealth, maxHealth);
+    }
+
     public static boolean canInfectTarget(
             boolean isDireForm,
             boolean targetIsWerewolf,

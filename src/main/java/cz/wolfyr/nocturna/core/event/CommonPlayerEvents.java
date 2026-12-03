@@ -47,6 +47,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.EntityEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -56,6 +57,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.Map;
@@ -71,6 +73,8 @@ public final class CommonPlayerEvents {
     private static final ResourceKey<DamageType> LYCANTHROPY_REJECTION_KEY =
             ResourceKey.create(Registries.DAMAGE_TYPE, NocturnaConstants.DAMAGE_TYPE_LYCANTHROPY_REJECTION);
     private static final Set<UUID> NOT_WORTHY_RESPAWN_PLAYERS = ConcurrentHashMap.newKeySet();
+    private static final cz.wolfyr.nocturna.core.transformation.MoonPendantRechargeTracker PENDANT_RECHARGE_TRACKER =
+            new cz.wolfyr.nocturna.core.transformation.MoonPendantRechargeTracker();
 
     @SubscribeEvent
     public static void onEntitySize(EntityEvent.Size event) {
@@ -161,6 +165,7 @@ public final class CommonPlayerEvents {
             // Migrate legacy werewolf state without origin and re-evaluate achieved milestones
             cz.wolfyr.nocturna.core.quest.QuestService.migrateLegacyWerewolfState(player);
             cz.wolfyr.nocturna.core.quest.QuestService.evaluateWerewolfMilestones(player);
+            cz.wolfyr.nocturna.core.quest.QuestService.reconcileUniqueBredLivestockProgress(player);
 
             // Explicitly sync attachments to newly logged-in client and refresh dimensions
             player.refreshDimensions();
@@ -181,6 +186,26 @@ public final class CommonPlayerEvents {
             SkillService.removeHyperArmorModifiers(player);
             SkillService.removeSurvivalInstinctModifiers(player);
             SkillService.removePackSpiritModifiers(player);
+            SkillService.resetCarnageStacks(player);
+            PENDANT_RECHARGE_TRACKER.reset(player.getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onWolfJoinLevel(EntityJoinLevelEvent event) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof Wolf wolf) {
+            SkillService.reconcileWolfPackBuffs(wolf);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onWolfTick(EntityTickEvent.Post event) {
+        if (event.getEntity() instanceof Wolf wolf && !wolf.level().isClientSide() && wolf.tickCount % 20 == 0) {
+            var data = wolf.getPersistentData();
+            if (data.contains(SkillService.KEY_BORN_LEADER_UNTIL)
+                    || data.contains(SkillService.KEY_ALPHA_STRIKE_UNTIL)) {
+                SkillService.reconcileWolfPackBuffs(wolf);
+            }
         }
     }
 
@@ -212,6 +237,7 @@ public final class CommonPlayerEvents {
             SkillService.tickPassiveEffects(player);
             tickPlayerCooldowns(player);
             tickUtilityCompasses(player);
+            tickMoonPendantRecharge(player);
             if (player.tickCount % 20 == 0) {
                 tickWerewolfInfection(player);
                 tickMoonCycleAndPendant(player);
@@ -304,7 +330,7 @@ public final class CommonPlayerEvents {
             return;
         }
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        boolean isWerewolf = trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+        boolean hasAnyArchetype = trans.hasArchetype();
         boolean hasWolfGift = player.hasEffect(ModMobEffects.WOLF_GIFT);
         boolean isOverworld = level.dimension() == Level.OVERWORLD;
         long dayTime = level.getOverworldClockTime();
@@ -315,7 +341,7 @@ public final class CommonPlayerEvents {
 
         // 3-tier Wolf's Gift escalation at dusk before the first full moon
         long timeOfDay = Math.floorMod(dayTime, 24000L);
-        if (!isWerewolf && hasWolfGift && !isFullMoon && timeOfDay >= 12000L && timeOfDay < 12020L) {
+        if (!hasAnyArchetype && hasWolfGift && !isFullMoon && timeOfDay >= 12000L && timeOfDay < 12020L) {
             MobEffectInstance currentGift = player.getEffect(ModMobEffects.WOLF_GIFT);
             if (currentGift != null) {
                 int nextAmp = Math.min(WolfGiftEffect.MAX_AMPLIFIER, currentGift.getAmplifier() + 1);
@@ -338,7 +364,7 @@ public final class CommonPlayerEvents {
 
         long infectedFullMoonDay = player.getPersistentData().getLongOr("nocturna_wolf_gift_infected_day", -1L);
         if (WerewolfInfectionRules.shouldTriggerFirstTransformation(
-                isWerewolf, hasWolfGift, isOverworld, isNight, isFullMoon, infectedFullMoonDay, currentDay)) {
+                hasAnyArchetype, hasWolfGift, isOverworld, isNight, isFullMoon, infectedFullMoonDay, currentDay)) {
             String infectionOrigin = player.getPersistentData().getStringOr("nocturna_wolf_gift_origin", "");
             player.removeEffect(ModMobEffects.WOLF_GIFT);
             player.getPersistentData().remove("nocturna_wolf_gift_infected_day");
@@ -435,14 +461,7 @@ public final class CommonPlayerEvents {
             player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 60, 0, true, false, true));
         }
 
-        // 4. Moon Pendant recharge outdoors under moonlight
-        if (prog.getActivePendantId().isPresent()
-                && prog.getPendantCharges() < PlayerProgression.MAX_PENDANT_CHARGES
-                && isNight
-                && level.canSeeSky(player.blockPosition())) {
-            player.setData(ModAttachments.PROGRESSION, prog.withPendantCharges(PlayerProgression.MAX_PENDANT_CHARGES));
-            player.syncData(ModAttachments.PROGRESSION);
-        }
+        // 4. Moon Pendant recharge is handled every server tick in tickMoonPendantRecharge(...)
 
         // 5. Lunar / Daylight attribute modifiers & full moon ambient particles
         LunarModifierRules.LunarFormState lunarState = TransformationManager.syncLunarModifiers(player);
@@ -459,6 +478,66 @@ public final class CommonPlayerEvents {
                     0.01D
             );
         }
+    }
+
+    private static void tickMoonPendantRecharge(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel level)) {
+            PENDANT_RECHARGE_TRACKER.reset(player.getUUID());
+            return;
+        }
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        boolean isWerewolf = trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+        boolean isOverworld = level.dimension() == Level.OVERWORLD;
+        boolean isNight = MoonPhaseHelper.isNight(level.getOverworldClockTime());
+        boolean canSeeSky = isOverworld && level.canSeeSky(player.blockPosition());
+        boolean hasMatchingPendant = prog.getActivePendantId()
+                .map(id -> hasMatchingBoundPendantInInventory(player, id))
+                .orElse(false);
+
+        boolean conditionsMet = cz.wolfyr.nocturna.core.transformation.MoonPendantRechargeTracker.canRecharge(
+                player.isAlive() && !player.isDeadOrDying(),
+                isWerewolf,
+                isOverworld,
+                isNight,
+                canSeeSky,
+                hasMatchingPendant,
+                prog.getPendantCharges(),
+                PlayerProgression.MAX_PENDANT_CHARGES
+        );
+
+        if (PENDANT_RECHARGE_TRACKER.tick(player.getUUID(), conditionsMet)) {
+            player.setData(ModAttachments.PROGRESSION, prog.withPendantCharges(PlayerProgression.MAX_PENDANT_CHARGES));
+            player.syncData(ModAttachments.PROGRESSION);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.25F);
+            level.sendParticles(
+                    ParticleTypes.END_ROD,
+                    player.getX(),
+                    player.getY() + player.getBbHeight() * 0.6,
+                    player.getZ(),
+                    12,
+                    0.35D,
+                    0.35D,
+                    0.35D,
+                    0.02D
+            );
+        }
+    }
+
+    private static boolean hasMatchingBoundPendantInInventory(ServerPlayer player, UUID activePendantId) {
+        if (cz.wolfyr.nocturna.core.item.MoonPendantItem.isMatchingBoundPendant(
+                player.getOffhandItem(), player.getUUID(), activePendantId)) {
+            return true;
+        }
+        var inv = player.getInventory();
+        for (int i = 0; i < net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE; i++) {
+            if (cz.wolfyr.nocturna.core.item.MoonPendantItem.isMatchingBoundPendant(
+                    inv.getItem(i), player.getUUID(), activePendantId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @SubscribeEvent
@@ -554,6 +633,8 @@ public final class CommonPlayerEvents {
     public static void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer dyingPlayer
                 && dyingPlayer.level() instanceof ServerLevel dyingLevel) {
+            SkillService.resetCarnageStacks(dyingPlayer);
+            PENDANT_RECHARGE_TRACKER.reset(dyingPlayer.getUUID());
             PlayerTransformation trans = dyingPlayer.getData(ModAttachments.TRANSFORMATION);
             PlayerProgression prog = dyingPlayer.getData(ModAttachments.PROGRESSION);
             long dayTime = dyingLevel.getOverworldClockTime();
@@ -748,12 +829,19 @@ public final class CommonPlayerEvents {
         float amount = event.getAmount();
 
         boolean weaponIsSilver = false;
-        if (event.getSource().getEntity() instanceof LivingEntity attacker) {
-            ItemStack weapon = attacker.getMainHandItem();
+        boolean silverAlreadyApplied = false;
+        var source = event.getSource();
+        if (source.getDirectEntity() instanceof cz.wolfyr.nocturna.core.entity.ThrownDaggerEntity thrownDagger) {
+            weaponIsSilver = thrownDagger.getDaggerStack().is(ModItems.SILVER_WEAPONS);
+            silverAlreadyApplied = true;
+        } else if (source.getEntity() instanceof LivingEntity attacker) {
+            var ctx = cz.wolfyr.nocturna.core.combat.CombatAttackContext.currentFor(attacker);
+            ItemStack weapon = ctx != null ? ctx.weaponStack() : attacker.getMainHandItem();
             weaponIsSilver = !weapon.isEmpty() && weapon.is(ModItems.SILVER_WEAPONS);
-            if (weaponIsSilver) {
-                amount = SilverCombatRules.applySilverWeakness(amount, true, true);
-            }
+            silverAlreadyApplied = ctx != null && ctx.silverAlreadyApplied();
+        }
+        if (weaponIsSilver && !silverAlreadyApplied) {
+            amount = SilverCombatRules.applySilverWeakness(amount, true, true);
         }
 
         // Poison & Wither reductions

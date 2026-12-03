@@ -8,7 +8,7 @@ public final class ModNetwork {
 
     @SubscribeEvent
     public static void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1.0.0");
+        PayloadRegistrar registrar = event.registrar("1.0.1");
         registrar.playToServer(
                 ToggleFormPayload.TYPE,
                 ToggleFormPayload.STREAM_CODEC,

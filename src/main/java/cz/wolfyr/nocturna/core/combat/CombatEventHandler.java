@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -24,11 +25,17 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.allay.Allay;
 import net.minecraft.world.entity.monster.Vex;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,11 +58,24 @@ public final class CombatEventHandler {
             EquipmentSlot.FEET
     );
 
-    private static final ThreadLocal<Boolean> IN_CLEAVE = ThreadLocal.withInitial(() -> false);
     private static final Map<UUID, BlockSession> BLOCK_SESSIONS = new ConcurrentHashMap<>();
 
-    private record BlockSession(int lastUseTicks, float blockedDamage, int blockedHits) {}
+    private record BlockSession(
+            InteractionHand hand,
+            Item item,
+            int startTick,
+            int lastUseTicks,
+            float blockedDamage,
+            int blockedHits
+    ) {}
 
+    /**
+     * Damage pipeline order in {@code LivingDamageEvent.Pre}:
+     * 1. Apply attacker's mainhand {@link NocturnaWeaponItem} multiplier to {@code event.getNewDamage()}
+     *    (skipped for synthetic offhand dagger or secondary cleave hits via {@link CombatAttackContext}).
+     * 2. Evaluate defender's weapon block against {@code event.getNewDamage()} if the damage source
+     *    does not bypass shields/invulnerability and originates from the defender's front hemisphere.
+     */
     @SubscribeEvent
     public static void onLivingDamagePre(LivingDamageEvent.Pre event) {
         LivingEntity target = event.getEntity();
@@ -63,72 +83,136 @@ public final class CombatEventHandler {
             return;
         }
 
-        if (target instanceof ServerPlayer defender && defender.isUsingItem()) {
-            ItemStack useStack = defender.getUseItem();
-            if (useStack.getItem() instanceof NocturnaWeaponItem blockWeapon && blockWeapon.getRequirement().canBlock()) {
-                int useTicks = defender.getTicksUsingItem();
-                BlockSession prev = BLOCK_SESSIONS.get(defender.getUUID());
-                if (prev == null || useTicks < prev.lastUseTicks()) {
-                    prev = new BlockSession(useTicks, 0.0F, 0);
-                }
-                WeaponRules.BlockOutcome outcome = WeaponRules.evaluateBlock(
-                        blockWeapon.getRequirement(),
-                        event.getNewDamage(),
-                        prev.blockedDamage(),
-                        prev.blockedHits()
-                );
-                event.setNewDamage(outcome.resultingDamage());
+        DamageSource source = event.getSource();
+        if (source.isDirect() && source.getEntity() instanceof LivingEntity attacker) {
+            CombatAttackContext.Entry ctx = CombatAttackContext.currentFor(attacker);
+            if (ctx == null) {
+                ItemStack mainHand = attacker.getMainHandItem();
+                if (mainHand.getItem() instanceof NocturnaWeaponItem weaponItem) {
+                    WeaponRequirement req = weaponItem.getRequirement();
+                    boolean isCreative = attacker instanceof ServerPlayer sp && sp.isCreative();
+                    boolean isHunter = attacker instanceof HunterEntity
+                            || (attacker instanceof ServerPlayer sp && WeaponRules.isHunterTrained(
+                                    sp.getData(ModAttachments.TRANSFORMATION).getArchetypeId().orElse(null)));
+                    boolean hasOffhand = !attacker.getOffhandItem().isEmpty();
+                    boolean isUndeadOrSpirit = target.is(EntityTypeTags.UNDEAD)
+                            || target instanceof Vex
+                            || target instanceof Allay;
 
-                EquipmentSlot usedSlot = defender.getUsedItemHand() == InteractionHand.MAIN_HAND
-                        ? EquipmentSlot.MAINHAND
-                        : EquipmentSlot.OFFHAND;
-                useStack.hurtAndBreak(1, defender, usedSlot);
+                    float multiplier = WeaponRules.calculateDamageMultiplier(
+                            req, isCreative, isHunter, hasOffhand, isUndeadOrSpirit
+                    );
+                    if (multiplier != 1.0F) {
+                        event.setNewDamage(WeaponRules.applyDamageMultiplier(event.getNewDamage(), multiplier));
+                    }
 
-                if (outcome.exhausted()) {
-                    BLOCK_SESSIONS.remove(defender.getUUID());
-                    defender.stopUsingItem();
-                    defender.getCooldowns().addCooldown(useStack, 40);
-                    defender.level().playSound(null, defender.blockPosition(), SoundEvents.SHIELD_BREAK.value(), SoundSource.PLAYERS, 0.9F, 1.0F);
-                } else {
-                    BLOCK_SESSIONS.put(defender.getUUID(), new BlockSession(useTicks, outcome.newBlockedDamage(), outcome.newBlockedHits()));
-                    defender.level().playSound(null, defender.blockPosition(), SoundEvents.SHIELD_BLOCK.value(), SoundSource.PLAYERS, 0.9F, 1.0F);
+                    if (attacker instanceof ServerPlayer sp && WeaponRules.shouldShowHunterWarning(req, isCreative, isHunter)) {
+                        sp.sendSystemMessage(
+                                Component.translatable("message.nocturna.weapon.hunter_required").withStyle(ChatFormatting.RED),
+                                true
+                        );
+                    }
                 }
             }
         }
 
-        DamageSource source = event.getSource();
-        if (!source.isDirect() || !(source.getEntity() instanceof LivingEntity attacker)) {
-            return;
+        if (target instanceof ServerPlayer defender) {
+            if (!defender.isUsingItem()) {
+                BLOCK_SESSIONS.remove(defender.getUUID());
+            } else if (event.getNewDamage() > 0.0F) {
+                ItemStack useStack = defender.getUseItem();
+                if (useStack.getItem() instanceof NocturnaWeaponItem blockWeapon
+                        && blockWeapon.getRequirement().canBlock()
+                        && canBlockDamageSource(defender, source)) {
+                    InteractionHand usedHand = defender.getUsedItemHand();
+                    int useTicks = defender.getTicksUsingItem();
+                    int startTick = defender.tickCount - useTicks;
+                    BlockSession prev = BLOCK_SESSIONS.get(defender.getUUID());
+                    if (prev == null
+                            || prev.hand() != usedHand
+                            || prev.item() != useStack.getItem()
+                            || useTicks < prev.lastUseTicks()
+                            || Math.abs(startTick - prev.startTick()) > 2) {
+                        prev = new BlockSession(usedHand, useStack.getItem(), startTick, useTicks, 0.0F, 0);
+                    }
+                    WeaponRules.BlockOutcome outcome = WeaponRules.evaluateBlock(
+                            blockWeapon.getRequirement(),
+                            event.getNewDamage(),
+                            prev.blockedDamage(),
+                            prev.blockedHits()
+                    );
+                    event.setNewDamage(outcome.resultingDamage());
+
+                    EquipmentSlot usedSlot = usedHand == InteractionHand.MAIN_HAND
+                            ? EquipmentSlot.MAINHAND
+                            : EquipmentSlot.OFFHAND;
+                    useStack.hurtAndBreak(1, defender, usedSlot);
+
+                    if (outcome.exhausted()) {
+                        BLOCK_SESSIONS.remove(defender.getUUID());
+                        defender.stopUsingItem();
+                        defender.getCooldowns().addCooldown(useStack, 40);
+                        defender.level().playSound(null, defender.blockPosition(), SoundEvents.SHIELD_BREAK.value(), SoundSource.PLAYERS, 0.9F, 1.0F);
+                    } else {
+                        BLOCK_SESSIONS.put(defender.getUUID(), new BlockSession(
+                                usedHand, useStack.getItem(), prev.startTick(), useTicks,
+                                outcome.newBlockedDamage(), outcome.newBlockedHits()
+                        ));
+                        defender.level().playSound(null, defender.blockPosition(), SoundEvents.SHIELD_BLOCK.value(), SoundSource.PLAYERS, 0.9F, 1.0F);
+                    }
+                }
+            }
         }
+    }
 
-        ItemStack mainHand = attacker.getMainHandItem();
-        if (!(mainHand.getItem() instanceof NocturnaWeaponItem weaponItem)) {
-            return;
+    private static boolean canBlockDamageSource(ServerPlayer defender, DamageSource source) {
+        if (source.is(DamageTypeTags.BYPASSES_SHIELD) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
         }
-
-        WeaponRequirement req = weaponItem.getRequirement();
-        boolean isCreative = attacker instanceof ServerPlayer sp && sp.isCreative();
-        boolean isHunter = attacker instanceof HunterEntity
-                || (attacker instanceof ServerPlayer sp && WeaponRules.isHunterTrained(
-                        sp.getData(ModAttachments.TRANSFORMATION).getArchetypeId().orElse(null)));
-        boolean hasOffhand = !attacker.getOffhandItem().isEmpty();
-        boolean isUndeadOrSpirit = target.is(EntityTypeTags.UNDEAD)
-                || target instanceof Vex
-                || target instanceof Allay;
-
-        float multiplier = WeaponRules.calculateDamageMultiplier(
-                req, isCreative, isHunter, hasOffhand, isUndeadOrSpirit
+        if (source.getDirectEntity() instanceof AbstractArrow arrow && arrow.getPierceLevel() > 0) {
+            return false;
+        }
+        return WeaponRules.isFrontalAttack(
+                defender.position(),
+                defender.getEyePosition(),
+                defender.calculateViewVector(0.0F, defender.getYHeadRot()),
+                defender.getLookAngle(),
+                source.getSourcePosition()
         );
-        if (multiplier != 1.0F) {
-            event.setNewDamage(event.getOriginalDamage() * multiplier);
-        }
+    }
 
-        if (attacker instanceof ServerPlayer sp && WeaponRules.shouldShowHunterWarning(req, isCreative, isHunter)) {
-            sp.sendSystemMessage(
-                    Component.translatable("message.nocturna.weapon.hunter_required").withStyle(ChatFormatting.RED),
-                    true
-            );
+    @SubscribeEvent
+    public static void onUseItemStop(LivingEntityUseItemEvent.Stop event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            BLOCK_SESSIONS.remove(player.getUUID());
         }
+    }
+
+    @SubscribeEvent
+    public static void onUseItemFinish(LivingEntityUseItemEvent.Finish event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            BLOCK_SESSIONS.remove(player.getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && (event.getSlot() == EquipmentSlot.MAINHAND || event.getSlot() == EquipmentSlot.OFFHAND)) {
+            BLOCK_SESSIONS.remove(player.getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            BLOCK_SESSIONS.remove(player.getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        BLOCK_SESSIONS.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
@@ -137,15 +221,22 @@ public final class CombatEventHandler {
         if (target.level().isClientSide()) {
             return;
         }
+        float inflictedDamage = event.getInflictedDamage();
+        if (inflictedDamage <= 0.0F) {
+            return;
+        }
 
         DamageSource source = event.getSource();
         if (!source.isDirect() || !(source.getEntity() instanceof LivingEntity livingAttacker)) {
             return;
         }
 
-        ItemStack mainHand = livingAttacker.getMainHandItem();
-        if (mainHand.getItem() instanceof NocturnaWeaponItem weaponItem) {
-            applyWeaponEffects(livingAttacker, target, weaponItem.getRequirement(), event.getInflictedDamage());
+        CombatAttackContext.Entry ctx = CombatAttackContext.currentFor(livingAttacker);
+        if (ctx == null) {
+            ItemStack mainHand = livingAttacker.getMainHandItem();
+            if (mainHand.getItem() instanceof NocturnaWeaponItem weaponItem) {
+                applyWeaponEffects(livingAttacker, target, mainHand, weaponItem.getRequirement(), inflictedDamage);
+            }
         }
 
         if (!(livingAttacker instanceof ServerPlayer attacker)) {
@@ -248,6 +339,7 @@ public final class CombatEventHandler {
     private static void applyWeaponEffects(
             LivingEntity attacker,
             LivingEntity target,
+            ItemStack weaponStack,
             WeaponRequirement req,
             float inflictedDamage
     ) {
@@ -261,26 +353,26 @@ public final class CombatEventHandler {
             target.knockback(req.slamKnockback(), dx, dz);
         }
 
-        if (req.cleave() && !IN_CLEAVE.get() && target.level() instanceof ServerLevel serverLevel) {
-            IN_CLEAVE.set(true);
-            try {
-                float cleaveDamage = inflictedDamage * 0.5F;
-                if (cleaveDamage > 0.0F) {
-                    AABB area = target.getBoundingBox().inflate(2.0D);
-                    List<LivingEntity> nearby = serverLevel.getEntitiesOfClass(
-                            LivingEntity.class,
-                            area,
-                            entity -> entity != target && entity != attacker && entity.isAlive() && !entity.isAlliedTo(attacker)
-                    );
+        if (req.cleave() && target.level() instanceof ServerLevel serverLevel) {
+            float cleaveDamage = inflictedDamage * 0.5F;
+            if (cleaveDamage > 0.0F) {
+                AABB area = target.getBoundingBox().inflate(2.0D);
+                List<LivingEntity> nearby = serverLevel.getEntitiesOfClass(
+                        LivingEntity.class,
+                        area,
+                        entity -> entity != target && entity != attacker && entity.isAlive() && !entity.isAlliedTo(attacker)
+                );
+                if (!nearby.isEmpty()) {
                     DamageSource cleaveSource = attacker instanceof ServerPlayer sp
                             ? serverLevel.damageSources().playerAttack(sp)
                             : serverLevel.damageSources().mobAttack(attacker);
-                    for (LivingEntity extra : nearby) {
-                        extra.hurtServer(serverLevel, cleaveSource, cleaveDamage);
+                    try (CombatAttackContext.Scope ignored = CombatAttackContext.push(
+                            CombatAttackContext.AttackKind.CLEAVE, attacker, weaponStack, false)) {
+                        for (LivingEntity extra : nearby) {
+                            extra.hurtServer(serverLevel, cleaveSource, cleaveDamage);
+                        }
                     }
                 }
-            } finally {
-                IN_CLEAVE.set(false);
             }
         }
     }

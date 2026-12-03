@@ -3,6 +3,7 @@ package cz.wolfyr.nocturna.core.weapon;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -57,6 +58,47 @@ public final class WeaponRules {
         }
 
         return multiplier;
+    }
+
+    /**
+     * Applies the weapon's damage multiplier to the current damage value (never the raw original value)
+     * so prior reductions or modifiers from earlier pipeline stages are preserved.
+     */
+    public static float applyDamageMultiplier(float currentDamage, float multiplier) {
+        if (currentDamage <= 0.0F || multiplier == 1.0F) {
+            return currentDamage;
+        }
+        return Math.max(0.0F, currentDamage * multiplier);
+    }
+
+    /**
+     * Returns true only when {@code sourcePos} is present and lies in the defender's
+     * forward hemisphere (horizontal dot product &gt; 0, or 3D fallback if directly above/below).
+     * Missing positions or zero-length direction vectors are treated as non-blockable.
+     */
+    public static boolean isFrontalAttack(
+            Vec3 defenderPos,
+            Vec3 defenderEyePos,
+            Vec3 lookHorizontal,
+            Vec3 look3D,
+            @Nullable Vec3 sourcePos
+    ) {
+        if (sourcePos == null) {
+            return false;
+        }
+        Vec3 toSource = sourcePos.subtract(defenderPos);
+        Vec3 horizontal = new Vec3(toSource.x, 0.0D, toSource.z);
+        if (horizontal.lengthSqr() >= 1.0E-6D) {
+            if (lookHorizontal.lengthSqr() < 1.0E-6D) {
+                return false;
+            }
+            return lookHorizontal.normalize().dot(horizontal.normalize()) > 0.0D;
+        }
+        Vec3 eyeToSource = sourcePos.subtract(defenderEyePos);
+        if (eyeToSource.lengthSqr() < 1.0E-6D || look3D.lengthSqr() < 1.0E-6D) {
+            return false;
+        }
+        return look3D.normalize().dot(eyeToSource.normalize()) > 0.0D;
     }
 
     public static boolean shouldShowHunterWarning(WeaponRequirement requirement, boolean isCreative, boolean isHunter) {

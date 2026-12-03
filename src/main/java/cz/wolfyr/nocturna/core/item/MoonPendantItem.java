@@ -90,14 +90,18 @@ public class MoonPendantItem extends Item {
                         && MoonPhaseHelper.isFullMoon((int) Math.floorMod(currentDay, 8L));
 
                 if (!trans.isHuman()) {
-                    if (isFullMoonNight && prog.getSuppressedFullMoonDay() != currentDay && prog.getPendantCharges() > 0) {
-                        PlayerProgression updated = prog.withPendantCharges(prog.getPendantCharges() - 1)
+                    boolean reverted = TransformationManager.revertToHuman(serverPlayer);
+                    if (!reverted) {
+                        return InteractionResult.FAIL;
+                    }
+                    PlayerProgression latestProg = serverPlayer.getData(ModAttachments.PROGRESSION);
+                    if (isFullMoonNight && latestProg.getSuppressedFullMoonDay() != currentDay && latestProg.getPendantCharges() > 0) {
+                        PlayerProgression updated = latestProg.withPendantCharges(latestProg.getPendantCharges() - 1)
                                 .withSuppressedFullMoonDay(currentDay);
                         serverPlayer.setData(ModAttachments.PROGRESSION, updated);
                         serverPlayer.syncData(ModAttachments.PROGRESSION);
                         serverPlayer.sendSystemMessage(Component.translatable("message.nocturna.pendant.suppressed"), true);
                     }
-                    TransformationManager.revertToHuman(serverPlayer);
                     level.playSound(null, serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(),
                             SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9F, 1.1F);
                     return InteractionResult.CONSUME;
@@ -108,21 +112,25 @@ public class MoonPendantItem extends Item {
                     return InteractionResult.FAIL;
                 }
 
+                boolean transformed;
                 if (serverPlayer.isCrouching()) {
                     if (!prog.hasAbility(WerewolfSkills.DIRE_FORM)) {
                         serverPlayer.sendSystemMessage(Component.translatable("message.nocturna.transform.locked"), true);
                         return InteractionResult.FAIL;
                     }
-                    PlayerProgression updated = prog.withPendantCharges(prog.getPendantCharges() - 1);
-                    serverPlayer.setData(ModAttachments.PROGRESSION, updated);
-                    serverPlayer.syncData(ModAttachments.PROGRESSION);
-                    TransformationManager.transformToDire(serverPlayer);
+                    transformed = TransformationManager.transformToDire(serverPlayer);
                 } else {
-                    PlayerProgression updated = prog.withPendantCharges(prog.getPendantCharges() - 1);
+                    transformed = TransformationManager.transformToWolf(serverPlayer);
+                }
+                if (!transformed) {
+                    return InteractionResult.FAIL;
+                }
+                PlayerProgression latestProg = serverPlayer.getData(ModAttachments.PROGRESSION);
+                cz.wolfyr.nocturna.core.transformation.MoonPendantRechargeTracker
+                        .consumeChargeIfTransformed(latestProg, false, true).ifPresent(updated -> {
                     serverPlayer.setData(ModAttachments.PROGRESSION, updated);
                     serverPlayer.syncData(ModAttachments.PROGRESSION);
-                    TransformationManager.transformToWolf(serverPlayer);
-                }
+                });
                 level.playSound(null, serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(),
                         SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9F, 1.1F);
                 return InteractionResult.CONSUME;
@@ -137,6 +145,25 @@ public class MoonPendantItem extends Item {
             }
         }
         return InteractionResult.PASS;
+    }
+
+    public static Optional<PlayerProgression> consumeChargeIfTransformed(
+            PlayerProgression latestProg,
+            boolean wasInTargetForm,
+            boolean transformSucceeded
+    ) {
+        if (wasInTargetForm || !transformSucceeded || latestProg.getPendantCharges() <= 0) {
+            return Optional.empty();
+        }
+        return Optional.of(latestProg.withPendantCharges(latestProg.getPendantCharges() - 1));
+    }
+
+    public static boolean isMatchingBoundPendant(ItemStack stack, UUID playerUuid, UUID activePendantId) {
+        if (stack.isEmpty() || !stack.is(ModItems.MOON_PENDANT.get())) {
+            return false;
+        }
+        PendantData data = stack.getOrDefault(ModDataComponents.PENDANT_DATA.get(), PendantData.UNBOUND);
+        return data.evaluateState(playerUuid, Optional.of(activePendantId)) == PendantData.PendantState.BOUND;
     }
 
     @Override

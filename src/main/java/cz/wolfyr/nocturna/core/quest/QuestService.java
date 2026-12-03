@@ -23,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 /**
  * Server-authoritative service for managing player karma, quest progression,
@@ -38,6 +39,7 @@ public final class QuestService {
     private static final int CAMOUFLAGE_COMBAT_COOLDOWN_TICKS = 100; // 5 seconds
     private static final Identifier WEREWOLF_BITE_TRANSFORM_ID = Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "bite_transform");
     private static final Identifier WEREWOLF_VOLUNTARY_TRANSFORM_ID = Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "voluntary_transform");
+    private static final Identifier WEREWOLF_I_NEED_MORE_FOOD_ID = Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "i_need_more_food");
     private static final TagKey<EntityType<?>> LIVESTOCK_QUEST_TARGETS_TAG =
             TagKey.create(Registries.ENTITY_TYPE, NocturnaConstants.TAG_LIVESTOCK_QUEST_TARGETS);
 
@@ -209,24 +211,93 @@ public final class QuestService {
         }
     }
 
+    private static boolean isAllowedLivestockTarget(Identifier entityTypeId) {
+        if (entityTypeId == null) {
+            return false;
+        }
+        return BuiltInRegistries.ENTITY_TYPE.getOptional(entityTypeId)
+                .map(type -> BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(type).is(LIVESTOCK_QUEST_TARGETS_TAG))
+                .orElse(false);
+    }
+
+    public static int countValidBredLivestockTypes(PlayerQuests state, Predicate<Identifier> isAllowedType) {
+        Objects.requireNonNull(state, "state cannot be null");
+        Objects.requireNonNull(isAllowedType, "isAllowedType cannot be null");
+        int count = 0;
+        for (Identifier id : state.getBredLivestockTypes()) {
+            if (isAllowedType.test(id)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Aligns an incomplete unique-livestock quest counter with the intersection
+     * of stored {@code bred_livestock_types} and currently allowed species.
+     * Never revokes already completed quests or rewards.
+     */
+    public static PlayerQuests reconcileUniqueBredLivestockProgress(
+            PlayerQuests state,
+            QuestDefinition def,
+            Predicate<Identifier> isAllowedType
+    ) {
+        Objects.requireNonNull(state, "state cannot be null");
+        Objects.requireNonNull(def, "def cannot be null");
+        Objects.requireNonNull(isAllowedType, "isAllowedType cannot be null");
+        if (state.isCompleted(def.id())) {
+            return state;
+        }
+        int validCount = countValidBredLivestockTypes(state, isAllowedType);
+        int clampedProgress = Math.min(validCount, def.targetCount());
+        if (state.getProgress(def.id()) != clampedProgress) {
+            return state.withProgress(def.id(), clampedProgress);
+        }
+        return state;
+    }
+
+    public static void reconcileUniqueBredLivestockProgress(ServerPlayer player) {
+        Optional<QuestDefinition> defOpt = getQuest(WEREWOLF_I_NEED_MORE_FOOD_ID);
+        if (defOpt.isEmpty()) {
+            return;
+        }
+        QuestDefinition def = defOpt.get();
+        PlayerQuests current = player.getData(ModAttachments.QUESTS);
+        if (current.isCompleted(def.id())) {
+            return;
+        }
+        PlayerQuests reconciled = reconcileUniqueBredLivestockProgress(current, def, QuestService::isAllowedLivestockTarget);
+        if (reconciled != current) {
+            player.setData(ModAttachments.QUESTS, reconciled);
+            int validCount = countValidBredLivestockTypes(reconciled, QuestService::isAllowedLivestockTarget);
+            if (validCount >= def.targetCount() && completeQuest(player, def.id())) {
+                return;
+            }
+            player.syncData(ModAttachments.QUESTS);
+        } else {
+            int validCount = countValidBredLivestockTypes(current, QuestService::isAllowedLivestockTarget);
+            if (validCount >= def.targetCount()) {
+                completeQuest(player, def.id());
+            }
+        }
+    }
+
     public static boolean recordUniqueBredLivestock(ServerPlayer player, Identifier questId, Identifier entityTypeId) {
         Optional<QuestDefinition> defOpt = getQuest(questId);
         if (defOpt.isEmpty()) {
             return false;
         }
-        boolean isAllowedType = BuiltInRegistries.ENTITY_TYPE.getOptional(entityTypeId)
-                .map(type -> BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(type).is(LIVESTOCK_QUEST_TARGETS_TAG))
-                .orElse(false);
         QuestDefinition def = defOpt.get();
         PlayerQuests state = player.getData(ModAttachments.QUESTS);
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        PlayerQuests reconciled = reconcileUniqueBredLivestockProgress(state, def, QuestService::isAllowedLivestockTarget);
         PlayerQuests nextState = applyUniqueBredLivestock(
-                state, def, trans, getQuestsForArchetype(def.archetypeId()), entityTypeId, isAllowedType
+                reconciled, def, trans, getQuestsForArchetype(def.archetypeId()), entityTypeId, QuestService::isAllowedLivestockTarget
         );
         if (nextState == state) {
             return false;
         }
-        if (nextState.getBredLivestockTypes().size() >= def.targetCount()) {
+        if (countValidBredLivestockTypes(nextState, QuestService::isAllowedLivestockTarget) >= def.targetCount()) {
             player.setData(ModAttachments.QUESTS, nextState);
             return completeQuest(player, questId);
         } else {
@@ -249,7 +320,25 @@ public final class QuestService {
             Identifier entityTypeId,
             boolean isAllowedType
     ) {
-        if (!isAllowedType || entityTypeId == null) {
+        return applyUniqueBredLivestock(
+                state,
+                def,
+                trans,
+                archetypeQuests,
+                entityTypeId,
+                id -> isAllowedType
+        );
+    }
+
+    public static PlayerQuests applyUniqueBredLivestock(
+            PlayerQuests state,
+            QuestDefinition def,
+            PlayerTransformation trans,
+            List<QuestDefinition> archetypeQuests,
+            Identifier entityTypeId,
+            Predicate<Identifier> isAllowedType
+    ) {
+        if (entityTypeId == null || !isAllowedType.test(entityTypeId)) {
             return state;
         }
         if (!canProgressQuest(def, state, trans, archetypeQuests)) {
@@ -263,7 +352,7 @@ public final class QuestService {
             updated = updated.withLockedBranch(Optional.of(def.requiredAlignment().get()));
         }
         updated = updated.withBredLivestockType(entityTypeId);
-        int uniqueCount = updated.getBredLivestockTypes().size();
+        int uniqueCount = countValidBredLivestockTypes(updated, isAllowedType);
         if (uniqueCount < def.targetCount()) {
             updated = updated.withProgress(def.id(), uniqueCount);
         }

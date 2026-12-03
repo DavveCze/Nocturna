@@ -1,5 +1,6 @@
 package cz.wolfyr.nocturna.core.transformation;
 
+import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.item.PendantData;
 import org.junit.jupiter.api.Test;
 
@@ -97,5 +98,50 @@ class MoonCycleAndPendantTest {
         // 4. FOREIGN (different player)
         assertEquals(PendantData.PendantState.FOREIGN,
                 bound.evaluateState(other, Optional.of(pendant1)));
+    }
+
+    @Test
+    void testPendantChargeConsumptionRequiresRealSuccessfulTransform() {
+        PlayerProgression prog = PlayerProgression.DEFAULT.withPendantCharges(1);
+
+        // Failed transform or no-op (already in target form) must NOT consume charge
+        assertTrue(MoonPendantRechargeTracker.consumeChargeIfTransformed(prog, false, false).isEmpty());
+        assertTrue(MoonPendantRechargeTracker.consumeChargeIfTransformed(prog, true, true).isEmpty());
+
+        // Real successful transform consumes 1 charge
+        var consumed = MoonPendantRechargeTracker.consumeChargeIfTransformed(prog, false, true);
+        assertTrue(consumed.isPresent());
+        assertEquals(0, consumed.get().getPendantCharges());
+    }
+
+    @Test
+    void testMoonPendantRechargeRequires200ConsecutiveTicksAndValidConditions() {
+        var tracker = new MoonPendantRechargeTracker();
+        UUID playerId = UUID.randomUUID();
+
+        // Missing matching pendant or wrong conditions -> cannot recharge
+        assertFalse(MoonPendantRechargeTracker.canRecharge(true, true, true, true, true, false, 0, 1));
+        assertFalse(MoonPendantRechargeTracker.canRecharge(true, true, false, true, true, true, 0, 1));
+        assertFalse(MoonPendantRechargeTracker.canRecharge(true, true, true, false, true, true, 0, 1));
+        assertFalse(MoonPendantRechargeTracker.canRecharge(true, true, true, true, false, true, 0, 1));
+        assertFalse(MoonPendantRechargeTracker.canRecharge(true, true, true, true, true, true, 1, 1));
+        assertTrue(MoonPendantRechargeTracker.canRecharge(true, true, true, true, true, true, 0, 1));
+
+        // 199 ticks is not enough
+        for (int i = 0; i < 199; i++) {
+            assertFalse(tracker.tick(playerId, true));
+        }
+        assertEquals(199, tracker.getTicks(playerId));
+
+        // Interruption resets progress to 0
+        assertFalse(tracker.tick(playerId, false));
+        assertEquals(0, tracker.getTicks(playerId));
+
+        // 200 consecutive ticks completes on the 200th tick
+        for (int i = 0; i < 199; i++) {
+            assertFalse(tracker.tick(playerId, true));
+        }
+        assertTrue(tracker.tick(playerId, true));
+        assertEquals(0, tracker.getTicks(playerId));
     }
 }

@@ -17,6 +17,7 @@ import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -200,7 +201,10 @@ public class CodexScreen extends Screen {
                         Button.builder(label, b -> {
                             ClientPacketDistributor.sendToServer(new SelectHiddenPassivePayload(choice));
                             this.onClose();
-                        }).bounds(btnX, actionY, 120, 18).build()
+                        })
+                        .bounds(btnX, actionY, 120, 18)
+                        .tooltip(Tooltip.create(Component.translatable("passive.nocturna." + choice.getPath() + ".desc")))
+                        .build()
                 );
                 passiveBtn.active = !selected;
                 this.dynamicButtons.add(passiveBtn);

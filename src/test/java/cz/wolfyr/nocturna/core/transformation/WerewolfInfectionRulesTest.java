@@ -75,4 +75,29 @@ class WerewolfInfectionRulesTest {
         assertFalse(WerewolfInfectionRules.isNotWorthyOnDeath(false, false, true, 8L, 16L, true, true));
         assertFalse(WerewolfInfectionRules.isNotWorthyOnDeath(false, false, true, 8L, 8L, false, true));
     }
+
+    @Test
+    void doesNotTriggerForAnyExistingArchetype() {
+        // Even if infected earlier, gaining another archetype prevents overwriting it
+        assertFalse(WerewolfInfectionRules.shouldTriggerFirstTransformation(true, true, true, true, true, -1L, 8L));
+    }
+
+    @Test
+    void finiteInfectionDurationReachesFirstEligibleFullMoonAtEdgeTimings() {
+        // Infected during full moon night on day 0 (12500): day 0 is skipped, next eligible is day 8 night (day 8 * 24000 + 12500 = 204500)
+        long infectedOnFullMoon = 12500L;
+        int durationFullMoon = WerewolfInfectionRules.calculateWolfGiftDurationTicks(infectedOnFullMoon);
+        assertTrue(durationFullMoon > WerewolfInfectionRules.WOLF_GIFT_DURATION_TICKS);
+        assertTrue(infectedOnFullMoon + durationFullMoon > 8L * 24000L + MoonPhaseHelper.NIGHT_START);
+        assertTrue(durationFullMoon < 240000); // Finite, not permanent
+
+        // Infected on day 1 morning (24000): 168000 ticks would expire at day 8 morning (192000), before night (204500)
+        long infectedDay1Morning = 24000L;
+        int durationDay1 = WerewolfInfectionRules.calculateWolfGiftDurationTicks(infectedDay1Morning);
+        assertTrue(infectedDay1Morning + durationDay1 > 8L * 24000L + MoonPhaseHelper.NIGHT_START);
+
+        // Infected on day 4 (96000): default 168000 ticks easily reaches day 8 night (204500)
+        assertEquals(WerewolfInfectionRules.WOLF_GIFT_DURATION_TICKS,
+                WerewolfInfectionRules.calculateWolfGiftDurationTicks(4L * 24000L));
+    }
 }

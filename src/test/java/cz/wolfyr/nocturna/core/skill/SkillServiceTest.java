@@ -7,6 +7,9 @@ import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class SkillServiceTest {
@@ -228,5 +231,62 @@ class SkillServiceTest {
 
         assertEquals(SkillService.UnlockResult.SUCCESS,
                 SkillService.validateUnlock(werewolf, lineB, WerewolfSkills.HYPER_ARMOR));
+    }
+
+    @Test
+    @DisplayName("Beastless, Carnage, single regen path, pack buff expiry, and ActivateAbilityPayload codec")
+    void testStabilization20BSkillAndNetworkRules() {
+        var humanWerewolf = new PlayerTransformation(Optional.of(NocturnaConstants.ARCHETYPE_WEREWOLF), NocturnaConstants.FORM_HUMAN);
+        var wolfWerewolf = new PlayerTransformation(Optional.of(NocturnaConstants.ARCHETYPE_WEREWOLF), NocturnaConstants.FORM_WEREWOLF_WOLF);
+        var direWerewolf = new PlayerTransformation(Optional.of(NocturnaConstants.ARCHETYPE_WEREWOLF), NocturnaConstants.FORM_WEREWOLF_DIRE);
+
+        var beastlessQuests = new cz.wolfyr.nocturna.core.attachment.PlayerQuests(
+                100, Set.of(), java.util.Map.of(), Optional.empty(), Optional.of(cz.wolfyr.nocturna.core.quest.QuestService.PASSIVE_BEASTLESS));
+        var carnageQuests = new cz.wolfyr.nocturna.core.attachment.PlayerQuests(
+                -100, Set.of(), java.util.Map.of(), Optional.empty(), Optional.of(cz.wolfyr.nocturna.core.quest.QuestService.PASSIVE_CARNAGE));
+
+        // Beastless active ONLY in werewolf human form with PASSIVE_BEASTLESS
+        assertTrue(SkillService.isBeastlessActive(humanWerewolf, beastlessQuests));
+        assertFalse(SkillService.isBeastlessActive(wolfWerewolf, beastlessQuests));
+        assertFalse(SkillService.isBeastlessActive(direWerewolf, beastlessQuests));
+        assertFalse(SkillService.isBeastlessActive(humanWerewolf, carnageQuests));
+        assertFalse(SkillService.isBeastlessActive(human, beastlessQuests));
+
+        // Carnage active ONLY in werewolf Dire form with PASSIVE_CARNAGE
+        assertTrue(SkillService.isCarnageActive(direWerewolf, carnageQuests));
+        assertFalse(SkillService.isCarnageActive(wolfWerewolf, carnageQuests));
+        assertFalse(SkillService.isCarnageActive(humanWerewolf, carnageQuests));
+        assertFalse(SkillService.isCarnageActive(direWerewolf, beastlessQuests));
+        assertFalse(SkillService.isCarnageActive(human, carnageQuests));
+
+        // Single server-side passive regen amounts
+        PlayerProgression noRegen = PlayerProgression.DEFAULT;
+        PlayerProgression basicRegen = PlayerProgression.DEFAULT.unlockAbility(WerewolfSkills.REGENERATION);
+        PlayerProgression fasterRegen = basicRegen.unlockAbility(WerewolfSkills.FASTER_REGENERATION);
+        assertEquals(0.0F, SkillService.calculatePassiveRegenAmount(human, fasterRegen), 0.001F);
+        assertEquals(0.0F, SkillService.calculatePassiveRegenAmount(humanWerewolf, noRegen), 0.001F);
+        assertEquals(1.0F, SkillService.calculatePassiveRegenAmount(humanWerewolf, basicRegen), 0.001F);
+        assertEquals(1.5F, SkillService.calculatePassiveRegenAmount(humanWerewolf, fasterRegen), 0.001F);
+        assertEquals(1.5F, SkillService.calculatePassiveRegenAmount(direWerewolf, noRegen), 0.001F);
+        assertEquals(2.0F, SkillService.calculatePassiveRegenAmount(direWerewolf, fasterRegen), 0.001F);
+
+        // Pack buff expiry & Born Leader aura validation without owner nearby
+        assertTrue(SkillService.isPackBuffExpired(1000L, 1000L));
+        assertFalse(SkillService.isPackBuffExpired(999L, 1000L));
+        assertTrue(SkillService.isBornLeaderAuraValid(100L, 180L, true, true, true, 400.0D));
+        assertFalse(SkillService.isBornLeaderAuraValid(180L, 180L, true, true, true, 100.0D));
+        assertFalse(SkillService.isBornLeaderAuraValid(100L, 180L, false, true, true, 100.0D));
+        assertFalse(SkillService.isBornLeaderAuraValid(100L, 180L, true, false, true, 100.0D));
+        assertFalse(SkillService.isBornLeaderAuraValid(100L, 180L, true, true, false, 100.0D));
+        assertFalse(SkillService.isBornLeaderAuraValid(100L, 180L, true, true, true, 401.0D));
+
+        // ActivateAbilityPayload round-trip
+        io.netty.buffer.ByteBuf buf = io.netty.buffer.Unpooled.buffer();
+        cz.wolfyr.nocturna.core.network.ActivateAbilityPayload.STREAM_CODEC.encode(
+                buf, cz.wolfyr.nocturna.core.network.ActivateAbilityPayload.INSTANCE);
+        cz.wolfyr.nocturna.core.network.ActivateAbilityPayload decoded =
+                cz.wolfyr.nocturna.core.network.ActivateAbilityPayload.STREAM_CODEC.decode(buf);
+        assertEquals(cz.wolfyr.nocturna.core.network.ActivateAbilityPayload.INSTANCE, decoded);
+        assertEquals(0, buf.readableBytes());
     }
 }

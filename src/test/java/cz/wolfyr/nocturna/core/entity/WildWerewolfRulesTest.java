@@ -58,4 +58,11 @@ class WildWerewolfRulesTest {
         assertEquals(WildWerewolfRules.WerewolfVariant.PALE,
                 WildWerewolfRules.WerewolfVariant.fromBiomePath("plains"));
     }
+
+    @Test
+    void clampLoadedHealthPreservesDamagedNpcAndClampsAboveMax() {
+        assertEquals(12.5F, WildWerewolfRules.clampLoadedHealth(12.5F, 30.0D), 0.001F);
+        assertEquals(30.0F, WildWerewolfRules.clampLoadedHealth(45.0F, 30.0D), 0.001F);
+        assertEquals(0.0F, WildWerewolfRules.clampLoadedHealth(0.0F, 30.0D), 0.001F);
+    }
 }

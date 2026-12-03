@@ -304,4 +304,83 @@ class QuestStabilization20A1Test {
         assertTrue(tracker.tick(playerId, true));
         assertEquals(0, tracker.getTicks(playerId));
     }
+
+    @Test
+    void historicalDisallowedLivestockIdsDoNotCountTowardCompletionAndStaleCounterReconciles() {
+        Set<Identifier> prereqsDone = Set.of(
+                WerewolfQuests.CRAFTED_CODEX,
+                WerewolfQuests.BITE_TRANSFORM,
+                WerewolfQuests.NEXT_FULLMOON,
+                WerewolfQuests.FIND_VILLAGE_WEREWOLF,
+                WerewolfQuests.SATURE_YOUR_HUNGER,
+                WerewolfQuests.IM_NOT_A_KILLER
+        );
+        QuestDefinition foodQuest = QuestService.getQuest(WerewolfQuests.I_NEED_MORE_FOOD).orElseThrow();
+        Identifier cow = Identifier.fromNamespaceAndPath("minecraft", "cow");
+        Identifier pig = Identifier.fromNamespaceAndPath("minecraft", "pig");
+        Identifier sheep = Identifier.fromNamespaceAndPath("minecraft", "sheep");
+        Identifier wolf = Identifier.fromNamespaceAndPath("minecraft", "wolf");
+        Identifier horse = Identifier.fromNamespaceAndPath("minecraft", "horse");
+        Set<Identifier> allowedNow = Set.of(cow, pig, sheep);
+
+        // Legacy state has 2 valid (cow, pig) + 2 historical disallowed (wolf, horse) and inflated counter = 4
+        PlayerQuests legacyState = new PlayerQuests(
+                50,
+                prereqsDone,
+                Map.of(WerewolfQuests.I_NEED_MORE_FOOD, 4),
+                Optional.of(KarmaAlignment.GOOD),
+                Optional.empty(),
+                Set.of(),
+                Set.of(cow, pig, wolf, horse),
+                Optional.of(TransformationOrigin.BITE)
+        );
+
+        // Only 2 valid species match the tag intersection -> must not complete
+        assertEquals(2, QuestService.countValidBredLivestockTypes(legacyState, allowedNow::contains));
+
+        // Reconciliation aligns stale counter from 4 down to 2 without needing a new breed event
+        PlayerQuests reconciled = QuestService.reconcileUniqueBredLivestockProgress(legacyState, foodQuest, allowedNow::contains);
+        assertEquals(2, reconciled.getProgress(WerewolfQuests.I_NEED_MORE_FOOD));
+        assertEquals(Set.of(cow, pig, wolf, horse), reconciled.getBredLivestockTypes());
+
+        // Adding a duplicate valid species does nothing
+        PlayerQuests afterDup = QuestService.applyUniqueBredLivestock(
+                reconciled, foodQuest, WEREWOLF, WerewolfQuests.ALL, cow, allowedNow::contains
+        );
+        assertSame(reconciled, afterDup);
+
+        // Adding a 3rd valid species (sheep) updates progress to 3 (not 5!)
+        PlayerQuests afterSheep = QuestService.applyUniqueBredLivestock(
+                reconciled, foodQuest, WEREWOLF, WerewolfQuests.ALL, sheep, allowedNow::contains
+        );
+        assertEquals(3, afterSheep.getProgress(WerewolfQuests.I_NEED_MORE_FOOD));
+        assertEquals(3, QuestService.countValidBredLivestockTypes(afterSheep, allowedNow::contains));
+
+        // NBT round-trip preserves valid species and reconciled progress
+        DataResult<Tag> encoded = PlayerQuests.CODEC.encodeStart(NbtOps.INSTANCE, afterSheep);
+        assertTrue(encoded.result().isPresent());
+        DataResult<PlayerQuests> decoded = PlayerQuests.CODEC.parse(NbtOps.INSTANCE, encoded.result().get());
+        assertTrue(decoded.result().isPresent());
+        assertEquals(3, decoded.result().get().getProgress(WerewolfQuests.I_NEED_MORE_FOOD));
+        assertTrue(decoded.result().get().getBredLivestockTypes().containsAll(Set.of(cow, pig, sheep)));
+
+        // Already completed quest is never revoked even if historical types are disallowed now
+        Set<Identifier> completedSet = new java.util.HashSet<>(prereqsDone);
+        completedSet.add(WerewolfQuests.I_NEED_MORE_FOOD);
+        PlayerQuests alreadyCompleted = new PlayerQuests(
+                50,
+                completedSet,
+                Map.of(WerewolfQuests.I_NEED_MORE_FOOD, 4),
+                Optional.of(KarmaAlignment.GOOD),
+                Optional.empty(),
+                Set.of(),
+                Set.of(wolf, horse),
+                Optional.of(TransformationOrigin.BITE)
+        );
+        PlayerQuests afterReconcileCompleted = QuestService.reconcileUniqueBredLivestockProgress(
+                alreadyCompleted, foodQuest, allowedNow::contains
+        );
+        assertSame(alreadyCompleted, afterReconcileCompleted);
+        assertTrue(afterReconcileCompleted.isCompleted(WerewolfQuests.I_NEED_MORE_FOOD));
+    }
 }

@@ -168,7 +168,7 @@ public final class WerewolfQuestEvents {
                 && !level.getEntitiesOfClass(
                         HunterEntity.class,
                         player.getBoundingBox().inflate(16.0D),
-                        HunterEntity::isAlive
+                        hunter -> hunter.isAlive() && hunter.distanceToSqr(player) <= 256.0D
                 ).isEmpty();
         if (HUNTER_SURVIVAL_TRACKER.tick(player.getUUID(), nearLivingHunter)) {
             QuestService.completeQuest(player, WerewolfQuests.THERE_IS_NO_SAFE_PLACE);
