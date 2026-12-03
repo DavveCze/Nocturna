@@ -24,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * The target player is always derived from {@link IPayloadContext#player()}.
  */
 public record SaveWerewolfAppearancePayload(
+        long requestId,
         String furId,
         String furTintId,
         String patternId,
@@ -41,6 +42,7 @@ public record SaveWerewolfAppearancePayload(
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "save_werewolf_appearance"));
 
     public static final StreamCodec<ByteBuf, SaveWerewolfAppearancePayload> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_LONG, SaveWerewolfAppearancePayload::requestId,
             ByteBufCodecs.stringUtf8(64), SaveWerewolfAppearancePayload::furId,
             ByteBufCodecs.stringUtf8(64), SaveWerewolfAppearancePayload::furTintId,
             ByteBufCodecs.stringUtf8(64), SaveWerewolfAppearancePayload::patternId,
@@ -57,8 +59,9 @@ public record SaveWerewolfAppearancePayload(
             @Nullable PlayerWerewolfAppearance validatedAppearance
     ) {}
 
-    public SaveWerewolfAppearancePayload(PlayerWerewolfAppearance appearance) {
+    public SaveWerewolfAppearancePayload(long requestId, PlayerWerewolfAppearance appearance) {
         this(
+                requestId,
                 appearance.furId(),
                 appearance.furTintId(),
                 appearance.patternId(),
@@ -133,7 +136,7 @@ public record SaveWerewolfAppearancePayload(
 
             PacketDistributor.sendToPlayer(
                     player,
-                    new SaveWerewolfAppearanceResultPayload(decision.accepted(), decision.reasonCode())
+                    new SaveWerewolfAppearanceResultPayload(payload.requestId(), decision.accepted(), decision.reasonCode())
             );
         });
     }

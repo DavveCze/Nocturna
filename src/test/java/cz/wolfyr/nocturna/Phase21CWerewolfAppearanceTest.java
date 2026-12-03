@@ -3,6 +3,8 @@ package cz.wolfyr.nocturna;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.DataResult;
+import cz.wolfyr.nocturna.client.gui.WerewolfAppearanceSaveState;
+import cz.wolfyr.nocturna.client.gui.WerewolfAppearanceScreen;
 import cz.wolfyr.nocturna.core.appearance.WerewolfAppearanceOptions;
 import cz.wolfyr.nocturna.core.attachment.PlayerWerewolfAppearance;
 import cz.wolfyr.nocturna.core.entity.WildWerewolfRules;
@@ -111,14 +113,14 @@ class Phase21CWerewolfAppearanceTest {
         PlayerWerewolfAppearance decodedAttachment = PlayerWerewolfAppearance.STREAM_CODEC.decode(attachmentBuf);
         assertEquals(original, decodedAttachment);
 
-        SaveWerewolfAppearancePayload savePayload = new SaveWerewolfAppearancePayload(original);
+        SaveWerewolfAppearancePayload savePayload = new SaveWerewolfAppearancePayload(42L, original);
         ByteBuf saveBuf = Unpooled.buffer();
         SaveWerewolfAppearancePayload.STREAM_CODEC.encode(saveBuf, savePayload);
         SaveWerewolfAppearancePayload decodedSave = SaveWerewolfAppearancePayload.STREAM_CODEC.decode(saveBuf);
         assertEquals(savePayload, decodedSave);
 
         SaveWerewolfAppearanceResultPayload resultPayload = new SaveWerewolfAppearanceResultPayload(
-                false, SaveWerewolfAppearancePayload.REASON_INVALID
+                42L, false, SaveWerewolfAppearancePayload.REASON_INVALID
         );
         ByteBuf resultBuf = Unpooled.buffer();
         SaveWerewolfAppearanceResultPayload.STREAM_CODEC.encode(resultBuf, resultPayload);
@@ -275,6 +277,81 @@ class Phase21CWerewolfAppearanceTest {
                 String k = WerewolfAppearanceOptions.translationKey("eyes", eye.id());
                 assertTrue(json.has(k), lang + ".json missing key: " + k);
             }
+        }
+    }
+
+    @Test
+    @DisplayName("Save lifecycle binds responses to sent snapshot and requestId across timeouts and reopened screens")
+    void testSaveLifecycleStateMachine() {
+        PlayerWerewolfAppearance initial = PlayerWerewolfAppearance.DEFAULT;
+        PlayerWerewolfAppearance sentProfile = initial.withFur("ashen").withEye("red");
+        PlayerWerewolfAppearance laterDraft = sentProfile.withPattern("mask");
+
+        WerewolfAppearanceSaveState state = new WerewolfAppearanceSaveState(initial);
+        state.setDraft(sentProfile);
+        var req1 = state.beginSave().orElseThrow();
+        assertEquals(sentProfile, req1.appearance());
+        assertTrue(state.isSaving());
+        assertTrue(state.beginSave().isEmpty());
+
+        // Even if draft were mutated while saving, an accepted response only confirms sentProfile
+        // and does not mark the newer unsent draft as SAVED.
+        state.setDraft(laterDraft);
+        assertTrue(state.onSaveResult(req1.requestId(), true, SaveWerewolfAppearancePayload.REASON_SAVED));
+        assertEquals(sentProfile, state.confirmedAppearance());
+        assertEquals(laterDraft, state.draftAppearance());
+        assertEquals(WerewolfAppearanceSaveState.SaveStatus.IDLE, state.saveStatus());
+        assertTrue(state.hasUnsavedChanges());
+
+        // Timeout clears pending request and ignores delayed response for timed-out requestId
+        var req2 = state.beginSave().orElseThrow();
+        assertTrue(req2.requestId() > req1.requestId());
+        for (int i = 0; i < WerewolfAppearanceSaveState.SAVE_TIMEOUT_TICKS; i++) {
+            state.tick();
+        }
+        assertEquals(WerewolfAppearanceSaveState.SaveStatus.REJECTED, state.saveStatus());
+        assertEquals(WerewolfAppearanceSaveState.REASON_TIMEOUT, state.statusReasonCode());
+        assertFalse(state.onSaveResult(req2.requestId(), true, SaveWerewolfAppearancePayload.REASON_SAVED));
+        assertEquals(sentProfile, state.confirmedAppearance());
+        assertEquals(WerewolfAppearanceSaveState.SaveStatus.REJECTED, state.saveStatus());
+
+        // Reopened screen (new state instance) ignores delayed response from previous screen's requestId
+        WerewolfAppearanceSaveState reopenedIdle = new WerewolfAppearanceSaveState(sentProfile);
+        assertFalse(reopenedIdle.onSaveResult(req2.requestId(), true, SaveWerewolfAppearancePayload.REASON_SAVED));
+        assertEquals(WerewolfAppearanceSaveState.SaveStatus.IDLE, reopenedIdle.saveStatus());
+
+        reopenedIdle.setDraft(laterDraft);
+        var req3 = reopenedIdle.beginSave().orElseThrow();
+        assertTrue(req3.requestId() > req2.requestId());
+        assertFalse(reopenedIdle.onSaveResult(req2.requestId(), true, SaveWerewolfAppearancePayload.REASON_SAVED));
+        assertTrue(reopenedIdle.isSaving());
+        assertTrue(reopenedIdle.onSaveResult(req3.requestId(), true, SaveWerewolfAppearancePayload.REASON_SAVED));
+        assertEquals(laterDraft, reopenedIdle.confirmedAppearance());
+        assertEquals(WerewolfAppearanceSaveState.SaveStatus.SAVED, reopenedIdle.saveStatus());
+        assertFalse(reopenedIdle.hasUnsavedChanges());
+    }
+
+    @Test
+    @DisplayName("Compact and full vertical layouts keep option rows, status line, and action buttons non-overlapping")
+    void testVerticalLayoutNoOverlap() {
+        for (int panelHeight : new int[]{204, 224, 248}) {
+            int panelTop = 10;
+            WerewolfAppearanceScreen.VerticalLayout layout =
+                    WerewolfAppearanceScreen.computeVerticalLayout(panelTop, panelHeight);
+
+            int eyesRowY = layout.firstRowY() + layout.rowSpacing() * 4;
+            int eyesButtonBottom = eyesRowY + 8 + 16;
+            int eyesValueBottom = eyesRowY + 12 + 9;
+            int statusTop = layout.statusY();
+            int statusBottom = statusTop + 9;
+            int actionTop = layout.actionY();
+            int actionBottom = actionTop + 20;
+
+            assertTrue(layout.rowSpacing() >= 24, "Rows must not overlap each other at panelHeight=" + panelHeight);
+            assertTrue(eyesButtonBottom < statusTop, "Eyes buttons overlap status at panelHeight=" + panelHeight);
+            assertTrue(eyesValueBottom < statusTop, "Eyes value overlaps status at panelHeight=" + panelHeight);
+            assertTrue(statusBottom < actionTop, "Status overlaps action buttons at panelHeight=" + panelHeight);
+            assertTrue(actionBottom <= panelTop + panelHeight - 8, "Action buttons exceed panel bottom at panelHeight=" + panelHeight);
         }
     }
 

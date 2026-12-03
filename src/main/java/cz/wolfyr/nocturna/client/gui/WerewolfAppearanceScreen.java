@@ -20,6 +20,8 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -29,28 +31,19 @@ import java.util.Random;
  */
 public final class WerewolfAppearanceScreen extends Screen {
 
-    private enum SaveStatus {
-        IDLE,
-        SAVING,
-        SAVED,
-        REJECTED
-    }
+    public record VerticalLayout(int firstRowY, int rowSpacing, int statusY, int actionY) {}
 
-    private static final int SAVE_TIMEOUT_TICKS = 100;
     private static final Random RANDOM = new Random();
 
     private final @Nullable Screen parentScreen;
-    private PlayerWerewolfAppearance confirmedAppearance;
-    private PlayerWerewolfAppearance draftAppearance;
+    private final WerewolfAppearanceSaveState saveState;
     private PreviewForm previewForm;
 
     private float previewYaw = -30.0F;
     private float previewPitch = 8.0F;
     private boolean draggingPreview = false;
 
-    private SaveStatus saveStatus = SaveStatus.IDLE;
-    private String statusReasonCode = "";
-    private int savingTicks = 0;
+    private final List<Button> selectorButtons = new ArrayList<>();
 
     private int panelLeft;
     private int panelTop;
@@ -81,8 +74,7 @@ public final class WerewolfAppearanceScreen extends Screen {
         PlayerWerewolfAppearance current = mc.player != null
                 ? mc.player.getData(ModAttachments.WEREWOLF_APPEARANCE)
                 : PlayerWerewolfAppearance.DEFAULT;
-        this.confirmedAppearance = current;
-        this.draftAppearance = current;
+        this.saveState = new WerewolfAppearanceSaveState(current);
 
         PlayerTransformation trans = mc.player != null
                 ? mc.player.getExistingDataOrNull(ModAttachments.TRANSFORMATION)
@@ -92,9 +84,19 @@ public final class WerewolfAppearanceScreen extends Screen {
                 : PreviewForm.WOLF;
     }
 
+    public static VerticalLayout computeVerticalLayout(int panelTop, int panelHeight) {
+        int actionY = panelTop + panelHeight - 28;
+        int statusY = actionY - 14;
+        int firstRowY = panelTop + 26;
+        int optionsBottomLimit = statusY - 4;
+        int rowSpacing = Math.min(28, Math.max(24, (optionsBottomLimit - firstRowY) / 5));
+        return new VerticalLayout(firstRowY, rowSpacing, statusY, actionY);
+    }
+
     @Override
     protected void init() {
         super.init();
+        this.selectorButtons.clear();
 
         this.panelWidth = Math.min(440, Math.max(300, this.width - 16));
         this.panelHeight = Math.min(248, Math.max(204, this.height - 16));
@@ -127,26 +129,32 @@ public final class WerewolfAppearanceScreen extends Screen {
         );
 
         // 5 option rows on the right
-        int rowSpacing = Math.min(26, Math.max(22, (this.panelHeight - 96) / 5));
-        int firstRowY = this.panelTop + 34;
+        VerticalLayout layout = computeVerticalLayout(this.panelTop, this.panelHeight);
+        int rowSpacing = layout.rowSpacing();
+        int firstRowY = layout.firstRowY();
         addSelectorRow(firstRowY, delta ->
-                setDraft(this.draftAppearance.withFur(WerewolfAppearanceOptions.cycleFur(this.draftAppearance.furId(), delta)))
+                setDraft(this.saveState.draftAppearance().withFur(
+                        WerewolfAppearanceOptions.cycleFur(this.saveState.draftAppearance().furId(), delta)))
         );
         addSelectorRow(firstRowY + rowSpacing, delta ->
-                setDraft(this.draftAppearance.withFurTint(WerewolfAppearanceOptions.cycleFurTint(this.draftAppearance.furTintId(), delta)))
+                setDraft(this.saveState.draftAppearance().withFurTint(
+                        WerewolfAppearanceOptions.cycleFurTint(this.saveState.draftAppearance().furTintId(), delta)))
         );
         addSelectorRow(firstRowY + rowSpacing * 2, delta ->
-                setDraft(this.draftAppearance.withPattern(WerewolfAppearanceOptions.cyclePattern(this.draftAppearance.patternId(), delta)))
+                setDraft(this.saveState.draftAppearance().withPattern(
+                        WerewolfAppearanceOptions.cyclePattern(this.saveState.draftAppearance().patternId(), delta)))
         );
         addSelectorRow(firstRowY + rowSpacing * 3, delta ->
-                setDraft(this.draftAppearance.withPatternTint(WerewolfAppearanceOptions.cyclePatternTint(this.draftAppearance.patternTintId(), delta)))
+                setDraft(this.saveState.draftAppearance().withPatternTint(
+                        WerewolfAppearanceOptions.cyclePatternTint(this.saveState.draftAppearance().patternTintId(), delta)))
         );
         addSelectorRow(firstRowY + rowSpacing * 4, delta ->
-                setDraft(this.draftAppearance.withEye(WerewolfAppearanceOptions.cycleEye(this.draftAppearance.eyeId(), delta)))
+                setDraft(this.saveState.draftAppearance().withEye(
+                        WerewolfAppearanceOptions.cycleEye(this.saveState.draftAppearance().eyeId(), delta)))
         );
 
         // Bottom action buttons
-        int actionY = this.panelTop + this.panelHeight - 28;
+        int actionY = layout.actionY();
         int btnGap = 6;
         int btnWidth = Math.max(54, (this.controlsWidth - btnGap * 2) / 3);
         this.randomButton = this.addRenderableWidget(
@@ -171,36 +179,33 @@ public final class WerewolfAppearanceScreen extends Screen {
     private void addSelectorRow(int y, java.util.function.IntConsumer onCycle) {
         int arrowW = 18;
         int arrowY = y + 8;
-        this.addRenderableWidget(
+        this.selectorButtons.add(this.addRenderableWidget(
                 Button.builder(Component.literal("<"), b -> onCycle.accept(-1))
                         .bounds(this.controlsLeft, arrowY, arrowW, 16)
                         .build()
-        );
-        this.addRenderableWidget(
+        ));
+        this.selectorButtons.add(this.addRenderableWidget(
                 Button.builder(Component.literal(">"), b -> onCycle.accept(1))
                         .bounds(this.controlsLeft + this.controlsWidth - arrowW, arrowY, arrowW, 16)
                         .build()
-        );
+        ));
     }
 
     private void setDraft(PlayerWerewolfAppearance nextDraft) {
-        this.draftAppearance = nextDraft;
-        if (this.saveStatus != SaveStatus.SAVING) {
-            this.saveStatus = SaveStatus.IDLE;
-            this.statusReasonCode = "";
+        if (this.saveState.isSaving()) {
+            return;
         }
+        this.saveState.setDraft(nextDraft);
         updateButtonStates();
     }
 
     private void sendSaveRequest() {
-        if (this.saveStatus == SaveStatus.SAVING) {
-            return;
-        }
-        this.saveStatus = SaveStatus.SAVING;
-        this.statusReasonCode = "";
-        this.savingTicks = 0;
-        updateButtonStates();
-        ClientPacketDistributor.sendToServer(new SaveWerewolfAppearancePayload(this.draftAppearance));
+        this.saveState.beginSave().ifPresent(request -> {
+            updateButtonStates();
+            ClientPacketDistributor.sendToServer(
+                    new SaveWerewolfAppearancePayload(request.requestId(), request.appearance())
+            );
+        });
     }
 
     private void updateButtonStates() {
@@ -210,7 +215,10 @@ public final class WerewolfAppearanceScreen extends Screen {
         if (this.direFormButton != null) {
             this.direFormButton.active = this.previewForm != PreviewForm.DIRE;
         }
-        boolean isSaving = this.saveStatus == SaveStatus.SAVING;
+        boolean isSaving = this.saveState.isSaving();
+        for (Button selectorButton : this.selectorButtons) {
+            selectorButton.active = !isSaving;
+        }
         if (this.saveButton != null) {
             this.saveButton.active = !isSaving;
         }
@@ -222,36 +230,24 @@ public final class WerewolfAppearanceScreen extends Screen {
         }
     }
 
-    public static void handleServerSaveResult(boolean accepted, String reasonCode) {
+    public static void handleServerSaveResult(long requestId, boolean accepted, String reasonCode) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof WerewolfAppearanceScreen screen) {
-            screen.onSaveResult(accepted, reasonCode);
+            screen.onSaveResult(requestId, accepted, reasonCode);
         }
     }
 
-    private void onSaveResult(boolean accepted, String reasonCode) {
-        this.savingTicks = 0;
-        if (accepted) {
-            this.confirmedAppearance = this.draftAppearance;
-            this.saveStatus = SaveStatus.SAVED;
-            this.statusReasonCode = "";
-        } else {
-            this.saveStatus = SaveStatus.REJECTED;
-            this.statusReasonCode = reasonCode != null ? reasonCode : SaveWerewolfAppearancePayload.REASON_INVALID;
+    private void onSaveResult(long requestId, boolean accepted, String reasonCode) {
+        if (this.saveState.onSaveResult(requestId, accepted, reasonCode)) {
+            updateButtonStates();
         }
-        updateButtonStates();
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (this.saveStatus == SaveStatus.SAVING) {
-            this.savingTicks++;
-            if (this.savingTicks >= SAVE_TIMEOUT_TICKS) {
-                this.saveStatus = SaveStatus.REJECTED;
-                this.statusReasonCode = "timeout";
-                updateButtonStates();
-            }
+        if (this.saveState.tick()) {
+            updateButtonStates();
         }
     }
 
@@ -284,11 +280,12 @@ public final class WerewolfAppearanceScreen extends Screen {
                 Math.max(1, (this.previewRight - this.previewLeft) - 2),
                 Math.max(1, (this.previewBottom - this.previewTop) - 2)
         );
+        PlayerWerewolfAppearance draft = this.saveState.draftAppearance();
         WerewolfPreviewRenderState.submit(
                 graphics,
                 new WerewolfPreviewRenderState(
                         this.previewForm,
-                        this.draftAppearance,
+                        draft,
                         this.previewYaw,
                         this.previewPitch,
                         ageTicks,
@@ -311,21 +308,22 @@ public final class WerewolfAppearanceScreen extends Screen {
         );
 
         // Option labels and values
-        int rowSpacing = Math.min(26, Math.max(22, (this.panelHeight - 96) / 5));
-        int firstRowY = this.panelTop + 34;
+        VerticalLayout layout = computeVerticalLayout(this.panelTop, this.panelHeight);
+        int rowSpacing = layout.rowSpacing();
+        int firstRowY = layout.firstRowY();
         renderOptionRowText(graphics, firstRowY, "screen.nocturna.appearance.fur",
-                WerewolfAppearanceOptions.translationKey("fur", this.draftAppearance.furId()));
+                WerewolfAppearanceOptions.translationKey("fur", draft.furId()));
         renderOptionRowText(graphics, firstRowY + rowSpacing, "screen.nocturna.appearance.fur_tint",
-                WerewolfAppearanceOptions.translationKey("fur_tint", this.draftAppearance.furTintId()));
+                WerewolfAppearanceOptions.translationKey("fur_tint", draft.furTintId()));
         renderOptionRowText(graphics, firstRowY + rowSpacing * 2, "screen.nocturna.appearance.pattern",
-                WerewolfAppearanceOptions.translationKey("pattern", this.draftAppearance.patternId()));
+                WerewolfAppearanceOptions.translationKey("pattern", draft.patternId()));
         renderOptionRowText(graphics, firstRowY + rowSpacing * 3, "screen.nocturna.appearance.pattern_tint",
-                WerewolfAppearanceOptions.translationKey("pattern_tint", this.draftAppearance.patternTintId()));
+                WerewolfAppearanceOptions.translationKey("pattern_tint", draft.patternTintId()));
         renderOptionRowText(graphics, firstRowY + rowSpacing * 4, "screen.nocturna.appearance.eyes",
-                WerewolfAppearanceOptions.translationKey("eyes", this.draftAppearance.eyeId()));
+                WerewolfAppearanceOptions.translationKey("eyes", draft.eyeId()));
 
         // Status line above Save/Cancel buttons
-        renderStatusLine(graphics);
+        renderStatusLine(graphics, layout.statusY());
     }
 
     private void renderOptionRowText(GuiGraphicsExtractor graphics, int y, String labelKey, String valueKey) {
@@ -334,11 +332,10 @@ public final class WerewolfAppearanceScreen extends Screen {
         graphics.centeredText(this.font, Component.translatable(valueKey), centerX, y + 12, 0xFFF2ECF8);
     }
 
-    private void renderStatusLine(GuiGraphicsExtractor graphics) {
-        int statusY = this.panelTop + this.panelHeight - 42;
+    private void renderStatusLine(GuiGraphicsExtractor graphics, int statusY) {
         int centerX = this.controlsLeft + this.controlsWidth / 2;
 
-        switch (this.saveStatus) {
+        switch (this.saveState.saveStatus()) {
             case SAVING -> graphics.centeredText(
                     this.font,
                     Component.translatable("screen.nocturna.appearance.status.saving"),
@@ -351,11 +348,11 @@ public final class WerewolfAppearanceScreen extends Screen {
             );
             case REJECTED -> graphics.centeredText(
                     this.font,
-                    Component.translatable("screen.nocturna.appearance.status.rejected." + this.statusReasonCode),
+                    Component.translatable("screen.nocturna.appearance.status.rejected." + this.saveState.statusReasonCode()),
                     centerX, statusY, 0xFFE06C75
             );
             case IDLE -> {
-                if (!this.draftAppearance.equals(this.confirmedAppearance)) {
+                if (this.saveState.hasUnsavedChanges()) {
                     graphics.centeredText(
                             this.font,
                             Component.translatable("screen.nocturna.appearance.status.unsaved"),
