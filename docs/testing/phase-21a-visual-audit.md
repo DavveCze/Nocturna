@@ -72,8 +72,25 @@ Tento dokument shrnuje cílenou inventuru vizuální cesty, assetů, animací a 
   1. **Původní stav**: `WildWerewolfRenderer` extrahoval `state.variant` (`WerewolfVariant`: `PALE`, `WOODS`, `ASHEN`, `BLACK`, `CHESTNUT`, `RUSTY`, `SNOWY`), ale při volání `DireFormRenderer.render(...)` ji nepředával — srst NPC byla ignorována a vybírala se podle `entityId`.
      **Opravený stav**: `WildWerewolfRenderer` předává `DireFormRenderer.furTextureForVariant(state.variant)` i `state.ageInTicks`.
   2. **Otevřené (backlog)**: Pro varianty `RUSTY` a `SNOWY` neexistují dedikované textury `werewolf_beast_rusty.png` a `werewolf_beast_snowy.png` (dočasně mapováno na `chestnut` a `pale`).
-  3. **Otevřené (backlog)**: `WildWerewolfRenderer.submit` nepřenáší `deathTime`/`hurtTime` rotaci či overlay na `DireFormRenderer` (nutno ověřit a případně dořešit v dalším kroku).
-- **Nutné ověřit v klientu**: Denní vesničan vs. noční/stříbrem vyprovokovaná Dire Form, jednotlivé varianty (`PALE`, `WOODS`, `ASHEN`, `BLACK`, `CHESTNUT`, `RUSTY`, `SNOWY`), vizuální škálování podle úrovně (`0.94`–`1.10`).
+  3. **Opraveno v 21B (staticky a unit testy ověřeno, čeká na kontrolu v klientu)**:
+     - `WildWerewolfRenderer.submit` nově předává `state.hasRedOverlay` a `state.deathTime` (extrahované vanilla `LivingEntityRenderer.extractRenderState`) do `AvatarRenderState`.
+     - `DireFormRenderer.getPackedOverlay` vrací standardní `OverlayTexture` souřadnice pro `state.hasRedOverlay`; vrstva očí (`EYES_TEXTURE`) si dočasně nastavuje `OverlayTexture.NO_OVERLAY`, aby oči zůstaly bez červeného hurt přebarvení.
+     - `DireFormRenderer.render` aplikuje vanilla-like položení na bok (`Axis.ZP.rotationDegrees(deathRotationDegrees(state.deathTime))`, 0°→90°, ošetřené proti `NaN`), bez zdvojení s `LivingEntityRenderer` a v lidské formě zcela vynechané.
+     - `DireFormRenderer.addRenderData` nastavuje per-entity `IS_DEAD` (`deathTime > 0`) a potlačuje `IS_MOVING`, `SPRINTING`, `IS_CROUCHING`, `SWINGING_ARM`, `IS_HOWLING`, `IS_AWARE` i natáčení hlavy v `adjustModelBonesForRender`; `DireFormAnimatable` při `IS_DEAD` vrací `PlayState.STOP` na všech 3 controllerech.
+     - **Pozorování ze serverové logiky (mimo rozsah 21B, nezměněno)**: `WildWerewolfEntity.tick()` vyhodnocuje `shouldBeDireForm(...)` bez kontroly `isAlive()`; pokud NPC zemře ve dne jen kvůli provokaci stříbrem/cíli a během death fáze vyprší podmínka, server může přepnout `DATA_DIRE_FORM` na `false` dříve, než entita zmizí.
+- **Nutné ověřit v klientu**:
+  - Denní vesničan vs. noční/stříbrem vyprovokovaná Dire Form, jednotlivé varianty (`PALE`, `WOODS`, `ASHEN`, `BLACK`, `CHESTNUT`, `RUSTY`, `SNOWY`), vizuální škálování podle úrovně (`0.94`–`1.10`).
+  - Ruční vizuální checklist 21B:
+    1. Zásah živého Dire NPC ve dne i ve tmě (krátký červený hurt overlay).
+    2. Po probliknutí návrat původní srsti a vzoru (`furTint` / `patternTint`).
+    3. Čistá barva svítících očí bez červeného overlaye ani zděděných tintů.
+    4. Smrt stojícího i pohybujícího se Dire NPC (plynulé položení na bok o 90°).
+    5. Smrt během útoku (okamžité zastavení útočné/pohybové animace).
+    6. Živé NPC vedle umírajícího NPC (živé dál normálně animuje).
+    7. Hráč v Dire formě vedle umírajícího NPC (žádný únik stavu).
+    8. Smrt NPC s různým `visualScale` (úhel 90° zachován, bez nepřiměřeného propadu pod zem).
+    9. Lidská forma NPC — standardní vanilla hurt/death bez dvojité rotace.
+    10. Zachování normálního lootu a odstranění entity.
 
 ---
 

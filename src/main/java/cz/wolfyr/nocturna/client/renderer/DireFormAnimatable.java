@@ -9,6 +9,7 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.animation.object.EasingType;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.constant.DataTickets;
+import org.jspecify.annotations.Nullable;
 
 /**
  * GeckoLib 5 GeoAnimatable for Werewolf Dire Form.
@@ -52,21 +53,14 @@ public class DireFormAnimatable implements GeoAnimatable {
         //     walk/run/sneak which have keyframe-based arm poses.
         controllers.add(
             new AnimationController<DireFormAnimatable>("movement", 5, state -> {
-                if (Boolean.TRUE.equals(state.getData(DataTickets.IS_CROUCHING))) {
-                    return state.isMoving()
-                            ? state.setAndContinue(SNEAK_WALK_ANIM)
-                            : state.setAndContinue(SNEAK_ANIM);
-                }
-                if (Boolean.TRUE.equals(state.getData(DataTickets.SPRINTING)) && state.isMoving()) {
-                    return state.setAndContinue(RUN_ANIM);
-                }
-                if (state.isMoving()) {
-                    return state.setAndContinue(WALK_ANIM);
-                }
-                if (Boolean.TRUE.equals(state.getData(DireFormRenderer.IS_AWARE))) {
-                    return state.setAndContinue(AWARE_ANIM);
-                }
-                return state.setAndContinue(IDLE_ANIM);
+                RawAnimation anim = resolveMovementAnimation(
+                        Boolean.TRUE.equals(state.getData(DireFormRenderer.IS_DEAD)),
+                        Boolean.TRUE.equals(state.getData(DataTickets.IS_CROUCHING)),
+                        Boolean.TRUE.equals(state.getData(DataTickets.SPRINTING)),
+                        state.isMoving(),
+                        Boolean.TRUE.equals(state.getData(DireFormRenderer.IS_AWARE))
+                );
+                return anim != null ? state.setAndContinue(anim) : PlayState.STOP;
             })
             .setOverrideEasingType(EasingType.EASE_OUT_QUAD)
         );
@@ -80,10 +74,11 @@ public class DireFormAnimatable implements GeoAnimatable {
         // but returned a *different* animation than the previous frame).
         controllers.add(
             new AnimationController<DireFormAnimatable>("howl", 8, state -> {
-                if (Boolean.TRUE.equals(state.getData(DireFormRenderer.IS_HOWLING))) {
-                    return state.setAndContinue(HOWL_ANIM);
-                }
-                return PlayState.STOP;
+                RawAnimation anim = resolveHowlAnimation(
+                        Boolean.TRUE.equals(state.getData(DireFormRenderer.IS_DEAD)),
+                        Boolean.TRUE.equals(state.getData(DireFormRenderer.IS_HOWLING))
+                );
+                return anim != null ? state.setAndContinue(anim) : PlayState.STOP;
             })
             .setOverrideEasingType(EasingType.EASE_IN_OUT_SINE)
         );
@@ -94,14 +89,57 @@ public class DireFormAnimatable implements GeoAnimatable {
         // Standing → claw swipe (paws); Crouching → biting lunge (jaws).
         controllers.add(
             new AnimationController<DireFormAnimatable>("attack", 5, state -> {
-                if (Boolean.TRUE.equals(state.getData(DataTickets.SWINGING_ARM))) {
-                    return Boolean.TRUE.equals(state.getData(DataTickets.IS_CROUCHING))
-                            ? state.setAndContinue(ATTACK_BITE_ANIM)
-                            : state.setAndContinue(ATTACK_PAW_ANIM);
-                }
-                return PlayState.STOP;
+                RawAnimation anim = resolveAttackAnimation(
+                        Boolean.TRUE.equals(state.getData(DireFormRenderer.IS_DEAD)),
+                        Boolean.TRUE.equals(state.getData(DataTickets.SWINGING_ARM)),
+                        Boolean.TRUE.equals(state.getData(DataTickets.IS_CROUCHING))
+                );
+                return anim != null ? state.setAndContinue(anim) : PlayState.STOP;
             })
         );
+    }
+
+    public static @Nullable RawAnimation resolveMovementAnimation(
+            boolean isDead,
+            boolean isCrouching,
+            boolean isSprinting,
+            boolean isMoving,
+            boolean isAware
+    ) {
+        if (isDead) {
+            return null;
+        }
+        if (isCrouching) {
+            return isMoving ? SNEAK_WALK_ANIM : SNEAK_ANIM;
+        }
+        if (isSprinting && isMoving) {
+            return RUN_ANIM;
+        }
+        if (isMoving) {
+            return WALK_ANIM;
+        }
+        if (isAware) {
+            return AWARE_ANIM;
+        }
+        return IDLE_ANIM;
+    }
+
+    public static @Nullable RawAnimation resolveHowlAnimation(boolean isDead, boolean isHowling) {
+        if (isDead || !isHowling) {
+            return null;
+        }
+        return HOWL_ANIM;
+    }
+
+    public static @Nullable RawAnimation resolveAttackAnimation(
+            boolean isDead,
+            boolean isSwingingArm,
+            boolean isCrouching
+    ) {
+        if (isDead || !isSwingingArm) {
+            return null;
+        }
+        return isCrouching ? ATTACK_BITE_ANIM : ATTACK_PAW_ANIM;
     }
 
     @Override

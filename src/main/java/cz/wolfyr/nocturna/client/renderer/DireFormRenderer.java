@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -35,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, AvatarRenderState, GeoRenderState.Impl> {
     public static final DataTicket<Boolean> IS_AWARE = DataTicket.create("is_aware", Boolean.class);
     public static final DataTicket<Boolean> IS_HOWLING = DataTicket.create("is_howling", Boolean.class);
+    public static final DataTicket<Boolean> IS_DEAD = DataTicket.create("dire_is_dead", Boolean.class);
     public static final DataTicket<Identifier> PATTERN_TEXTURE = DataTicket.create("dire_pattern_texture", Identifier.class);
     public static final DataTicket<Identifier> EYES_TEXTURE = DataTicket.create("dire_eyes_texture", Identifier.class);
     public static final DataTicket<Integer> PATTERN_TINT = DataTicket.create("dire_pattern_tint", Integer.class);
@@ -257,11 +259,14 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
             public void submitRenderTask(RenderPassInfo<GeoRenderState.Impl> renderPassInfo, SubmitNodeCollector submitNodeCollector) {
                 if (renderPassInfo.renderState().getGeckolibData(EYES_TEXTURE) != null) {
                     int previousColor = renderPassInfo.renderColor();
+                    int previousOverlay = renderPassInfo.packedOverlay();
                     renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, 0xFFFFFFFF);
+                    renderPassInfo.renderState().addGeckolibData(DataTickets.PACKED_OVERLAY, OverlayTexture.NO_OVERLAY);
                     try {
                         super.submitRenderTask(renderPassInfo, submitNodeCollector);
                     } finally {
                         renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, previousColor);
+                        renderPassInfo.renderState().addGeckolibData(DataTickets.PACKED_OVERLAY, previousOverlay);
                     }
                 }
             }
@@ -277,6 +282,34 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
     }
 
     @Override
+    public int getPackedOverlay(DireFormAnimatable animatable, @Nullable AvatarRenderState state, float u, float partialTick) {
+        if (state == null) {
+            return OverlayTexture.NO_OVERLAY;
+        }
+        return packedOverlayFor(state.hasRedOverlay);
+    }
+
+    public static int packedOverlayFor(boolean hasRedOverlay) {
+        return OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(hasRedOverlay));
+    }
+
+    public static boolean isDeadState(float deathTime) {
+        return Float.isFinite(deathTime) && deathTime > 0.0F;
+    }
+
+    /**
+     * Computes vanilla-like death lay-down rotation in degrees (0..90), clamped and NaN-safe.
+     */
+    public static float deathRotationDegrees(float deathTime) {
+        if (!isDeadState(deathTime)) {
+            return 0.0F;
+        }
+        float progress = Math.max(0.0F, (deathTime - 1.0F) / 20.0F * 1.6F);
+        float factor = Mth.clamp(Mth.sqrt(progress), 0.0F, 1.0F);
+        return factor * 90.0F;
+    }
+
+    @Override
     public long getInstanceId(DireFormAnimatable animatable, AvatarRenderState state) {
         return state != null ? state.id : 0L;
     }
@@ -285,20 +318,24 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
     public void addRenderData(DireFormAnimatable animatable, AvatarRenderState state, GeoRenderState.Impl renderState, float partialTick) {
         super.addRenderData(animatable, state, renderState, partialTick);
         if (state != null) {
-            boolean isMoving = state.walkAnimationSpeed > 0.05F;
-            boolean isCrouching = state.hasPose(Pose.CROUCHING);
-            boolean isAttacking = state.attackTime > 0.0F;
-            boolean isHowling = activeHowls.getOrDefault((int) state.id, 0) > 0;
-            boolean isAware = activeAware.getOrDefault((int) state.id, 0) > 0;
+            boolean isDead = isDeadState(state.deathTime);
+            boolean isMoving = !isDead && state.walkAnimationSpeed > 0.05F;
+            boolean isCrouching = !isDead && state.hasPose(Pose.CROUCHING);
+            boolean isAttacking = !isDead && state.attackTime > 0.0F;
+            boolean isHowling = !isDead && activeHowls.getOrDefault((int) state.id, 0) > 0;
+            boolean isAware = !isDead && activeAware.getOrDefault((int) state.id, 0) > 0;
             boolean isSprinting = false;
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.level != null) {
-                Entity entity = mc.level.getEntity((int) state.id);
-                if (entity instanceof LivingEntity living) {
-                    isSprinting = living.isSprinting();
+            if (!isDead) {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.level != null) {
+                    Entity entity = mc.level.getEntity((int) state.id);
+                    if (entity instanceof LivingEntity living) {
+                        isSprinting = living.isSprinting();
+                    }
                 }
             }
 
+            renderState.addGeckolibData(IS_DEAD, isDead);
             renderState.addGeckolibData(DataTickets.IS_MOVING, isMoving);
             renderState.addGeckolibData(DataTickets.SPRINTING, isSprinting);
             renderState.addGeckolibData(DataTickets.IS_CROUCHING, isCrouching);
@@ -330,7 +367,8 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
     public void adjustModelBonesForRender(RenderPassInfo<GeoRenderState.Impl> renderPassInfo, BoneSnapshots boneSnapshots) {
         super.adjustModelBonesForRender(renderPassInfo, boneSnapshots);
         GeoRenderState.Impl renderState = renderPassInfo.renderState();
-        if (renderState.hasGeckolibData(DataTickets.ENTITY_YAW)) {
+        if (!Boolean.TRUE.equals(renderState.getGeckolibData(IS_DEAD))
+                && renderState.hasGeckolibData(DataTickets.ENTITY_YAW)) {
             float yaw = renderState.getGeckolibData(DataTickets.ENTITY_YAW);
             float pitch = renderState.hasGeckolibData(DataTickets.ENTITY_PITCH)
                     ? renderState.getGeckolibData(DataTickets.ENTITY_PITCH)
@@ -393,6 +431,10 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
         float scale = state.scale;
         poseStack.scale(scale, scale, scale);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - state.bodyRot));
+        float deathRot = deathRotationDegrees(state.deathTime);
+        if (deathRot > 0.0F) {
+            poseStack.mulPose(Axis.ZP.rotationDegrees(deathRot));
+        }
 
         FUR_OVERRIDE.set(furTextureOverride);
         VARIANT_OVERRIDE.set(variantOverride);

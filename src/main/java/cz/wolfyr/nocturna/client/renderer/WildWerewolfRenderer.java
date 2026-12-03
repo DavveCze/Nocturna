@@ -72,6 +72,8 @@ public class WildWerewolfRenderer
         avatarState.xRot = state.xRot;
         avatarState.lightCoords = state.lightCoords;
         avatarState.outlineColor = state.outlineColor;
+        avatarState.hasRedOverlay = state.hasRedOverlay;
+        avatarState.deathTime = state.deathTime;
 
         poseStack.pushPose();
         float scale = state.visualScale;
