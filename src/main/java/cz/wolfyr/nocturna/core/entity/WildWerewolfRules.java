@@ -28,6 +28,18 @@ public final class WildWerewolfRules {
     public static final double DEFAULT_BLEEDING_CHANCE = 0.25D;
     public static final double VILLAGE_REPLACEMENT_CHANCE = 0.07D;
     public static final double VILLAGE_EXCLUSION_RADIUS = 64.0D;
+    public static final double PALE_BIOME_ALT_VARIANT_CHANCE = 0.20D;
+    public static final double SPECIFIC_BIOME_PALE_CHANCE = 0.20D;
+
+    private static final WerewolfVariant[] PALE_BIOME_ALT_VARIANTS = {
+            WerewolfVariant.WOODS,
+            WerewolfVariant.ASHEN,
+            WerewolfVariant.BLACK,
+            WerewolfVariant.CHESTNUT,
+            WerewolfVariant.RUSTY
+    };
+
+    public record SpawnVariantSelection(WerewolfVariant variant, boolean paleToned) {}
 
     private WildWerewolfRules() {}
 
@@ -86,6 +98,35 @@ public final class WildWerewolfRules {
             }
             return PALE;
         }
+    }
+
+    /**
+     * Selects a spawn variant for the given biome path.
+     * <ul>
+     *   <li>In {@link WerewolfVariant#PALE} biomes, there is a {@link #PALE_BIOME_ALT_VARIANT_CHANCE} (20%)
+     *       chance to spawn as a pale-toned version of another natural variant.</li>
+     *   <li>In biome-specific biomes, there is a {@link #SPECIFIC_BIOME_PALE_CHANCE} (20%)
+     *       chance to spawn as a {@code PALE}-based werewolf mildly toned towards that biome's variant.</li>
+     * </ul>
+     */
+    public static SpawnVariantSelection selectSpawnVariant(
+            String biomePath,
+            double altChanceRoll,
+            double altVariantRoll
+    ) {
+        WerewolfVariant base = WerewolfVariant.fromBiomePath(biomePath);
+        if (base != WerewolfVariant.PALE) {
+            if (altChanceRoll >= 0.0D && altChanceRoll < SPECIFIC_BIOME_PALE_CHANCE) {
+                return new SpawnVariantSelection(base, true);
+            }
+            return new SpawnVariantSelection(base, false);
+        }
+        if (altChanceRoll >= 0.0D && altChanceRoll < PALE_BIOME_ALT_VARIANT_CHANCE) {
+            double clamped = Double.isNaN(altVariantRoll) ? 0.0D : Math.clamp(altVariantRoll, 0.0D, 0.999999D);
+            int idx = Math.clamp((int) Math.floor(clamped * PALE_BIOME_ALT_VARIANTS.length), 0, PALE_BIOME_ALT_VARIANTS.length - 1);
+            return new SpawnVariantSelection(PALE_BIOME_ALT_VARIANTS[idx], true);
+        }
+        return new SpawnVariantSelection(WerewolfVariant.PALE, false);
     }
 
     /**

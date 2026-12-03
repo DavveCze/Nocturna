@@ -40,6 +40,7 @@ public class WildWerewolfRenderer
         state.direForm = entity.isDireForm();
         state.visualScale = entity.getVisualScale();
         state.variant = entity.getVariant();
+        state.paleToned = entity.isPaleToned();
         state.attackTime = entity.getAttackAnim(partialTick);
     }
 
@@ -80,7 +81,9 @@ public class WildWerewolfRenderer
                 poseStack,
                 nodeCollector,
                 state.partialTick,
-                DireFormRenderer.furTextureForVariant(state.variant)
+                DireFormRenderer.furTextureForVariant(state.variant, state.paleToned),
+                state.variant,
+                state.paleToned
         );
         poseStack.popPose();
     }
@@ -90,6 +93,7 @@ public class WildWerewolfRenderer
         public boolean direForm;
         public float visualScale = 1.0F;
         public WildWerewolfRules.WerewolfVariant variant = WildWerewolfRules.WerewolfVariant.PALE;
+        public boolean paleToned;
         public float attackTime;
     }
 }

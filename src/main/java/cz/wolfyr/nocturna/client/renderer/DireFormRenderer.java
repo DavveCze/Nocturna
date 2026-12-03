@@ -37,6 +37,7 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
     public static final DataTicket<Boolean> IS_HOWLING = DataTicket.create("is_howling", Boolean.class);
     public static final DataTicket<Identifier> PATTERN_TEXTURE = DataTicket.create("dire_pattern_texture", Identifier.class);
     public static final DataTicket<Identifier> EYES_TEXTURE = DataTicket.create("dire_eyes_texture", Identifier.class);
+    public static final DataTicket<Integer> PATTERN_TINT = DataTicket.create("dire_pattern_tint", Integer.class);
 
     private static final Identifier[] FUR_VARIANTS = {
             tex("werewolf_beast"),
@@ -67,6 +68,32 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
             tex("werewolf_beast_eyes_white")
     };
 
+    private static final int[] FUR_TINTS = {
+            0xFFFDF8F2,
+            0xFFF5ECE0,
+            0xFFEFE6DC,
+            0xFFF2F5FA,
+            0xFFE8EEF5,
+            0xFFEDEBE8,
+            0xFFF8EFE6,
+            0xFFE4E9F0
+    };
+
+    private static final int[] PATTERN_TINTS = {
+            0xFFFFFBF5,
+            0xFFEADBC8,
+            0xFFD6C7B8,
+            0xFFD4DEE8,
+            0xFFC8D2DC,
+            0xFFE6D5C3,
+            0xFFDCD8D2,
+            0xFFF4EAE0,
+            0xFFCFC8C0
+    };
+
+    private static final float VARIANT_TINT_BLEND = 0.40F;
+    private static final float PALE_TONED_VARIANT_BLEND = 0.65F;
+
     private static Identifier tex(String name) {
         return Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/" + name + ".png");
     }
@@ -74,6 +101,8 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
     private static final Map<Integer, Integer> activeHowls = new ConcurrentHashMap<>();
     private static final Map<Integer, Integer> activeAware = new ConcurrentHashMap<>();
     private static final ThreadLocal<@Nullable Identifier> FUR_OVERRIDE = new ThreadLocal<>();
+    private static final ThreadLocal<WildWerewolfRules.@Nullable WerewolfVariant> VARIANT_OVERRIDE = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> PALE_TONED_OVERRIDE = new ThreadLocal<>();
 
     private static DireFormRenderer instance;
 
@@ -108,6 +137,13 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
     }
 
     public static Identifier furTextureForVariant(WildWerewolfRules.WerewolfVariant variant) {
+        return furTextureForVariant(variant, false);
+    }
+
+    public static Identifier furTextureForVariant(WildWerewolfRules.WerewolfVariant variant, boolean paleToned) {
+        if (paleToned) {
+            return FUR_VARIANTS[4];
+        }
         return switch (variant) {
             case PALE, SNOWY -> FUR_VARIANTS[4];
             case WOODS -> FUR_VARIANTS[5];
@@ -117,9 +153,81 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
         };
     }
 
+    /**
+     * Computes a deterministic, subtle natural ARGB tint for the base fur layer.
+     */
+    public static int furTint(int entityId) {
+        return furTint(entityId, null);
+    }
+
+    /**
+     * Computes a deterministic, subtle natural ARGB tint for the base fur layer,
+     * optionally incorporating a {@link WildWerewolfRules.WerewolfVariant} tint.
+     */
+    public static int furTint(int entityId, WildWerewolfRules.@Nullable WerewolfVariant variant) {
+        return furTint(entityId, variant, false);
+    }
+
+    /**
+     * Computes a deterministic, subtle natural ARGB tint for the base fur layer,
+     * optionally incorporating a {@link WildWerewolfRules.WerewolfVariant} tint
+     * (and toning it towards {@code PALE} when {@code paleToned} is set).
+     */
+    public static int furTint(int entityId, WildWerewolfRules.@Nullable WerewolfVariant variant, boolean paleToned) {
+        int hash = mixHash(entityId ^ 0x13579BDF);
+        int baseTint = FUR_TINTS[Math.floorMod(hash, FUR_TINTS.length)];
+        if (variant == null) {
+            return baseTint;
+        }
+        if (paleToned) {
+            int paleWashedVariant = lerpRgb(
+                    WildWerewolfRules.WerewolfVariant.PALE.tintRgb(),
+                    variant.tintRgb(),
+                    PALE_TONED_VARIANT_BLEND
+            );
+            return lerpRgb(baseTint, paleWashedVariant, VARIANT_TINT_BLEND);
+        }
+        return lerpRgb(baseTint, variant.tintRgb(), VARIANT_TINT_BLEND);
+    }
+
+    /**
+     * Computes a deterministic, subtle natural ARGB tint for the pattern overlay layer,
+     * independent of {@link #furTint(int)}.
+     */
+    public static int patternTint(int entityId) {
+        int hash = mixHash(entityId ^ 0x2468ACE0);
+        return PATTERN_TINTS[Math.floorMod(hash, PATTERN_TINTS.length)];
+    }
+
+    private static int mixHash(int x) {
+        x ^= x >>> 16;
+        x *= 0x7FEB352D;
+        x ^= x >>> 15;
+        x *= 0x846CA68B;
+        x ^= x >>> 16;
+        return x;
+    }
+
+    private static int lerpRgb(int argbA, int rgbB, float t) {
+        int rA = (argbA >>> 16) & 0xFF;
+        int gA = (argbA >>> 8) & 0xFF;
+        int bA = argbA & 0xFF;
+
+        int rB = (rgbB >>> 16) & 0xFF;
+        int gB = (rgbB >>> 8) & 0xFF;
+        int bB = rgbB & 0xFF;
+
+        int r = Math.round(rA + (rB - rA) * t);
+        int g = Math.round(gA + (gB - gA) * t);
+        int b = Math.round(bA + (bB - bA) * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
     public DireFormRenderer() {
         super(new DireFormModel());
-        withRenderLayer(new TextureLayerGeoLayer<>(this, DireFormModel.TEXTURE, RenderTypes::entityTranslucent) {
+        // Pattern textures use smooth translucency (alpha 145..185); armorTranslucent provides
+        // BlendFunction.TRANSLUCENT with LayeringTransform.VIEW_OFFSET_Z_LAYERING to prevent Z-fighting.
+        withRenderLayer(new TextureLayerGeoLayer<>(this, DireFormModel.TEXTURE, RenderTypes::armorTranslucent) {
             @Override
             protected Identifier getTextureResource(GeoRenderState.Impl renderState) {
                 return renderState.getGeckolibData(PATTERN_TEXTURE);
@@ -128,7 +236,14 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
             @Override
             public void submitRenderTask(RenderPassInfo<GeoRenderState.Impl> renderPassInfo, SubmitNodeCollector submitNodeCollector) {
                 if (renderPassInfo.renderState().getGeckolibData(PATTERN_TEXTURE) != null) {
-                    super.submitRenderTask(renderPassInfo, submitNodeCollector);
+                    int previousColor = renderPassInfo.renderColor();
+                    int patternTint = renderPassInfo.renderState().getOrDefaultGeckolibData(PATTERN_TINT, 0xFFFFFFFF);
+                    renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, patternTint);
+                    try {
+                        super.submitRenderTask(renderPassInfo, submitNodeCollector);
+                    } finally {
+                        renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, previousColor);
+                    }
                 }
             }
         });
@@ -141,10 +256,24 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
             @Override
             public void submitRenderTask(RenderPassInfo<GeoRenderState.Impl> renderPassInfo, SubmitNodeCollector submitNodeCollector) {
                 if (renderPassInfo.renderState().getGeckolibData(EYES_TEXTURE) != null) {
-                    super.submitRenderTask(renderPassInfo, submitNodeCollector);
+                    int previousColor = renderPassInfo.renderColor();
+                    renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, 0xFFFFFFFF);
+                    try {
+                        super.submitRenderTask(renderPassInfo, submitNodeCollector);
+                    } finally {
+                        renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, previousColor);
+                    }
                 }
             }
         });
+    }
+
+    @Override
+    public int getRenderColor(DireFormAnimatable animatable, @Nullable AvatarRenderState state, float partialTick) {
+        if (state == null) {
+            return 0xFFFFFFFF;
+        }
+        return furTint(state.id, VARIANT_OVERRIDE.get(), Boolean.TRUE.equals(PALE_TONED_OVERRIDE.get()));
     }
 
     @Override
@@ -187,6 +316,7 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
                     furOverride != null ? furOverride : FUR_VARIANTS[seed % FUR_VARIANTS.length]
             );
             renderState.addGeckolibData(PATTERN_TEXTURE, PATTERN_VARIANTS[(seed / 7) % PATTERN_VARIANTS.length]);
+            renderState.addGeckolibData(PATTERN_TINT, patternTint(state.id));
             renderState.addGeckolibData(EYES_TEXTURE, EYE_VARIANTS[(seed / 49) % EYE_VARIANTS.length]);
         }
     }
@@ -232,6 +362,29 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
             float partialTick,
             @Nullable Identifier furTextureOverride
     ) {
+        render(state, poseStack, submitNodeCollector, partialTick, furTextureOverride, null);
+    }
+
+    public static void render(
+            AvatarRenderState state,
+            PoseStack poseStack,
+            SubmitNodeCollector submitNodeCollector,
+            float partialTick,
+            @Nullable Identifier furTextureOverride,
+            WildWerewolfRules.@Nullable WerewolfVariant variantOverride
+    ) {
+        render(state, poseStack, submitNodeCollector, partialTick, furTextureOverride, variantOverride, false);
+    }
+
+    public static void render(
+            AvatarRenderState state,
+            PoseStack poseStack,
+            SubmitNodeCollector submitNodeCollector,
+            float partialTick,
+            @Nullable Identifier furTextureOverride,
+            WildWerewolfRules.@Nullable WerewolfVariant variantOverride,
+            boolean paleToned
+    ) {
         DireFormRenderer renderer = getInstance();
         DireFormAnimatable animatable = DireFormAnimatable.INSTANCE;
 
@@ -242,6 +395,8 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - state.bodyRot));
 
         FUR_OVERRIDE.set(furTextureOverride);
+        VARIANT_OVERRIDE.set(variantOverride);
+        PALE_TONED_OVERRIDE.set(paleToned);
         try {
             renderer.performRenderPass(
                     animatable,
@@ -254,6 +409,8 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
             );
         } finally {
             FUR_OVERRIDE.remove();
+            VARIANT_OVERRIDE.remove();
+            PALE_TONED_OVERRIDE.remove();
         }
 
         poseStack.popPose();

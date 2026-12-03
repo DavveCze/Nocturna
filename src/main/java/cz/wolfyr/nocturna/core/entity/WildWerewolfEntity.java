@@ -69,6 +69,8 @@ public class WildWerewolfEntity extends PathfinderMob {
             SynchedEntityData.defineId(WildWerewolfEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> DATA_LEVEL =
             SynchedEntityData.defineId(WildWerewolfEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_PALE_TONED =
+            SynchedEntityData.defineId(WildWerewolfEntity.class, EntityDataSerializers.BOOLEAN);
 
     private static final Identifier DIRE_SPEED_MODIFIER_ID =
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "wild_werewolf_dire_speed");
@@ -134,6 +136,7 @@ public class WildWerewolfEntity extends PathfinderMob {
         builder.define(DATA_VARIANT_ID, WildWerewolfRules.WerewolfVariant.PALE.id());
         builder.define(DATA_VISUAL_SCALE, 1.0F);
         builder.define(DATA_LEVEL, WildWerewolfRules.MIN_LEVEL);
+        builder.define(DATA_PALE_TONED, false);
     }
 
     @Override
@@ -196,7 +199,13 @@ public class WildWerewolfEntity extends PathfinderMob {
         String biomePath = level.getBiome(this.blockPosition()).unwrapKey()
                 .map(key -> key.identifier().getPath())
                 .orElse("");
-        setVariant(WildWerewolfRules.WerewolfVariant.fromBiomePath(biomePath));
+        WildWerewolfRules.SpawnVariantSelection selection = WildWerewolfRules.selectSpawnVariant(
+                biomePath,
+                level.getRandom().nextDouble(),
+                level.getRandom().nextDouble()
+        );
+        setVariant(selection.variant());
+        setPaleToned(selection.paleToned());
         int npcLevel = WildWerewolfRules.rollSpawnLevel(level.getRandom().nextDouble());
         setWerewolfLevel(npcLevel);
         this.npcSkills = WildWerewolfRules.rollRandomSkills(npcLevel, new java.util.Random(level.getRandom().nextLong()));
@@ -386,6 +395,14 @@ public class WildWerewolfEntity extends PathfinderMob {
         this.entityData.set(DATA_VARIANT_ID, variant.id());
     }
 
+    public boolean isPaleToned() {
+        return this.entityData.get(DATA_PALE_TONED);
+    }
+
+    public void setPaleToned(boolean paleToned) {
+        this.entityData.set(DATA_PALE_TONED, paleToned);
+    }
+
     public float getVisualScale() {
         return this.entityData.get(DATA_VISUAL_SCALE);
     }
@@ -404,6 +421,7 @@ public class WildWerewolfEntity extends PathfinderMob {
         super.addAdditionalSaveData(output);
         output.putBoolean("DireForm", isDireForm());
         output.putInt("VariantId", getVariant().id());
+        output.putBoolean("PaleToned", isPaleToned());
         output.putInt("WerewolfLevel", getWerewolfLevel());
         output.putFloat("VisualScale", getVisualScale());
         output.putInt("SilverProvocationTicks", this.silverProvocationTicks);
@@ -431,6 +449,7 @@ public class WildWerewolfEntity extends PathfinderMob {
         this.entityData.set(DATA_DIRE_FORM, input.getBooleanOr("DireForm", false));
         this.refreshDimensions();
         setVariant(WildWerewolfRules.WerewolfVariant.byId(input.getIntOr("VariantId", 0)));
+        setPaleToned(input.getBooleanOr("PaleToned", false));
         setVisualScale(input.getFloatOr("VisualScale", WildWerewolfRules.visualScaleForLevel(getWerewolfLevel())));
         this.silverProvocationTicks = input.getIntOr("SilverProvocationTicks", 0);
         applyLevelStats(false);
