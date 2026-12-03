@@ -4,6 +4,7 @@ import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.combat.CombatAttackContext;
 import cz.wolfyr.nocturna.core.combat.CombatEventHandler;
 import cz.wolfyr.nocturna.core.combat.DaggerCombatRules;
+import cz.wolfyr.nocturna.core.combat.SilverCombatRules;
 import cz.wolfyr.nocturna.core.entity.ThrownDaggerEntity;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.server.level.ServerLevel;
@@ -148,14 +149,14 @@ public class DaggerItem extends Item {
 
         LivingEntity target = findOffhandTarget(player, DaggerCombatRules.OFFHAND_STRIKE_RANGE);
         if (target != null) {
-            boolean targetIsWerewolf = target.getData(ModAttachments.TRANSFORMATION)
-                    .isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+            boolean targetIsSilverSensitive = SilverCombatRules.isSilverSensitive(target);
             boolean weaponIsSilver = stack.is(ModItems.SILVER_WEAPONS);
-            float damage = DaggerCombatRules.computeOffhandDamage(meleeDamage, targetIsWerewolf, weaponIsSilver);
+            boolean silverApplied = targetIsSilverSensitive && weaponIsSilver;
+            float damage = DaggerCombatRules.computeOffhandDamage(meleeDamage, targetIsSilverSensitive, weaponIsSilver);
 
             boolean hit;
             try (CombatAttackContext.Scope ignored = CombatAttackContext.push(
-                    CombatAttackContext.AttackKind.OFFHAND_DAGGER, player, stack, true)) {
+                    CombatAttackContext.AttackKind.OFFHAND_DAGGER, player, stack, silverApplied)) {
                 hit = target.hurtServer(serverLevel, player.damageSources().playerAttack(player), damage);
             }
             if (hit) {

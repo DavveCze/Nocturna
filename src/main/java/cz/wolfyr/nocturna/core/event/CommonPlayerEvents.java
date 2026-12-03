@@ -816,7 +816,18 @@ public final class CommonPlayerEvents {
 
     @SubscribeEvent
     public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer target)) {
+        LivingEntity entity = event.getEntity();
+        var source = event.getSource();
+        boolean weaponIsSilver = isSilverAttack(source);
+
+        if (SilverCombatRules.isSilverSensitive(entity) && weaponIsSilver && !isSilverAlreadyApplied(source)) {
+            float silverAdjusted = SilverCombatRules.applySilverWeakness(event.getAmount(), true, true);
+            if (silverAdjusted != event.getAmount()) {
+                event.setAmount(silverAdjusted);
+            }
+        }
+
+        if (!(entity instanceof ServerPlayer target)) {
             return;
         }
         PlayerTransformation trans = target.getData(ModAttachments.TRANSFORMATION);
@@ -827,22 +838,6 @@ public final class CommonPlayerEvents {
 
         PlayerProgression prog = target.getData(ModAttachments.PROGRESSION);
         float amount = event.getAmount();
-
-        boolean weaponIsSilver = false;
-        boolean silverAlreadyApplied = false;
-        var source = event.getSource();
-        if (source.getDirectEntity() instanceof cz.wolfyr.nocturna.core.entity.ThrownDaggerEntity thrownDagger) {
-            weaponIsSilver = thrownDagger.getDaggerStack().is(ModItems.SILVER_WEAPONS);
-            silverAlreadyApplied = true;
-        } else if (source.getEntity() instanceof LivingEntity attacker) {
-            var ctx = cz.wolfyr.nocturna.core.combat.CombatAttackContext.currentFor(attacker);
-            ItemStack weapon = ctx != null ? ctx.weaponStack() : attacker.getMainHandItem();
-            weaponIsSilver = !weapon.isEmpty() && weapon.is(ModItems.SILVER_WEAPONS);
-            silverAlreadyApplied = ctx != null && ctx.silverAlreadyApplied();
-        }
-        if (weaponIsSilver && !silverAlreadyApplied) {
-            amount = SilverCombatRules.applySilverWeakness(amount, true, true);
-        }
 
         // Poison & Wither reductions
         boolean isPoison = event.getSource().is(net.minecraft.world.damagesource.DamageTypes.MAGIC)
@@ -879,6 +874,29 @@ public final class CommonPlayerEvents {
                         prog.isCooldownReady(WerewolfSkills.SURVIVAL_INSTINCT))) {
             SkillService.triggerSurvivalInstinct(target);
         }
+    }
+
+    private static boolean isSilverAttack(net.minecraft.world.damagesource.DamageSource source) {
+        if (source.getDirectEntity() instanceof cz.wolfyr.nocturna.core.entity.ThrownDaggerEntity thrownDagger) {
+            return thrownDagger.getDaggerStack().is(ModItems.SILVER_WEAPONS);
+        }
+        if (source.getEntity() instanceof LivingEntity attacker) {
+            var ctx = cz.wolfyr.nocturna.core.combat.CombatAttackContext.currentFor(attacker);
+            ItemStack weapon = ctx != null ? ctx.weaponStack() : attacker.getMainHandItem();
+            return !weapon.isEmpty() && weapon.is(ModItems.SILVER_WEAPONS);
+        }
+        return false;
+    }
+
+    private static boolean isSilverAlreadyApplied(net.minecraft.world.damagesource.DamageSource source) {
+        if (source.getDirectEntity() instanceof cz.wolfyr.nocturna.core.entity.ThrownDaggerEntity) {
+            return true;
+        }
+        if (source.getEntity() instanceof LivingEntity attacker) {
+            var ctx = cz.wolfyr.nocturna.core.combat.CombatAttackContext.currentFor(attacker);
+            return ctx != null && ctx.silverAlreadyApplied();
+        }
+        return false;
     }
 
     @SubscribeEvent

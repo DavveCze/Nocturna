@@ -244,12 +244,7 @@ public class WildWerewolfEntity extends PathfinderMob {
                 ? cz.wolfyr.nocturna.core.combat.CombatAttackContext.currentFor(attacker)
                 : null;
         boolean hitBySilver = isSilverDamageSource(source, ctx);
-        boolean silverAlreadyApplied = (source.getDirectEntity() instanceof ThrownDaggerEntity)
-                || (ctx != null && ctx.silverAlreadyApplied());
         if (hitBySilver) {
-            if (!silverAlreadyApplied) {
-                amount = SilverCombatRules.applySilverWeakness(amount, true, true);
-            }
             this.silverProvocationTicks = 300; // 15 seconds of provocation
             if (!isDireForm()) {
                 setDireForm(true);

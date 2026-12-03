@@ -27,6 +27,41 @@ public final class WeaponRules {
     }
 
     /**
+     * Computes the attacker/weapon restriction multiplier (independent of target weaknesses).
+     */
+    public static float calculateAttackerWeaponMultiplier(
+            WeaponRequirement requirement,
+            boolean isCreative,
+            boolean isHunter,
+            boolean hasOffhandItem
+    ) {
+        float multiplier = 1.0F;
+
+        if (requirement.access() == WeaponAccess.HUNTER_EXCLUSIVE && !isCreative && !isHunter) {
+            multiplier *= UNTRAINED_HUNTER_WEAPON_MULTIPLIER;
+        }
+
+        if (requirement.style() == WeaponStyle.TWO_HANDED && hasOffhandItem) {
+            multiplier *= TWO_HANDED_OFFHAND_MULTIPLIER;
+        }
+
+        return multiplier;
+    }
+
+    /**
+     * Computes the target-specific weapon multiplier (e.g., undead/spirit bonus).
+     */
+    public static float calculateTargetWeaponMultiplier(
+            WeaponRequirement requirement,
+            boolean isUndeadOrSpirit
+    ) {
+        if (isUndeadOrSpirit && requirement.undeadMultiplier() > 1.0F) {
+            return requirement.undeadMultiplier();
+        }
+        return 1.0F;
+    }
+
+    /**
      * Computes the final damage multiplier for a weapon attack.
      *
      * @param requirement       weapon specification
@@ -43,21 +78,19 @@ public final class WeaponRules {
             boolean hasOffhandItem,
             boolean isUndeadOrSpirit
     ) {
-        float multiplier = 1.0F;
+        return calculateAttackerWeaponMultiplier(requirement, isCreative, isHunter, hasOffhandItem)
+                * calculateTargetWeaponMultiplier(requirement, isUndeadOrSpirit);
+    }
 
-        if (requirement.access() == WeaponAccess.HUNTER_EXCLUSIVE && !isCreative && !isHunter) {
-            multiplier *= UNTRAINED_HUNTER_WEAPON_MULTIPLIER;
+    /**
+     * Computes the pre-defense, pre-target-weakness base damage for secondary cleave hits:
+     * 50% of the original attack damage with attacker/weapon restrictions applied once.
+     */
+    public static float calculateCleaveBaseDamage(float originalAttackDamage, float attackerWeaponMultiplier) {
+        if (originalAttackDamage <= 0.0F || attackerWeaponMultiplier <= 0.0F) {
+            return 0.0F;
         }
-
-        if (requirement.style() == WeaponStyle.TWO_HANDED && hasOffhandItem) {
-            multiplier *= TWO_HANDED_OFFHAND_MULTIPLIER;
-        }
-
-        if (isUndeadOrSpirit && requirement.undeadMultiplier() > 1.0F) {
-            multiplier *= requirement.undeadMultiplier();
-        }
-
-        return multiplier;
+        return Math.max(0.0F, originalAttackDamage * attackerWeaponMultiplier * 0.5F);
     }
 
     /**

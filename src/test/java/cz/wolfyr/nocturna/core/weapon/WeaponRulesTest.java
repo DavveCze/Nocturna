@@ -119,15 +119,23 @@ class WeaponRulesTest {
     }
 
     @Test
-    void testCombatAttackContextNestedScopeAndCleanup() {
-        try (var outer = cz.wolfyr.nocturna.core.combat.CombatAttackContext.push(
-                cz.wolfyr.nocturna.core.combat.CombatAttackContext.AttackKind.OFFHAND_DAGGER, null, null, true)) {
-            try (var inner = cz.wolfyr.nocturna.core.combat.CombatAttackContext.push(
-                    cz.wolfyr.nocturna.core.combat.CombatAttackContext.AttackKind.CLEAVE, null, null, false)) {
-                assertNotNull(inner);
-            }
-            assertNotNull(outer);
-        }
-        assertNull(cz.wolfyr.nocturna.core.combat.CombatAttackContext.currentFor(null));
+    void testCleaveBaseUsesOriginalDamageAndAttackerWeaponRestrictionsOnly() {
+        WeaponRequirement greatsword = WeaponRequirement.hunter(
+                WeaponStyle.TWO_HANDED, true, 0.0F, true, 0.0F, 1.30F, 12.0F, 4
+        );
+
+        // Trained hunter, no offhand -> attacker/weapon multiplier = 1.0 (undead bonus excluded from base)
+        float trainedMult = WeaponRules.calculateAttackerWeaponMultiplier(greatsword, false, true, false);
+        assertEquals(1.0F, trainedMult, 0.001F);
+        assertEquals(6.0F, WeaponRules.calculateCleaveBaseDamage(12.0F, trainedMult), 0.001F);
+
+        // Untrained non-hunter with offhand -> 0.50 * 0.75 = 0.375 applied once; 50% cleave = 2.25
+        float untrainedOffhandMult = WeaponRules.calculateAttackerWeaponMultiplier(greatsword, false, false, true);
+        assertEquals(0.375F, untrainedOffhandMult, 0.001F);
+        assertEquals(2.25F, WeaponRules.calculateCleaveBaseDamage(12.0F, untrainedOffhandMult), 0.001F);
+
+        // Target-specific undead multiplier evaluated separately per target
+        assertEquals(1.30F, WeaponRules.calculateTargetWeaponMultiplier(greatsword, true), 0.001F);
+        assertEquals(1.0F, WeaponRules.calculateTargetWeaponMultiplier(greatsword, false), 0.001F);
     }
 }

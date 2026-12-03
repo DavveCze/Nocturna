@@ -91,13 +91,9 @@ public final class CombatEventHandler {
                 if (mainHand.getItem() instanceof NocturnaWeaponItem weaponItem) {
                     WeaponRequirement req = weaponItem.getRequirement();
                     boolean isCreative = attacker instanceof ServerPlayer sp && sp.isCreative();
-                    boolean isHunter = attacker instanceof HunterEntity
-                            || (attacker instanceof ServerPlayer sp && WeaponRules.isHunterTrained(
-                                    sp.getData(ModAttachments.TRANSFORMATION).getArchetypeId().orElse(null)));
+                    boolean isHunter = isHunterAttacker(attacker);
                     boolean hasOffhand = !attacker.getOffhandItem().isEmpty();
-                    boolean isUndeadOrSpirit = target.is(EntityTypeTags.UNDEAD)
-                            || target instanceof Vex
-                            || target instanceof Allay;
+                    boolean isUndeadOrSpirit = isUndeadOrSpirit(target);
 
                     float multiplier = WeaponRules.calculateDamageMultiplier(
                             req, isCreative, isHunter, hasOffhand, isUndeadOrSpirit
@@ -112,6 +108,15 @@ public final class CombatEventHandler {
                                 true
                         );
                     }
+                }
+            } else if (ctx.kind() == CombatAttackContext.AttackKind.CLEAVE
+                    && ctx.weaponStack().getItem() instanceof NocturnaWeaponItem weaponItem) {
+                float targetMultiplier = WeaponRules.calculateTargetWeaponMultiplier(
+                        weaponItem.getRequirement(),
+                        isUndeadOrSpirit(target)
+                );
+                if (targetMultiplier != 1.0F) {
+                    event.setNewDamage(WeaponRules.applyDamageMultiplier(event.getNewDamage(), targetMultiplier));
                 }
             }
         }
@@ -235,7 +240,7 @@ public final class CombatEventHandler {
         if (ctx == null) {
             ItemStack mainHand = livingAttacker.getMainHandItem();
             if (mainHand.getItem() instanceof NocturnaWeaponItem weaponItem) {
-                applyWeaponEffects(livingAttacker, target, mainHand, weaponItem.getRequirement(), inflictedDamage);
+                applyWeaponEffects(livingAttacker, target, mainHand, weaponItem.getRequirement(), event.getOriginalDamage());
             }
         }
 
@@ -341,7 +346,7 @@ public final class CombatEventHandler {
             LivingEntity target,
             ItemStack weaponStack,
             WeaponRequirement req,
-            float inflictedDamage
+            float originalAttackDamage
     ) {
         if (req.bleedChance() > 0.0F && attacker.getRandom().nextFloat() < req.bleedChance()) {
             target.addEffect(new MobEffectInstance(ModMobEffects.BLEEDING, 60, 0));
@@ -354,7 +359,13 @@ public final class CombatEventHandler {
         }
 
         if (req.cleave() && target.level() instanceof ServerLevel serverLevel) {
-            float cleaveDamage = inflictedDamage * 0.5F;
+            boolean isCreative = attacker instanceof ServerPlayer sp && sp.isCreative();
+            boolean isHunter = isHunterAttacker(attacker);
+            boolean hasOffhand = !attacker.getOffhandItem().isEmpty();
+            float attackerWeaponMultiplier = WeaponRules.calculateAttackerWeaponMultiplier(
+                    req, isCreative, isHunter, hasOffhand
+            );
+            float cleaveDamage = WeaponRules.calculateCleaveBaseDamage(originalAttackDamage, attackerWeaponMultiplier);
             if (cleaveDamage > 0.0F) {
                 AABB area = target.getBoundingBox().inflate(2.0D);
                 List<LivingEntity> nearby = serverLevel.getEntitiesOfClass(
@@ -375,6 +386,18 @@ public final class CombatEventHandler {
                 }
             }
         }
+    }
+
+    private static boolean isHunterAttacker(LivingEntity attacker) {
+        return attacker instanceof HunterEntity
+                || (attacker instanceof ServerPlayer sp && WeaponRules.isHunterTrained(
+                        sp.getData(ModAttachments.TRANSFORMATION).getArchetypeId().orElse(null)));
+    }
+
+    private static boolean isUndeadOrSpirit(LivingEntity target) {
+        return target.is(EntityTypeTags.UNDEAD)
+                || target instanceof Vex
+                || target instanceof Allay;
     }
 
     private CombatEventHandler() {}

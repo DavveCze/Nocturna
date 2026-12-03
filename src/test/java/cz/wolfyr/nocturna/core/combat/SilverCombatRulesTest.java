@@ -4,8 +4,18 @@ import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SilverCombatRulesTest {
+
+    @Test
+    void silverSensitivityCoversBothWildWerewolfAndWerewolfArchetype() {
+        assertTrue(SilverCombatRules.isSilverSensitiveTarget(true, false));
+        assertTrue(SilverCombatRules.isSilverSensitiveTarget(false, true));
+        assertTrue(SilverCombatRules.isSilverSensitiveTarget(true, true));
+        assertFalse(SilverCombatRules.isSilverSensitiveTarget(false, false));
+    }
 
     @Test
     void werewolfHitBySilverWeaponReceivesMultipliedDamage() {

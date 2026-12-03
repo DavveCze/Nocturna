@@ -3,6 +3,7 @@ package cz.wolfyr.nocturna.core.entity;
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.combat.CombatEventHandler;
 import cz.wolfyr.nocturna.core.combat.DaggerCombatRules;
+import cz.wolfyr.nocturna.core.combat.SilverCombatRules;
 import cz.wolfyr.nocturna.core.item.DaggerItem;
 import cz.wolfyr.nocturna.core.item.ModItems;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
@@ -84,10 +85,9 @@ public class ThrownDaggerEntity extends AbstractArrow implements ItemSupplier {
         boolean appliesBleeding = !(stack.getItem() instanceof DaggerItem dagger) || dagger.appliesBleeding();
 
         if (level() instanceof ServerLevel serverLevel) {
-            boolean targetIsWerewolf = target instanceof LivingEntity living
-                    && living.getData(ModAttachments.TRANSFORMATION).isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+            boolean targetIsSilverSensitive = SilverCombatRules.isSilverSensitive(target);
             boolean weaponIsSilver = stack.is(ModItems.SILVER_WEAPONS);
-            float damage = DaggerCombatRules.computeThrownDamage(baseThrownDamage, targetIsWerewolf, weaponIsSilver);
+            float damage = DaggerCombatRules.computeThrownDamage(baseThrownDamage, targetIsSilverSensitive, weaponIsSilver);
             DamageSource source = damageSources().thrown(this, getOwner());
 
             if (target.hurtServer(serverLevel, source, damage)) {
