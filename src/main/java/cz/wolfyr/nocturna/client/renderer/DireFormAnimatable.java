@@ -30,6 +30,8 @@ import org.jspecify.annotations.Nullable;
  */
 public class DireFormAnimatable implements GeoAnimatable {
     public static final DireFormAnimatable INSTANCE = new DireFormAnimatable();
+    /** Isolated animatable instance for 3D GUI previews so preview animations never leak to world entities. */
+    public static final DireFormAnimatable PREVIEW_INSTANCE = new DireFormAnimatable();
 
     public static final RawAnimation IDLE_ANIM       = RawAnimation.begin().thenLoop("animation.werewolf_beast.idle");
     public static final RawAnimation WALK_ANIM       = RawAnimation.begin().thenLoop("animation.werewolf_beast.walk");

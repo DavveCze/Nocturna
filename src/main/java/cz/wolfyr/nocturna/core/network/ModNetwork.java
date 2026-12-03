@@ -44,6 +44,16 @@ public final class ModNetwork {
                 SelectHiddenPassivePayload.STREAM_CODEC,
                 SelectHiddenPassivePayload::handle
         );
+        registrar.playToServer(
+                SaveWerewolfAppearancePayload.TYPE,
+                SaveWerewolfAppearancePayload.STREAM_CODEC,
+                SaveWerewolfAppearancePayload::handle
+        );
+        registrar.playToClient(
+                SaveWerewolfAppearanceResultPayload.TYPE,
+                SaveWerewolfAppearanceResultPayload.STREAM_CODEC,
+                SaveWerewolfAppearanceResultPayload::handle
+        );
     }
 
     private ModNetwork() {}

@@ -41,6 +41,7 @@ public final class Nocturna {
         if (net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT) {
             modEventBus.addListener(cz.wolfyr.nocturna.client.event.ClientModEvents::onRegisterKeyMappings);
             modEventBus.addListener(cz.wolfyr.nocturna.client.event.ClientModEvents::onRegisterRenderers);
+            modEventBus.addListener(cz.wolfyr.nocturna.client.event.ClientModEvents::onRegisterPictureInPictureRenderers);
         }
 
         // Register gameplay lifecycle and command listeners on the game event bus

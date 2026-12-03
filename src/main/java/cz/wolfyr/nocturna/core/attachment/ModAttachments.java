@@ -54,5 +54,18 @@ public final class ModAttachments {
                     .build()
     );
 
+    /**
+     * Public werewolf cosmetic appearance attachment shared across Wolf and Dire forms.
+     * Synchronized to all tracking clients and preserved across death and respawn.
+     */
+    public static final Supplier<AttachmentType<PlayerWerewolfAppearance>> WEREWOLF_APPEARANCE = ATTACHMENT_TYPES.register(
+            "player_werewolf_appearance",
+            () -> AttachmentType.builder(() -> PlayerWerewolfAppearance.DEFAULT)
+                    .serialize(PlayerWerewolfAppearance.MAP_CODEC)
+                    .copyOnDeath()
+                    .sync((holder, to) -> true, PlayerWerewolfAppearance.STREAM_CODEC)
+                    .build()
+    );
+
     private ModAttachments() {}
 }

@@ -50,6 +50,7 @@ public class CodexScreen extends Screen {
     private Button entriesTabButton;
     private Button prevButton;
     private Button nextButton;
+    private Button appearanceButton;
     private final List<Button> dynamicButtons = new ArrayList<>();
 
     public CodexScreen() {
@@ -102,6 +103,14 @@ public class CodexScreen extends Screen {
                 }).bounds(left + PANEL_WIDTH - 38, buttonY, 24, 20).build()
         );
 
+        this.appearanceButton = this.addRenderableWidget(
+                Button.builder(Component.translatable("screen.nocturna.codex.appearance"), button -> {
+                    if (isWerewolfPlayer()) {
+                        Minecraft.getInstance().setScreen(new WerewolfAppearanceScreen(this));
+                    }
+                }).bounds(left + PANEL_WIDTH - 96, buttonY, 82, 20).build()
+        );
+
         updateButtons();
     }
 
@@ -147,7 +156,21 @@ public class CodexScreen extends Screen {
             this.nextButton.visible = entriesActive;
             this.nextButton.active = entriesActive && this.currentPage < unlocked.size() - 1;
         }
+        if (this.appearanceButton != null) {
+            boolean showAppearance = !entriesActive && isWerewolfPlayer();
+            this.appearanceButton.visible = showAppearance;
+            this.appearanceButton.active = showAppearance;
+        }
         rebuildDynamicQuestButtons();
+    }
+
+    private boolean isWerewolfPlayer() {
+        var player = Minecraft.getInstance().player;
+        if (player == null) {
+            return false;
+        }
+        PlayerTransformation trans = player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
+        return trans != null && trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
     }
 
     private void rebuildDynamicQuestButtons() {

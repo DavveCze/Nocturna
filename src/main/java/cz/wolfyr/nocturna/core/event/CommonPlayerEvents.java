@@ -134,6 +134,7 @@ public final class CommonPlayerEvents {
             player.refreshDimensions();
             player.syncData(ModAttachments.TRANSFORMATION);
             player.syncData(ModAttachments.PROGRESSION);
+            player.syncData(ModAttachments.WEREWOLF_APPEARANCE);
 
             if (NOT_WORTHY_RESPAWN_PLAYERS.remove(player.getUUID())) {
                 player.sendSystemMessage(Component.translatable("message.nocturna.werewolf.not_worthy"), false);
@@ -172,6 +173,7 @@ public final class CommonPlayerEvents {
             player.syncData(ModAttachments.TRANSFORMATION);
             player.syncData(ModAttachments.PROGRESSION);
             player.syncData(ModAttachments.QUESTS);
+            player.syncData(ModAttachments.WEREWOLF_APPEARANCE);
         }
     }
 
@@ -188,6 +190,7 @@ public final class CommonPlayerEvents {
             SkillService.removePackSpiritModifiers(player);
             SkillService.resetCarnageStacks(player);
             PENDANT_RECHARGE_TRACKER.reset(player.getUUID());
+            cz.wolfyr.nocturna.core.network.SaveWerewolfAppearancePayload.clearRateLimit(player.getUUID());
         }
     }
 
@@ -213,6 +216,7 @@ public final class CommonPlayerEvents {
     public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             TransformationManager.syncLunarModifiers(player);
+            player.syncData(ModAttachments.WEREWOLF_APPEARANCE);
         }
     }
 

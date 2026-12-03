@@ -46,5 +46,12 @@ public final class NocturnaKeyMappings {
             CATEGORY
     );
 
+    public static final KeyMapping OPEN_APPEARANCE_EDITOR = new KeyMapping(
+            "key.nocturna.appearance_editor",
+            KeyConflictContext.IN_GAME,
+            InputConstants.UNKNOWN,
+            CATEGORY
+    );
+
     private NocturnaKeyMappings() {}
 }

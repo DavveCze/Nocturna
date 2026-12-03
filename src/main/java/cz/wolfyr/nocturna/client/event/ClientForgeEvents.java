@@ -5,6 +5,7 @@ import cz.wolfyr.nocturna.client.renderer.DireFormRenderer;
 import cz.wolfyr.nocturna.client.renderer.WolfFormRenderer;
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
+import cz.wolfyr.nocturna.core.attachment.PlayerWerewolfAppearance;
 import cz.wolfyr.nocturna.core.network.ToggleFormPayload;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.client.Minecraft;
@@ -127,6 +128,18 @@ public final class ClientForgeEvents {
             );
         }
 
+        // Process key press to open werewolf appearance editor
+        while (NocturnaKeyMappings.OPEN_APPEARANCE_EDITOR.consumeClick()) {
+            PlayerTransformation trans = mc.player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
+            if (trans != null && trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+                mc.setScreen(new cz.wolfyr.nocturna.client.gui.WerewolfAppearanceScreen());
+            } else {
+                mc.player.sendOverlayMessage(
+                        net.minecraft.network.chat.Component.translatable("message.nocturna.not_werewolf")
+                );
+            }
+        }
+
         // Refresh player dimensions whenever transformation form changes
         PlayerTransformation trans = mc.player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
         Identifier currentForm = trans != null ? trans.getActiveFormId() : NocturnaConstants.FORM_HUMAN;
@@ -210,8 +223,8 @@ public final class ClientForgeEvents {
                 player.refreshDimensions();
             }
 
-            // Render custom AdultWolfModel with our werewolf wolf texture
-            WolfFormRenderer.renderWolf(renderState, event.getPoseStack(), event.getSubmitNodeCollector());
+            PlayerWerewolfAppearance appearance = player.getExistingDataOrNull(ModAttachments.WEREWOLF_APPEARANCE);
+            WolfFormRenderer.renderWolf(renderState, appearance, event.getPoseStack(), event.getSubmitNodeCollector());
         } else if (isDire) {
             // Cancel vanilla humanoid player rendering
             event.setCanceled(true);
@@ -221,8 +234,8 @@ public final class ClientForgeEvents {
                 player.refreshDimensions();
             }
 
-            // Render custom GeckoLib 5 model & animations
-            DireFormRenderer.render(renderState, event.getPoseStack(), event.getSubmitNodeCollector(), event.getPartialTick());
+            PlayerWerewolfAppearance appearance = player.getExistingDataOrNull(ModAttachments.WEREWOLF_APPEARANCE);
+            DireFormRenderer.render(renderState, appearance, event.getPoseStack(), event.getSubmitNodeCollector(), event.getPartialTick());
         } else {
             // Reverted to human: ensure dimensions and eye height are restored if still altered
             if (player.getBbHeight() < 1.5F || player.getBbHeight() > 2.0F) {

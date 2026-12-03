@@ -9,6 +9,8 @@ import com.geckolib.renderer.base.RenderPassInfo;
 import com.geckolib.renderer.layer.builtin.TextureLayerGeoLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import cz.wolfyr.nocturna.core.appearance.WerewolfAppearanceOptions;
+import cz.wolfyr.nocturna.core.attachment.PlayerWerewolfAppearance;
 import cz.wolfyr.nocturna.core.entity.WildWerewolfRules;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import org.jspecify.annotations.Nullable;
@@ -100,11 +102,15 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
         return Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/" + name + ".png");
     }
 
+    private static final int PREVIEW_ENTITY_ID = -1000;
+
     private static final Map<Integer, Integer> activeHowls = new ConcurrentHashMap<>();
     private static final Map<Integer, Integer> activeAware = new ConcurrentHashMap<>();
     private static final ThreadLocal<@Nullable Identifier> FUR_OVERRIDE = new ThreadLocal<>();
     private static final ThreadLocal<WildWerewolfRules.@Nullable WerewolfVariant> VARIANT_OVERRIDE = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> PALE_TONED_OVERRIDE = new ThreadLocal<>();
+    private static final ThreadLocal<@Nullable PlayerWerewolfAppearance> APPEARANCE_OVERRIDE = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> PREVIEW_MODE = new ThreadLocal<>();
 
     private static DireFormRenderer instance;
 
@@ -278,6 +284,10 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
         if (state == null) {
             return 0xFFFFFFFF;
         }
+        PlayerWerewolfAppearance appearance = APPEARANCE_OVERRIDE.get();
+        if (appearance != null) {
+            return WerewolfAppearanceOptions.furTintArgb(appearance.furTintId());
+        }
         return furTint(state.id, VARIANT_OVERRIDE.get(), Boolean.TRUE.equals(PALE_TONED_OVERRIDE.get()));
     }
 
@@ -318,14 +328,15 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
     public void addRenderData(DireFormAnimatable animatable, AvatarRenderState state, GeoRenderState.Impl renderState, float partialTick) {
         super.addRenderData(animatable, state, renderState, partialTick);
         if (state != null) {
-            boolean isDead = isDeadState(state.deathTime);
-            boolean isMoving = !isDead && state.walkAnimationSpeed > 0.05F;
-            boolean isCrouching = !isDead && state.hasPose(Pose.CROUCHING);
-            boolean isAttacking = !isDead && state.attackTime > 0.0F;
-            boolean isHowling = !isDead && activeHowls.getOrDefault((int) state.id, 0) > 0;
-            boolean isAware = !isDead && activeAware.getOrDefault((int) state.id, 0) > 0;
+            boolean isPreview = Boolean.TRUE.equals(PREVIEW_MODE.get());
+            boolean isDead = !isPreview && isDeadState(state.deathTime);
+            boolean isMoving = !isPreview && !isDead && state.walkAnimationSpeed > 0.05F;
+            boolean isCrouching = !isPreview && !isDead && state.hasPose(Pose.CROUCHING);
+            boolean isAttacking = !isPreview && !isDead && state.attackTime > 0.0F;
+            boolean isHowling = !isPreview && !isDead && activeHowls.getOrDefault((int) state.id, 0) > 0;
+            boolean isAware = !isPreview && !isDead && activeAware.getOrDefault((int) state.id, 0) > 0;
             boolean isSprinting = false;
-            if (!isDead) {
+            if (!isPreview && !isDead) {
                 Minecraft mc = Minecraft.getInstance();
                 if (mc.level != null) {
                     Entity entity = mc.level.getEntity((int) state.id);
@@ -346,15 +357,35 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
             renderState.addGeckolibData(IS_AWARE, isAware);
             renderState.addGeckolibData(IS_HOWLING, isHowling);
 
-            int seed = Math.abs((int) state.id);
-            Identifier furOverride = FUR_OVERRIDE.get();
-            renderState.addGeckolibData(
-                    DireFormModel.FUR_TEXTURE,
-                    furOverride != null ? furOverride : FUR_VARIANTS[seed % FUR_VARIANTS.length]
-            );
-            renderState.addGeckolibData(PATTERN_TEXTURE, PATTERN_VARIANTS[(seed / 7) % PATTERN_VARIANTS.length]);
-            renderState.addGeckolibData(PATTERN_TINT, patternTint(state.id));
-            renderState.addGeckolibData(EYES_TEXTURE, EYE_VARIANTS[(seed / 49) % EYE_VARIANTS.length]);
+            PlayerWerewolfAppearance appearance = APPEARANCE_OVERRIDE.get();
+            if (appearance != null) {
+                renderState.addGeckolibData(
+                        DireFormModel.FUR_TEXTURE,
+                        WerewolfAppearanceOptions.direFurTexture(appearance.furId())
+                );
+                renderState.addGeckolibData(
+                        PATTERN_TEXTURE,
+                        WerewolfAppearanceOptions.direPatternTexture(appearance.patternId())
+                );
+                renderState.addGeckolibData(
+                        PATTERN_TINT,
+                        WerewolfAppearanceOptions.patternTintArgb(appearance.patternTintId())
+                );
+                renderState.addGeckolibData(
+                        EYES_TEXTURE,
+                        WerewolfAppearanceOptions.direEyeTexture(appearance.eyeId())
+                );
+            } else {
+                int seed = Math.abs((int) state.id);
+                Identifier furOverride = FUR_OVERRIDE.get();
+                renderState.addGeckolibData(
+                        DireFormModel.FUR_TEXTURE,
+                        furOverride != null ? furOverride : FUR_VARIANTS[seed % FUR_VARIANTS.length]
+                );
+                renderState.addGeckolibData(PATTERN_TEXTURE, PATTERN_VARIANTS[(seed / 7) % PATTERN_VARIANTS.length]);
+                renderState.addGeckolibData(PATTERN_TINT, patternTint(state.id));
+                renderState.addGeckolibData(EYES_TEXTURE, EYE_VARIANTS[(seed / 49) % EYE_VARIANTS.length]);
+            }
         }
     }
 
@@ -390,7 +421,62 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
     }
 
     public static void render(AvatarRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, float partialTick) {
-        render(state, poseStack, submitNodeCollector, partialTick, null);
+        render(state, PlayerWerewolfAppearance.DEFAULT, poseStack, submitNodeCollector, partialTick);
+    }
+
+    public static void render(
+            AvatarRenderState state,
+            @Nullable PlayerWerewolfAppearance appearance,
+            PoseStack poseStack,
+            SubmitNodeCollector submitNodeCollector,
+            float partialTick
+    ) {
+        PlayerWerewolfAppearance resolved = appearance != null ? appearance : PlayerWerewolfAppearance.DEFAULT;
+        APPEARANCE_OVERRIDE.set(resolved);
+        try {
+            render(state, poseStack, submitNodeCollector, partialTick, null, null, false);
+        } finally {
+            APPEARANCE_OVERRIDE.remove();
+        }
+    }
+
+    /**
+     * Renders an isolated neutral Dire Form idle preview for GUI screens using
+     * {@link DireFormAnimatable#PREVIEW_INSTANCE} and a dedicated preview ID so
+     * world entity animations and state are never shared or modified.
+     */
+    public static void renderPreview(
+            PlayerWerewolfAppearance appearance,
+            float ageInTicks,
+            PoseStack poseStack,
+            SubmitNodeCollector submitNodeCollector
+    ) {
+        PlayerWerewolfAppearance resolved = appearance != null ? appearance : PlayerWerewolfAppearance.DEFAULT;
+        DireFormRenderer renderer = getInstance();
+
+        final int fullBright = 0x00F000F0;
+        AvatarRenderState previewState = new AvatarRenderState();
+        previewState.id = PREVIEW_ENTITY_ID;
+        previewState.ageInTicks = ageInTicks;
+        previewState.scale = 1.0F;
+        previewState.lightCoords = fullBright;
+
+        PREVIEW_MODE.set(Boolean.TRUE);
+        APPEARANCE_OVERRIDE.set(resolved);
+        try {
+            renderer.performRenderPass(
+                    DireFormAnimatable.PREVIEW_INSTANCE,
+                    previewState,
+                    poseStack,
+                    submitNodeCollector,
+                    new CameraRenderState(),
+                    fullBright,
+                    0.0F
+            );
+        } finally {
+            APPEARANCE_OVERRIDE.remove();
+            PREVIEW_MODE.remove();
+        }
     }
 
     public static void render(

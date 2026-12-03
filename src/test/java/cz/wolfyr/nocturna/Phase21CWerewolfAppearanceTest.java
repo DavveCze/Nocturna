@@ -1,0 +1,284 @@
+package cz.wolfyr.nocturna;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.DataResult;
+import cz.wolfyr.nocturna.core.appearance.WerewolfAppearanceOptions;
+import cz.wolfyr.nocturna.core.attachment.PlayerWerewolfAppearance;
+import cz.wolfyr.nocturna.core.entity.WildWerewolfRules;
+import cz.wolfyr.nocturna.core.network.SaveWerewolfAppearancePayload;
+import cz.wolfyr.nocturna.core.network.SaveWerewolfAppearanceResultPayload;
+import cz.wolfyr.nocturna.client.renderer.DireFormRenderer;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.io.FileReader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class Phase21CWerewolfAppearanceTest {
+
+    @Test
+    @DisplayName("Default appearance has valid canonical identifiers and is immutable under draft edits")
+    void testDefaultsAndDraftImmutability() {
+        PlayerWerewolfAppearance original = PlayerWerewolfAppearance.DEFAULT;
+        assertEquals("default", original.furId());
+        assertEquals("neutral", original.furTintId());
+        assertEquals("none", original.patternId());
+        assertEquals("neutral", original.patternTintId());
+        assertEquals("yellow", original.eyeId());
+        assertTrue(WerewolfAppearanceOptions.isValidCombination(
+                original.furId(), original.furTintId(), original.patternId(), original.patternTintId(), original.eyeId()
+        ));
+
+        PlayerWerewolfAppearance draft = original
+                .withFur("woods")
+                .withFurTint("warm_ivory")
+                .withPattern("brindle")
+                .withPatternTint("ice")
+                .withEye("blue");
+
+        assertEquals("default", original.furId());
+        assertEquals("neutral", original.furTintId());
+        assertEquals("none", original.patternId());
+        assertEquals("neutral", original.patternTintId());
+        assertEquals("yellow", original.eyeId());
+
+        assertEquals("woods", draft.furId());
+        assertEquals("warm_ivory", draft.furTintId());
+        assertEquals("brindle", draft.patternId());
+        assertEquals("ice", draft.patternTintId());
+        assertEquals("blue", draft.eyeId());
+    }
+
+    @Test
+    @DisplayName("NBT persistence round-trip preserves valid appearance and tolerates missing or unknown fields")
+    void testPersistenceRoundTripAndTolerantFallback() {
+        PlayerWerewolfAppearance custom = PlayerWerewolfAppearance.tryCreateStrict(
+                "chestnut", "cream", "dorsal_stripe", "oat", "violet"
+        ).orElseThrow();
+
+        DataResult<Tag> encoded = PlayerWerewolfAppearance.CODEC.encodeStart(NbtOps.INSTANCE, custom);
+        assertTrue(encoded.result().isPresent(), "Encoding appearance to NBT should succeed");
+
+        DataResult<PlayerWerewolfAppearance> decoded = PlayerWerewolfAppearance.CODEC.parse(NbtOps.INSTANCE, encoded.result().get());
+        assertTrue(decoded.result().isPresent(), "Decoding appearance from NBT should succeed");
+        assertEquals(custom, decoded.result().get());
+
+        // Missing optional fields fall back to canonical defaults
+        CompoundTag partialTag = new CompoundTag();
+        partialTag.putString("fur", "black");
+        PlayerWerewolfAppearance partialDecoded = PlayerWerewolfAppearance.CODEC.parse(NbtOps.INSTANCE, partialTag)
+                .result().orElseThrow();
+        assertEquals("black", partialDecoded.furId());
+        assertEquals(PlayerWerewolfAppearance.DEFAULT.furTintId(), partialDecoded.furTintId());
+        assertEquals(PlayerWerewolfAppearance.DEFAULT.patternId(), partialDecoded.patternId());
+        assertEquals(PlayerWerewolfAppearance.DEFAULT.patternTintId(), partialDecoded.patternTintId());
+        assertEquals(PlayerWerewolfAppearance.DEFAULT.eyeId(), partialDecoded.eyeId());
+
+        // Unknown / removed identifiers fall back safely without throwing
+        CompoundTag legacyTag = new CompoundTag();
+        legacyTag.putString("fur", "removed_fur_v0");
+        legacyTag.putString("fur_tint", "invalid_rgb");
+        legacyTag.putString("pattern", "nonexistent_pattern");
+        legacyTag.putString("pattern_tint", "bad_tint");
+        legacyTag.putString("eyes", "rainbow");
+        PlayerWerewolfAppearance legacyDecoded = PlayerWerewolfAppearance.CODEC.parse(NbtOps.INSTANCE, legacyTag)
+                .result().orElseThrow();
+        assertEquals(PlayerWerewolfAppearance.DEFAULT, legacyDecoded);
+    }
+
+    @Test
+    @DisplayName("Network StreamCodec round-trips attachment, C2S save request, and S2C result payloads")
+    void testNetworkStreamCodecRoundTrip() {
+        PlayerWerewolfAppearance original = PlayerWerewolfAppearance.tryCreateStrict(
+                "ashen", "frost", "mask", "steel", "red"
+        ).orElseThrow();
+
+        ByteBuf attachmentBuf = Unpooled.buffer();
+        PlayerWerewolfAppearance.STREAM_CODEC.encode(attachmentBuf, original);
+        PlayerWerewolfAppearance decodedAttachment = PlayerWerewolfAppearance.STREAM_CODEC.decode(attachmentBuf);
+        assertEquals(original, decodedAttachment);
+
+        SaveWerewolfAppearancePayload savePayload = new SaveWerewolfAppearancePayload(original);
+        ByteBuf saveBuf = Unpooled.buffer();
+        SaveWerewolfAppearancePayload.STREAM_CODEC.encode(saveBuf, savePayload);
+        SaveWerewolfAppearancePayload decodedSave = SaveWerewolfAppearancePayload.STREAM_CODEC.decode(saveBuf);
+        assertEquals(savePayload, decodedSave);
+
+        SaveWerewolfAppearanceResultPayload resultPayload = new SaveWerewolfAppearanceResultPayload(
+                false, SaveWerewolfAppearancePayload.REASON_INVALID
+        );
+        ByteBuf resultBuf = Unpooled.buffer();
+        SaveWerewolfAppearanceResultPayload.STREAM_CODEC.encode(resultBuf, resultPayload);
+        SaveWerewolfAppearanceResultPayload decodedResult = SaveWerewolfAppearanceResultPayload.STREAM_CODEC.decode(resultBuf);
+        assertEquals(resultPayload, decodedResult);
+    }
+
+    @Test
+    @DisplayName("Strict server validation rejects non-werewolves, rate-limited requests, and invalid identifiers")
+    void testStrictServerValidation() {
+        // Non-werewolf rejected
+        var nonWerewolf = SaveWerewolfAppearancePayload.evaluateSaveRequest(
+                false, 10_000L, null, "black", "neutral", "none", "neutral", "yellow"
+        );
+        assertFalse(nonWerewolf.accepted());
+        assertEquals(SaveWerewolfAppearancePayload.REASON_NOT_WEREWOLF, nonWerewolf.reasonCode());
+        assertNull(nonWerewolf.validatedAppearance());
+
+        // Rate-limited rejected
+        var rateLimited = SaveWerewolfAppearancePayload.evaluateSaveRequest(
+                true, 10_200L, 10_000L, "black", "neutral", "none", "neutral", "yellow"
+        );
+        assertFalse(rateLimited.accepted());
+        assertEquals(SaveWerewolfAppearancePayload.REASON_RATE_LIMITED, rateLimited.reasonCode());
+        assertNull(rateLimited.validatedAppearance());
+
+        // Invalid field rejected completely (no partial fallback)
+        var invalidFur = SaveWerewolfAppearancePayload.evaluateSaveRequest(
+                true, 10_600L, 10_000L, "../hack", "neutral", "socks", "oat", "green"
+        );
+        assertFalse(invalidFur.accepted());
+        assertEquals(SaveWerewolfAppearancePayload.REASON_INVALID, invalidFur.reasonCode());
+        assertNull(invalidFur.validatedAppearance());
+
+        // Valid request accepted after cooldown
+        var accepted = SaveWerewolfAppearancePayload.evaluateSaveRequest(
+                true, 10_600L, 10_000L, "pale", "silver_mist", "socks", "oat", "green"
+        );
+        assertTrue(accepted.accepted());
+        assertEquals(SaveWerewolfAppearancePayload.REASON_SAVED, accepted.reasonCode());
+        assertNotNull(accepted.validatedAppearance());
+        assertEquals("pale", accepted.validatedAppearance().furId());
+        assertEquals("socks", accepted.validatedAppearance().patternId());
+    }
+
+    @Test
+    @DisplayName("Every exposed fur, pattern, and eye option maps to existing Wolf and Dire texture files")
+    void testWolfAndDireTextureCompatibility() {
+        for (WerewolfAppearanceOptions.FurOption fur : WerewolfAppearanceOptions.FUR_OPTIONS) {
+            Identifier wolfTex = WerewolfAppearanceOptions.wolfFurTexture(fur.id());
+            Identifier direTex = WerewolfAppearanceOptions.direFurTexture(fur.id());
+            assertTrue(Files.exists(assetPath(wolfTex)), "Missing Wolf fur texture: " + wolfTex);
+            assertTrue(Files.exists(assetPath(direTex)), "Missing Dire fur texture: " + direTex);
+        }
+
+        for (WerewolfAppearanceOptions.PatternOption pattern : WerewolfAppearanceOptions.PATTERN_OPTIONS) {
+            Identifier wolfTex = WerewolfAppearanceOptions.wolfPatternTexture(pattern.id());
+            Identifier direTex = WerewolfAppearanceOptions.direPatternTexture(pattern.id());
+            if ("none".equals(pattern.id())) {
+                assertNull(wolfTex);
+                assertNull(direTex);
+            } else {
+                assertNotNull(wolfTex);
+                assertNotNull(direTex);
+                assertTrue(Files.exists(assetPath(wolfTex)), "Missing Wolf pattern texture: " + wolfTex);
+                assertTrue(Files.exists(assetPath(direTex)), "Missing Dire pattern texture: " + direTex);
+            }
+        }
+
+        for (WerewolfAppearanceOptions.EyeOption eye : WerewolfAppearanceOptions.EYE_OPTIONS) {
+            Identifier wolfTex = WerewolfAppearanceOptions.wolfEyeTexture(eye.id());
+            Identifier direTex = WerewolfAppearanceOptions.direEyeTexture(eye.id());
+            assertTrue(Files.exists(assetPath(wolfTex)), "Missing Wolf eye texture: " + wolfTex);
+            assertTrue(Files.exists(assetPath(direTex)), "Missing Dire eye texture: " + direTex);
+        }
+    }
+
+    @Test
+    @DisplayName("Fur tint, pattern tint, and random generator stay independent and valid")
+    void testTintsAndRandomGenerator() {
+        int neutralFur = WerewolfAppearanceOptions.furTintArgb("neutral");
+        int neutralPattern = WerewolfAppearanceOptions.patternTintArgb("neutral");
+        assertEquals(0xFFFFFFFF, neutralFur);
+        assertEquals(0xFFFFFFFF, neutralPattern);
+
+        assertNotEquals(
+                WerewolfAppearanceOptions.furTintArgb("warm_ivory"),
+                WerewolfAppearanceOptions.patternTintArgb("ice")
+        );
+
+        // NPC tinting remains untouched
+        int npcTint = DireFormRenderer.furTint(42, WildWerewolfRules.WerewolfVariant.RUSTY, false);
+        assertEquals(0xFF000000, npcTint & 0xFF000000);
+
+        Random random = new Random(12345L);
+        for (int i = 0; i < 32; i++) {
+            PlayerWerewolfAppearance rolled = PlayerWerewolfAppearance.random(random);
+            assertTrue(WerewolfAppearanceOptions.isValidCombination(
+                    rolled.furId(), rolled.furTintId(), rolled.patternId(), rolled.patternTintId(), rolled.eyeId()
+            ));
+        }
+    }
+
+    @Test
+    @DisplayName("en_us and cs_cz lang files contain all appearance editor keys")
+    void testAppearanceLangKeys() throws Exception {
+        List<String> requiredKeys = List.of(
+                "key.nocturna.appearance_editor",
+                "screen.nocturna.codex.appearance",
+                "screen.nocturna.appearance.title",
+                "screen.nocturna.appearance.form.wolf",
+                "screen.nocturna.appearance.form.dire",
+                "screen.nocturna.appearance.drag_hint",
+                "screen.nocturna.appearance.fur",
+                "screen.nocturna.appearance.fur_tint",
+                "screen.nocturna.appearance.pattern",
+                "screen.nocturna.appearance.pattern_tint",
+                "screen.nocturna.appearance.eyes",
+                "screen.nocturna.appearance.random",
+                "screen.nocturna.appearance.save",
+                "screen.nocturna.appearance.status.unsaved",
+                "screen.nocturna.appearance.status.saving",
+                "screen.nocturna.appearance.status.saved",
+                "screen.nocturna.appearance.status.rejected.not_werewolf",
+                "screen.nocturna.appearance.status.rejected.rate_limited",
+                "screen.nocturna.appearance.status.rejected.invalid",
+                "screen.nocturna.appearance.status.rejected.timeout"
+        );
+
+        for (String lang : List.of("en_us", "cs_cz")) {
+            Path path = Path.of("src/main/resources/assets/nocturna/lang", lang + ".json");
+            JsonObject json = JsonParser.parseReader(new FileReader(path.toFile())).getAsJsonObject();
+            for (String key : requiredKeys) {
+                assertTrue(json.has(key), lang + ".json missing key: " + key);
+                assertFalse(json.get(key).getAsString().isBlank(), lang + ".json blank key: " + key);
+            }
+            for (var fur : WerewolfAppearanceOptions.FUR_OPTIONS) {
+                String k = WerewolfAppearanceOptions.translationKey("fur", fur.id());
+                assertTrue(json.has(k), lang + ".json missing key: " + k);
+            }
+            for (var tint : WerewolfAppearanceOptions.FUR_TINT_OPTIONS) {
+                String k = WerewolfAppearanceOptions.translationKey("fur_tint", tint.id());
+                assertTrue(json.has(k), lang + ".json missing key: " + k);
+            }
+            for (var pattern : WerewolfAppearanceOptions.PATTERN_OPTIONS) {
+                String k = WerewolfAppearanceOptions.translationKey("pattern", pattern.id());
+                assertTrue(json.has(k), lang + ".json missing key: " + k);
+            }
+            for (var tint : WerewolfAppearanceOptions.PATTERN_TINT_OPTIONS) {
+                String k = WerewolfAppearanceOptions.translationKey("pattern_tint", tint.id());
+                assertTrue(json.has(k), lang + ".json missing key: " + k);
+            }
+            for (var eye : WerewolfAppearanceOptions.EYE_OPTIONS) {
+                String k = WerewolfAppearanceOptions.translationKey("eyes", eye.id());
+                assertTrue(json.has(k), lang + ".json missing key: " + k);
+            }
+        }
+    }
+
+    private static Path assetPath(Identifier id) {
+        return Path.of("src/main/resources/assets", id.getNamespace(), id.getPath());
+    }
+}

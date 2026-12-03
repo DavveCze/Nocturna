@@ -2,6 +2,8 @@ package cz.wolfyr.nocturna.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import cz.wolfyr.nocturna.core.appearance.WerewolfAppearanceOptions;
+import cz.wolfyr.nocturna.core.attachment.PlayerWerewolfAppearance;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.animal.wolf.AdultWolfModel;
@@ -14,6 +16,7 @@ import net.minecraft.client.renderer.entity.state.WolfRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Crackiness;
@@ -21,6 +24,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Custom renderer for player Wolf Form.
@@ -30,35 +34,6 @@ import net.minecraft.world.item.component.DyedItemColor;
 public final class WolfFormRenderer {
     public static final Identifier WOLF_TEXTURE =
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form.png");
-
-    private static final Identifier[] FUR_TEXTURES = new Identifier[] {
-            WOLF_TEXTURE,
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_ashen.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_black.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_chestnut.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_pale.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_woods.png")
-    };
-
-    private static final Identifier[] PATTERN_TEXTURES = new Identifier[] {
-            null,
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_pattern_underbelly.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_pattern_dorsal_stripe.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_pattern_socks.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_pattern_brindle.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_pattern_dappled.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_pattern_mask.png")
-    };
-
-    private static final Identifier[] EYE_TEXTURES = new Identifier[] {
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_eyes_yellow.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_eyes_blue.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_eyes_green.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_eyes_red.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_eyes_orange.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_eyes_violet.png"),
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_eyes_white.png")
-    };
 
     private static final Identifier WOLF_ARMOR_TEXTURE =
             Identifier.withDefaultNamespace("textures/entity/equipment/wolf_body/armadillo_scute.png");
@@ -98,6 +73,16 @@ public final class WolfFormRenderer {
     }
 
     public static void renderWolf(AvatarRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector) {
+        renderWolf(state, PlayerWerewolfAppearance.DEFAULT, poseStack, submitNodeCollector);
+    }
+
+    public static void renderWolf(
+            AvatarRenderState state,
+            @Nullable PlayerWerewolfAppearance appearance,
+            PoseStack poseStack,
+            SubmitNodeCollector submitNodeCollector
+    ) {
+        PlayerWerewolfAppearance resolved = appearance != null ? appearance : PlayerWerewolfAppearance.DEFAULT;
         AdultWolfModel model = getModel();
 
         WolfRenderState wolfState = new WolfRenderState();
@@ -113,10 +98,12 @@ public final class WolfFormRenderer {
         wolfState.tailAngle = (float) (Math.PI / 5);
         wolfState.isAngry = false;
         wolfState.isSitting = state.hasPose(Pose.CROUCHING) || state.hasPose(Pose.SITTING);
-        int seed = state.id;
-        Identifier furTexture = FUR_TEXTURES[Math.floorMod(seed, FUR_TEXTURES.length)];
-        Identifier patternTexture = PATTERN_TEXTURES[Math.floorMod(seed / FUR_TEXTURES.length, PATTERN_TEXTURES.length)];
-        Identifier eyeTexture = EYE_TEXTURES[Math.floorMod(seed / (FUR_TEXTURES.length * PATTERN_TEXTURES.length), EYE_TEXTURES.length)];
+
+        Identifier furTexture = WerewolfAppearanceOptions.wolfFurTexture(resolved.furId());
+        int furTint = WerewolfAppearanceOptions.furTintArgb(resolved.furTintId());
+        @Nullable Identifier patternTexture = WerewolfAppearanceOptions.wolfPatternTexture(resolved.patternId());
+        int patternTint = WerewolfAppearanceOptions.patternTintArgb(resolved.patternTintId());
+        Identifier eyeTexture = WerewolfAppearanceOptions.wolfEyeTexture(resolved.eyeId());
 
         wolfState.texture = furTexture;
 
@@ -133,21 +120,73 @@ public final class WolfFormRenderer {
         int overlayCoords = LivingEntityRenderer.getOverlayCoords(state, 0.0F);
         RenderType renderType = model.renderType(furTexture);
         submitNodeCollector.submitModel(
-                model, wolfState, poseStack, renderType, state.lightCoords, overlayCoords, -1, null, state.outlineColor, null
+                model, wolfState, poseStack, renderType, state.lightCoords, overlayCoords, furTint, null, state.outlineColor, null
         );
         if (patternTexture != null) {
             submitNodeCollector.submitModel(
                     model, wolfState, poseStack, RenderTypes.entityTranslucent(patternTexture),
-                    state.lightCoords, overlayCoords, -1, null, state.outlineColor, null
+                    state.lightCoords, overlayCoords, patternTint, null, state.outlineColor, null
             );
         }
         submitNodeCollector.submitModel(
                 model, wolfState, poseStack, RenderTypes.eyes(eyeTexture),
-                state.lightCoords, overlayCoords, -1, null, state.outlineColor, null
+                state.lightCoords, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor, null
         );
 
         renderWolfArmor(state, wolfState, poseStack, submitNodeCollector, overlayCoords);
         renderHeldItemInMouth(state, poseStack, submitNodeCollector, overlayCoords);
+
+        poseStack.popPose();
+    }
+
+    /**
+     * Renders an isolated neutral Wolf Form preview for GUI screens without touching
+     * world entity state, player attachments, or held/armor equipment.
+     */
+    public static void renderPreview(
+            PlayerWerewolfAppearance appearance,
+            float ageInTicks,
+            PoseStack poseStack,
+            SubmitNodeCollector submitNodeCollector
+    ) {
+        PlayerWerewolfAppearance resolved = appearance != null ? appearance : PlayerWerewolfAppearance.DEFAULT;
+        AdultWolfModel model = getModel();
+
+        WolfRenderState wolfState = new WolfRenderState();
+        wolfState.ageInTicks = ageInTicks;
+        wolfState.scale = 1.0F;
+        wolfState.ageScale = 1.0F;
+        final int fullBright = 0x00F000F0;
+        wolfState.lightCoords = fullBright;
+        wolfState.tailAngle = (float) (Math.PI / 5);
+
+        Identifier furTexture = WerewolfAppearanceOptions.wolfFurTexture(resolved.furId());
+        int furTint = WerewolfAppearanceOptions.furTintArgb(resolved.furTintId());
+        @Nullable Identifier patternTexture = WerewolfAppearanceOptions.wolfPatternTexture(resolved.patternId());
+        int patternTint = WerewolfAppearanceOptions.patternTintArgb(resolved.patternTintId());
+        Identifier eyeTexture = WerewolfAppearanceOptions.wolfEyeTexture(resolved.eyeId());
+        wolfState.texture = furTexture;
+
+        poseStack.pushPose();
+        poseStack.scale(-1.0F, -1.0F, 1.0F);
+        poseStack.translate(0.0F, -1.501F, 0.0F);
+
+        model.setupAnim(wolfState);
+
+        submitNodeCollector.submitModel(
+                model, wolfState, poseStack, model.renderType(furTexture),
+                fullBright, OverlayTexture.NO_OVERLAY, furTint, null, 0, null
+        );
+        if (patternTexture != null) {
+            submitNodeCollector.submitModel(
+                    model, wolfState, poseStack, RenderTypes.entityTranslucent(patternTexture),
+                    fullBright, OverlayTexture.NO_OVERLAY, patternTint, null, 0, null
+            );
+        }
+        submitNodeCollector.submitModel(
+                model, wolfState, poseStack, RenderTypes.eyes(eyeTexture),
+                fullBright, OverlayTexture.NO_OVERLAY, -1, null, 0, null
+        );
 
         poseStack.popPose();
     }
