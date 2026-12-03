@@ -2,6 +2,12 @@
   "replace": false,
   "values": [
     "nocturna:silver_sword",
-    "nocturna:silver_dagger"
+    "nocturna:silver_dagger",
+    "nocturna:silver_wide_sword",
+    "nocturna:silver_two_handed_sword",
+    "nocturna:silver_nodachi",
+    "nocturna:silver_double_axe",
+    "nocturna:silver_war_hammer",
+    "nocturna:silver_fist_boxer"
   ]
 }

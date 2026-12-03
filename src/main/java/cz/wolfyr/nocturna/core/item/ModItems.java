@@ -3,13 +3,21 @@ package cz.wolfyr.nocturna.core.item;
 import cz.wolfyr.nocturna.core.block.ModBlocks;
 import cz.wolfyr.nocturna.core.entity.ModEntities;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import cz.wolfyr.nocturna.core.weapon.NocturnaWeaponItem;
+import cz.wolfyr.nocturna.core.weapon.WeaponRequirement;
+import cz.wolfyr.nocturna.core.weapon.WeaponStyle;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -80,6 +88,93 @@ public final class ModItems {
             DaggerItem::new,
             properties -> SILVER_TOOL_MATERIAL.applySwordProperties(properties, 1.0F, -1.8F)
     );
+
+    // Universal melee weapons
+    public static final DeferredItem<NocturnaWeaponItem> IRON_WIDE_SWORD = ITEMS.registerItem(
+            "iron_wide_sword",
+            props -> new NocturnaWeaponItem(props, WeaponRequirement.universal(WeaponStyle.HEAVY, false)),
+            properties -> ToolMaterial.IRON.applySwordProperties(properties, 4.5F, -2.7F)
+    );
+
+    public static final DeferredItem<NocturnaWeaponItem> SILVER_WIDE_SWORD = ITEMS.registerItem(
+            "silver_wide_sword",
+            props -> new NocturnaWeaponItem(props, WeaponRequirement.universal(WeaponStyle.HEAVY, true)),
+            properties -> SILVER_TOOL_MATERIAL.applySwordProperties(properties, 4.0F, -2.7F).durability(188)
+    );
+
+    public static final DeferredItem<NocturnaWeaponItem> IRON_TWO_HANDED_SWORD = ITEMS.registerItem(
+            "iron_two_handed_sword",
+            props -> new NocturnaWeaponItem(props, WeaponRequirement.universalBlocking(WeaponStyle.TWO_HANDED, false, 18.0F, 4)),
+            properties -> ToolMaterial.IRON.applySwordProperties(properties, 6.5F, -3.0F)
+    );
+
+    public static final DeferredItem<NocturnaWeaponItem> SILVER_TWO_HANDED_SWORD = ITEMS.registerItem(
+            "silver_two_handed_sword",
+            props -> new NocturnaWeaponItem(props, WeaponRequirement.universalBlocking(WeaponStyle.TWO_HANDED, true, 18.0F, 4)),
+            properties -> SILVER_TOOL_MATERIAL.applySwordProperties(properties, 6.0F, -3.0F).durability(188)
+    );
+
+    // Hunter-exclusive melee weapons
+    private static final Identifier NODACHI_REACH_MODIFIER_ID =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "nodachi_reach");
+
+    public static final DeferredItem<NocturnaWeaponItem> IRON_NODACHI = ITEMS.registerItem(
+            "iron_nodachi",
+            props -> new NocturnaWeaponItem(props, WeaponRequirement.hunter(WeaponStyle.LIGHT, false, 0.25F, false, 0.0F, 1.0F, 12.0F, 3)),
+            properties -> withReachBonus(ToolMaterial.IRON.applySwordProperties(properties, 3.0F, -2.2F), 0.5D)
+    );
+
+    public static final DeferredItem<NocturnaWeaponItem> SILVER_NODACHI = ITEMS.registerItem(
+            "silver_nodachi",
+            props -> new NocturnaWeaponItem(props, WeaponRequirement.hunter(WeaponStyle.LIGHT, true, 0.25F, false, 0.0F, 1.0F, 12.0F, 3)),
+            properties -> withReachBonus(SILVER_TOOL_MATERIAL.applySwordProperties(properties, 2.5F, -2.2F).durability(188), 0.5D)
+    );
+
+    public static final DeferredItem<NocturnaWeaponItem> IRON_DOUBLE_AXE = ITEMS.registerItem(
+            "iron_double_axe",
+            props -> new NocturnaWeaponItem(props, WeaponRequirement.hunter(WeaponStyle.TWO_HANDED, false, 0.0F, true, 0.0F, 1.0F, 20.0F, 3)),
+            properties -> ToolMaterial.IRON.applySwordProperties(properties, 7.0F, -3.05F)
+    );
+
+    public static final DeferredItem<NocturnaWeaponItem> SILVER_DOUBLE_AXE = ITEMS.registerItem(
+            "silver_double_axe",
+            props -> new NocturnaWeaponItem(props, WeaponRequirement.hunter(WeaponStyle.TWO_HANDED, true, 0.0F, true, 0.0F, 1.0F, 20.0F, 3)),
+            properties -> SILVER_TOOL_MATERIAL.applySwordProperties(properties, 6.5F, -3.05F).durability(188)
+    );
+
+    public static final DeferredItem<NocturnaWeaponItem> IRON_WAR_HAMMER = ITEMS.registerItem(
+            "iron_war_hammer",
+            props -> new NocturnaWeaponItem(props, WeaponRequirement.hunter(WeaponStyle.TWO_HANDED, false, 0.0F, false, 1.4F, 1.0F, 28.0F, 5)),
+            properties -> ToolMaterial.IRON.applySwordProperties(properties, 8.5F, -3.2F)
+    );
+
+    public static final DeferredItem<NocturnaWeaponItem> SILVER_WAR_HAMMER = ITEMS.registerItem(
+            "silver_war_hammer",
+            props -> new NocturnaWeaponItem(props, WeaponRequirement.hunter(WeaponStyle.TWO_HANDED, true, 0.0F, false, 1.4F, 1.0F, 28.0F, 5)),
+            properties -> SILVER_TOOL_MATERIAL.applySwordProperties(properties, 8.0F, -3.2F).durability(188)
+    );
+
+    public static final DeferredItem<NocturnaWeaponItem> IRON_FIST_BOXER = ITEMS.registerItem(
+            "iron_fist_boxer",
+            props -> new NocturnaWeaponItem(props, WeaponRequirement.hunter(WeaponStyle.LIGHT, false, 0.0F, false, 0.0F, 3.0F, 0.0F, 0)),
+            properties -> ToolMaterial.IRON.applySwordProperties(properties, 1.0F, -1.4F)
+    );
+
+    public static final DeferredItem<NocturnaWeaponItem> SILVER_FIST_BOXER = ITEMS.registerItem(
+            "silver_fist_boxer",
+            props -> new NocturnaWeaponItem(props, WeaponRequirement.hunter(WeaponStyle.LIGHT, true, 0.0F, false, 0.0F, 3.0F, 0.0F, 0)),
+            properties -> SILVER_TOOL_MATERIAL.applySwordProperties(properties, 0.5F, -1.4F).durability(188)
+    );
+
+    private static Item.Properties withReachBonus(Item.Properties properties, double bonus) {
+        return properties.attributes(ItemAttributeModifiers.builder()
+                .add(
+                        Attributes.ENTITY_INTERACTION_RANGE,
+                        new AttributeModifier(NODACHI_REACH_MODIFIER_ID, bonus, AttributeModifier.Operation.ADD_VALUE),
+                        EquipmentSlotGroup.MAINHAND
+                )
+                .build());
+    }
 
     public static final DeferredItem<SpawnEggItem> WILD_WEREWOLF_SPAWN_EGG = ITEMS.registerItem(
             "wild_werewolf_spawn_egg",

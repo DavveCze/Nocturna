@@ -17,6 +17,7 @@ import java.util.*;
  * Synchronized only to the owner player.
  */
 public final class PlayerProgression {
+    public static final Identifier ARCHETYPE_HUNTER = Identifier.fromNamespaceAndPath("nocturna", "hunter");
     public static final int MAX_PENDANT_CHARGES = 1;
     public static final PlayerProgression DEFAULT = new PlayerProgression(1, 0, 0, Set.of(), Map.of(), Optional.empty(), Optional.empty(), 0, -1L, -1L, Optional.empty());
 

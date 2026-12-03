@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "nocturna:item/iron_fist_boxer"
+  }
+}

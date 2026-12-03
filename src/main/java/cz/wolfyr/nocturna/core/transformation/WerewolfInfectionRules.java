@@ -23,6 +23,25 @@ public final class WerewolfInfectionRules {
             boolean isNight,
             boolean isFullMoon
     ) {
+        return shouldTriggerFirstTransformation(isWerewolf, hasWolfGift, isOverworld, isNight, isFullMoon, -1L, 0L);
+    }
+
+    /**
+     * Returns true if the player should undergo their first werewolf transformation,
+     * skipping the full moon night on which they were initially infected.
+     */
+    public static boolean shouldTriggerFirstTransformation(
+            boolean isWerewolf,
+            boolean hasWolfGift,
+            boolean isOverworld,
+            boolean isNight,
+            boolean isFullMoon,
+            long infectedFullMoonDay,
+            long currentDay
+    ) {
+        if (infectedFullMoonDay >= 0L && infectedFullMoonDay == currentDay) {
+            return false;
+        }
         return !isWerewolf && hasWolfGift && isOverworld && isNight && isFullMoon;
     }
 

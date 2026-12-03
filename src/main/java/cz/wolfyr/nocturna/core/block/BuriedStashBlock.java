@@ -44,6 +44,13 @@ public class BuriedStashBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
         if (level.getBlockEntity(pos) instanceof BuriedStashBlockEntity stash) {
+            if (!stash.canAccess(player)) {
+                if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                    sp.sendSystemMessage(
+                            net.minecraft.network.chat.Component.translatable("message.nocturna.bury_access_denied"), true);
+                }
+                return InteractionResult.FAIL;
+            }
             player.openMenu(stash);
         }
         return InteractionResult.CONSUME;

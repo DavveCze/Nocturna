@@ -1,6 +1,7 @@
 package cz.wolfyr.nocturna.hunters.entity;
 
 import cz.wolfyr.nocturna.core.item.ModItems;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
@@ -40,7 +41,8 @@ public class CampLeaderEntity extends HunterEntity {
                 .add(Attributes.MOVEMENT_SPEED, 0.31D)
                 .add(Attributes.ATTACK_DAMAGE, 9.0D)
                 .add(Attributes.ARMOR, 10.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.35D);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.35D)
+                .add(Attributes.SCALE, 1.15D);
     }
 
     @Override
@@ -50,13 +52,30 @@ public class CampLeaderEntity extends HunterEntity {
 
     @Override
     protected void equipHunterGear(RandomSource random) {
-        this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.SILVER_SWORD.get()));
-        this.setDropChance(EquipmentSlot.MAINHAND, 0.10F);
+        this.rangedWeapon = ItemStack.EMPTY;
+        if (random.nextBoolean()) {
+            // Tank Velitel: enchanted stříbrné válečné kladivo
+            this.meleeWeapon = withGlint(new ItemStack(ModItems.SILVER_WAR_HAMMER.get()));
+            this.setItemSlot(EquipmentSlot.MAINHAND, this.meleeWeapon.copy());
+            this.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        } else {
+            // Berserker Velitel: enchanted stříbrný obouruční meč
+            this.meleeWeapon = withGlint(new ItemStack(ModItems.SILVER_TWO_HANDED_SWORD.get()));
+            this.setItemSlot(EquipmentSlot.MAINHAND, this.meleeWeapon.copy());
+            this.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        }
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.08F);
+        this.setDropChance(EquipmentSlot.OFFHAND, 0.05F);
 
-        equipArmorSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        equipArmorSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-        equipArmorSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-        equipArmorSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+        equipArmorSlot(EquipmentSlot.HEAD, new ItemStack(Items.RED_BANNER));
+        equipArmorSlot(EquipmentSlot.CHEST, withGlint(new ItemStack(Items.IRON_CHESTPLATE)));
+        equipArmorSlot(EquipmentSlot.LEGS, withGlint(new ItemStack(Items.IRON_LEGGINGS)));
+        equipArmorSlot(EquipmentSlot.FEET, withGlint(new ItemStack(Items.IRON_BOOTS)));
+    }
+
+    private static ItemStack withGlint(ItemStack stack) {
+        stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        return stack;
     }
 
     @Override

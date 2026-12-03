@@ -897,9 +897,21 @@ public final class SkillService {
         BlockHitResult hit = level.clip(new ClipContext(
                 eyePos, lookEnd, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
 
-        BlockPos targetPos = (hit.getType() == HitResult.Type.BLOCK)
-                ? hit.getBlockPos()
-                : player.blockPosition().below();
+        if (hit.getType() != HitResult.Type.BLOCK) {
+            net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+            if (!data.getBooleanOr("nocturna_bury_has_stash", false)) {
+                player.sendSystemMessage(Component.translatable("message.nocturna.bury_none"), true);
+                return;
+            }
+            boolean nowTracking = !data.getBooleanOr("nocturna_bury_tracking", false);
+            data.putBoolean("nocturna_bury_tracking", nowTracking);
+            if (!nowTracking) {
+                player.sendSystemMessage(Component.translatable("message.nocturna.bury_tracking_off"), true);
+            }
+            return;
+        }
+
+        BlockPos targetPos = hit.getBlockPos();
 
         BlockState existingState = level.getBlockState(targetPos);
         if (!WerewolfUtilityRules.isBuryableBlock(existingState.getBlock())
@@ -909,6 +921,15 @@ public final class SkillService {
         }
 
         level.setBlockAndUpdate(targetPos, ModBlocks.BURIED_STASH.get().defaultBlockState());
+        if (level.getBlockEntity(targetPos) instanceof cz.wolfyr.nocturna.core.block.BuriedStashBlockEntity stash) {
+            stash.setOwnerUuid(player.getUUID());
+        }
+        net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+        data.putBoolean("nocturna_bury_has_stash", true);
+        data.putInt("nocturna_bury_x", targetPos.getX());
+        data.putInt("nocturna_bury_y", targetPos.getY());
+        data.putInt("nocturna_bury_z", targetPos.getZ());
+        data.putString("nocturna_bury_dim", level.dimension().identifier().toString());
         level.playSound(null, targetPos, net.minecraft.sounds.SoundEvents.GRAVEL_BREAK,
                 SoundSource.BLOCKS, 1.0F, 0.9F);
         level.sendParticles(
@@ -940,21 +961,32 @@ public final class SkillService {
                 || lastTarget.distanceToSqr(player) > (double) range * range) {
             lastTarget = player.getLastHurtByMob();
         }
+        LivingEntity primaryTarget = null;
         if (lastTarget != null && lastTarget.isAlive() && lastTarget != player
                 && lastTarget.distanceToSqr(player) <= (double) range * range) {
-            tracked.add(lastTarget);
-        } else {
-            AABB box = player.getBoundingBox().inflate(range);
-            List<ServerPlayer> otherPlayers = level.getEntitiesOfClass(ServerPlayer.class, box,
-                    other -> other != player && other.isAlive() && !other.isSpectator());
-            otherPlayers.sort(Comparator.comparingDouble(p -> p.distanceToSqr(player)));
-            if (!otherPlayers.isEmpty()) {
-                tracked.addAll(otherPlayers.subList(0, Math.min(5, otherPlayers.size())));
-            } else {
-                List<LivingEntity> mobs = level.getEntitiesOfClass(LivingEntity.class, box,
-                        entity -> entity != player && entity.isAlive());
-                mobs.sort(Comparator.comparingDouble(m -> m.distanceToSqr(player)));
-                tracked.addAll(mobs.subList(0, Math.min(5, mobs.size())));
+            primaryTarget = lastTarget;
+            tracked.add(primaryTarget);
+        }
+
+        AABB box = player.getBoundingBox().inflate(range);
+        List<ServerPlayer> otherPlayers = level.getEntitiesOfClass(ServerPlayer.class, box,
+                other -> other != player && other.isAlive() && !other.isSpectator());
+        otherPlayers.sort(Comparator.comparingDouble(p -> p.distanceToSqr(player)));
+        for (ServerPlayer other : otherPlayers) {
+            if (tracked.size() >= 5) break;
+            if (!tracked.contains(other)) {
+                tracked.add(other);
+            }
+        }
+        if (tracked.size() < 5) {
+            List<LivingEntity> mobs = level.getEntitiesOfClass(LivingEntity.class, box,
+                    entity -> entity != player && entity.isAlive());
+            mobs.sort(Comparator.comparingDouble(m -> m.distanceToSqr(player)));
+            for (LivingEntity mob : mobs) {
+                if (tracked.size() >= 5) break;
+                if (!tracked.contains(mob)) {
+                    tracked.add(mob);
+                }
             }
         }
 
@@ -971,21 +1003,32 @@ public final class SkillService {
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0, false, false, true));
         }
 
-        LivingEntity nearest = tracked.get(0);
+        LivingEntity compassTarget = primaryTarget != null ? primaryTarget : tracked.get(0);
+        if (primaryTarget != null) {
+            // Distinct visual highlight for the primary tracked target
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                    primaryTarget.getX(), primaryTarget.getY() + primaryTarget.getBbHeight() + 0.5, primaryTarget.getZ(),
+                    12, 0.25, 0.25, 0.25, 0.02);
+        }
+
+        net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+        data.putString("nocturna_tracking_target_uuid", compassTarget.getUUID().toString());
+        data.putLong("nocturna_tracking_until", level.getGameTime() + 200L);
+
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 net.minecraft.sounds.SoundEvents.WOLF_STEP.value(), SoundSource.PLAYERS, 1.0F, 1.2F);
 
         Vec3 start = player.getEyePosition();
-        Vec3 dir = nearest.getEyePosition().subtract(start).normalize();
+        Vec3 dir = compassTarget.getEyePosition().subtract(start).normalize();
         for (int i = 1; i <= 6; i++) {
             Vec3 p = start.add(dir.scale(i * 0.6));
             level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
         }
 
-        int distance = (int) Math.round(Math.sqrt(nearest.distanceToSqr(player)));
+        int distance = (int) Math.round(Math.sqrt(compassTarget.distanceToSqr(player)));
         String dirKey = WerewolfUtilityRules.getCardinalDirectionKey(
-                nearest.getX() - player.getX(),
-                nearest.getZ() - player.getZ()
+                compassTarget.getX() - player.getX(),
+                compassTarget.getZ() - player.getZ()
         );
         player.sendSystemMessage(
                 Component.translatable("message.nocturna.tracking_found",

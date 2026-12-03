@@ -205,6 +205,7 @@ public final class CommonPlayerEvents {
             TransformationManager.updateDireCrouchReach(player);
             SkillService.tickPassiveEffects(player);
             tickPlayerCooldowns(player);
+            tickUtilityCompasses(player);
             if (player.tickCount % 20 == 0) {
                 tickWerewolfInfection(player);
                 tickMoonCycleAndPendant(player);
@@ -234,6 +235,60 @@ public final class CommonPlayerEvents {
                         level, wolf.getX(), wolf.getY(), wolf.getZ(),
                         new ItemStack(ModItems.WOLF_HEART.get(), 1)
                 ));
+            }
+        }
+    }
+
+    private static void tickUtilityCompasses(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        net.minecraft.nbt.CompoundTag data = player.getPersistentData();
+
+        long trackingUntil = data.getLongOr("nocturna_tracking_until", 0L);
+        if (trackingUntil > level.getGameTime()) {
+            String uuidStr = data.getStringOr("nocturna_tracking_target_uuid", "");
+            if (!uuidStr.isEmpty()) {
+                try {
+                    java.util.UUID targetUuid = java.util.UUID.fromString(uuidStr);
+                    net.minecraft.world.entity.Entity target = level.getEntity(targetUuid);
+                    if (target != null && target.isAlive()) {
+                        int distance = (int) Math.round(Math.sqrt(target.distanceToSqr(player)));
+                        String dirKey = cz.wolfyr.nocturna.core.skill.WerewolfUtilityRules.getCardinalDirectionKey(
+                                target.getX() - player.getX(),
+                                target.getZ() - player.getZ()
+                        );
+                        player.sendSystemMessage(
+                                Component.translatable("message.nocturna.tracking_found",
+                                        distance, Component.translatable(dirKey)),
+                                true
+                        );
+                        return;
+                    }
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+            data.remove("nocturna_tracking_until");
+            data.remove("nocturna_tracking_target_uuid");
+        }
+
+        if (data.getBooleanOr("nocturna_bury_tracking", false)
+                && data.getBooleanOr("nocturna_bury_has_stash", false)) {
+            String dim = data.getStringOr("nocturna_bury_dim", "");
+            if (level.dimension().identifier().toString().equals(dim)) {
+                int bx = data.getIntOr("nocturna_bury_x", 0);
+                int by = data.getIntOr("nocturna_bury_y", 0);
+                int bz = data.getIntOr("nocturna_bury_z", 0);
+                double dx = (bx + 0.5) - player.getX();
+                double dy = (by + 0.5) - player.getY();
+                double dz = (bz + 0.5) - player.getZ();
+                int distance = (int) Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz));
+                String dirKey = cz.wolfyr.nocturna.core.skill.WerewolfUtilityRules.getCardinalDirectionKey(dx, dz);
+                player.sendSystemMessage(
+                        Component.translatable("message.nocturna.bury_tracking",
+                                bx, by, bz, distance, Component.translatable(dirKey)),
+                        true
+                );
             }
         }
     }
@@ -275,9 +330,11 @@ public final class CommonPlayerEvents {
             }
         }
 
+        long infectedFullMoonDay = player.getPersistentData().getLongOr("nocturna_wolf_gift_infected_day", -1L);
         if (WerewolfInfectionRules.shouldTriggerFirstTransformation(
-                isWerewolf, hasWolfGift, isOverworld, isNight, isFullMoon)) {
+                isWerewolf, hasWolfGift, isOverworld, isNight, isFullMoon, infectedFullMoonDay, currentDay)) {
             player.removeEffect(ModMobEffects.WOLF_GIFT);
+            player.getPersistentData().remove("nocturna_wolf_gift_infected_day");
 
             // Painful first transformation agony
             player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100, 0, false, true, true));
@@ -354,8 +411,8 @@ public final class CommonPlayerEvents {
             player.sendSystemMessage(Component.translatable("message.nocturna.full_moon.forced"), true);
         }
 
-        // 2b. Auto-revert to human form at dawn if player lacks Voluntary Shapeshifter
-        if (!trans.isHuman() && !isNight && !hasVoluntary && !player.isCreative()) {
+        // 2b. Auto-revert to human form at dawn if player lacks Voluntary Shapeshifter and has no bound Moon Pendant
+        if (!trans.isHuman() && !isNight && !hasVoluntary && prog.getActivePendantId().isEmpty() && !player.isCreative()) {
             TransformationManager.revertToHuman(player);
             player.sendSystemMessage(Component.translatable("message.nocturna.full_moon.reverted"), true);
         }

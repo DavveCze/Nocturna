@@ -9,6 +9,7 @@ import cz.wolfyr.nocturna.core.quest.QuestService;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import cz.wolfyr.nocturna.hunters.HunterBehaviorRules;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -40,8 +41,10 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
@@ -68,6 +71,10 @@ public class HunterEntity extends PathfinderMob {
     private int lastProvokedTick = -10000;
     @Nullable
     private UUID lastProvokerUuid;
+    protected ItemStack meleeWeapon = ItemStack.EMPTY;
+    protected ItemStack rangedWeapon = ItemStack.EMPTY;
+    private int weaponSwitchCooldownTicks = 0;
+    private int rangedAttackCooldownTicks = 0;
 
     public HunterEntity(EntityType<? extends HunterEntity> entityType, Level level) {
         super(entityType, level);
@@ -273,21 +280,98 @@ public class HunterEntity extends PathfinderMob {
     }
 
     protected void equipHunterGear(RandomSource random) {
-        if (random.nextBoolean()) {
-            this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.SILVER_SWORD.get()));
-        } else {
-            this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.SILVER_DAGGER.get()));
+        int loadout = random.nextInt(3);
+        switch (loadout) {
+            case 0 -> {
+                // Pěšák: stříbrný široký meč
+                this.meleeWeapon = new ItemStack(ModItems.SILVER_WIDE_SWORD.get());
+                this.rangedWeapon = ItemStack.EMPTY;
+                this.setItemSlot(EquipmentSlot.MAINHAND, this.meleeWeapon.copy());
+            }
+            case 1 -> {
+                // Průzkumník: stříbrná dýka
+                this.meleeWeapon = new ItemStack(ModItems.SILVER_DAGGER.get());
+                this.rangedWeapon = ItemStack.EMPTY;
+                this.setItemSlot(EquipmentSlot.MAINHAND, this.meleeWeapon.copy());
+            }
+            default -> {
+                // Střelec: kuše/luk + stříbrná dýka
+                this.meleeWeapon = new ItemStack(ModItems.SILVER_DAGGER.get());
+                this.rangedWeapon = new ItemStack(random.nextBoolean() ? Items.CROSSBOW : Items.BOW);
+                this.setItemSlot(EquipmentSlot.MAINHAND, this.rangedWeapon.copy());
+            }
         }
-        this.setDropChance(EquipmentSlot.MAINHAND, 0.08F);
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.06F);
 
-        equipArmorSlot(EquipmentSlot.CHEST, new ItemStack(Items.CHAINMAIL_CHESTPLATE));
-        equipArmorSlot(EquipmentSlot.LEGS, new ItemStack(Items.LEATHER_LEGGINGS));
-        equipArmorSlot(EquipmentSlot.FEET, new ItemStack(Items.LEATHER_BOOTS));
+        ItemStack chest = new ItemStack(Items.LEATHER_CHESTPLATE);
+        chest.set(DataComponents.DYED_COLOR, new DyedItemColor(0x4A2E1B));
+        ItemStack boots = new ItemStack(Items.LEATHER_BOOTS);
+        boots.set(DataComponents.DYED_COLOR, new DyedItemColor(0x4A2E1B));
+        equipArmorSlot(EquipmentSlot.CHEST, chest);
+        equipArmorSlot(EquipmentSlot.FEET, boots);
     }
 
     protected void equipArmorSlot(EquipmentSlot slot, ItemStack stack) {
         this.setItemSlot(slot, stack);
         this.setDropChance(slot, 0.05F);
+    }
+
+    public static boolean shouldUseRangedWeapon(double distance, boolean currentlyRanged) {
+        return HunterBehaviorRules.shouldUseRangedWeapon(distance, currentlyRanged);
+    }
+
+    protected boolean isHoldingRangedWeapon() {
+        if (this.rangedWeapon.isEmpty()) {
+            return false;
+        }
+        return ItemStack.isSameItemSameComponents(this.getMainHandItem(), this.rangedWeapon);
+    }
+
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+
+        if (this.rangedAttackCooldownTicks > 0) {
+            this.rangedAttackCooldownTicks--;
+        }
+
+        LivingEntity target = this.getTarget();
+        if (this.weaponSwitchCooldownTicks > 0) {
+            this.weaponSwitchCooldownTicks--;
+        } else {
+            this.weaponSwitchCooldownTicks = 10;
+            if (!this.meleeWeapon.isEmpty() && !this.rangedWeapon.isEmpty() && target != null && target.isAlive()) {
+                double distance = this.distanceTo(target);
+                boolean currentlyRanged = isHoldingRangedWeapon();
+                boolean wantRanged = shouldUseRangedWeapon(distance, currentlyRanged);
+                if (wantRanged != currentlyRanged) {
+                    this.setItemSlot(EquipmentSlot.MAINHAND, wantRanged ? this.rangedWeapon.copy() : this.meleeWeapon.copy());
+                }
+            }
+        }
+
+        if (isHoldingRangedWeapon() && this.rangedAttackCooldownTicks <= 0 && target != null && target.isAlive() && this.hasLineOfSight(target)) {
+            double distSqr = this.distanceToSqr(target);
+            if (distSqr >= 25.0D && distSqr <= 400.0D) {
+                shootRangedArrow(level, target);
+                this.rangedAttackCooldownTicks = this.rangedWeapon.is(Items.CROSSBOW) ? 35 : 40;
+            }
+        }
+    }
+
+    private void shootRangedArrow(ServerLevel level, LivingEntity target) {
+        Arrow arrow = new Arrow(level, this, new ItemStack(Items.ARROW), this.rangedWeapon.copy());
+        double dx = target.getX() - this.getX();
+        double dy = target.getY(0.3333333333333333D) - arrow.getY();
+        double dz = target.getZ() - this.getZ();
+        double horizontalDist = Math.sqrt(dx * dx + dz * dz);
+        arrow.shoot(dx, dy + horizontalDist * 0.2D, dz, 1.6F, 4.0F);
+        level.addFreshEntity(arrow);
+        this.playSound(
+                this.rangedWeapon.is(Items.CROSSBOW) ? SoundEvents.CROSSBOW_SHOOT : SoundEvents.SKELETON_SHOOT,
+                1.0F,
+                1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F)
+        );
     }
 
     @Override
@@ -298,6 +382,12 @@ public class HunterEntity extends PathfinderMob {
         }
         output.putBoolean("FollowingOwner", followingOwner);
         output.putInt("Variant", getVariant());
+        if (!meleeWeapon.isEmpty()) {
+            output.store("MeleeWeapon", ItemStack.CODEC, meleeWeapon);
+        }
+        if (!rangedWeapon.isEmpty()) {
+            output.store("RangedWeapon", ItemStack.CODEC, rangedWeapon);
+        }
     }
 
     @Override
@@ -315,6 +405,8 @@ public class HunterEntity extends PathfinderMob {
         }
         this.followingOwner = input.getBooleanOr("FollowingOwner", true);
         setVariant(input.getIntOr("Variant", 0));
+        this.meleeWeapon = input.read("MeleeWeapon", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        this.rangedWeapon = input.read("RangedWeapon", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     }
 
     private static final class FollowOwnerGoal extends Goal {

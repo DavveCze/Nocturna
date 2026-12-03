@@ -264,6 +264,15 @@ public class WildWerewolfEntity extends PathfinderMob {
             boolean targetHasWolfGift = player.hasEffect(ModMobEffects.WOLF_GIFT);
             if (WildWerewolfRules.canInfectTarget(true, targetIsWerewolf, targetHasWolfGift, this.random.nextDouble())) {
                 player.addEffect(new MobEffectInstance(ModMobEffects.WOLF_GIFT, 24000, 0));
+                long dayTime = level.getOverworldClockTime();
+                long currentDay = cz.wolfyr.nocturna.core.transformation.MoonPhaseHelper.getDayNumber(dayTime);
+                boolean isFullMoonNight = cz.wolfyr.nocturna.core.transformation.MoonPhaseHelper.isNight(dayTime)
+                        && cz.wolfyr.nocturna.core.transformation.MoonPhaseHelper.isFullMoon((int) Math.floorMod(currentDay, 8L));
+                if (isFullMoonNight) {
+                    player.getPersistentData().putLong("nocturna_wolf_gift_infected_day", currentDay);
+                } else {
+                    player.getPersistentData().remove("nocturna_wolf_gift_infected_day");
+                }
                 player.sendSystemMessage(Component.translatable("message.nocturna.wild_werewolf.infected"), true);
             }
             if (this.random.nextDouble() < getCombatStats().bleedingChance()) {

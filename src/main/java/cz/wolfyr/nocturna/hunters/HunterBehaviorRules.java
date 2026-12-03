@@ -84,4 +84,18 @@ public final class HunterBehaviorRules {
         }
         return isCamouflaged || alignment == KarmaAlignment.GOOD;
     }
+
+    /**
+     * Determines whether a hunter with both melee and ranged weapons should hold the ranged weapon,
+     * using a 5–8 block hysteresis band to prevent rapid switching.
+     */
+    public static boolean shouldUseRangedWeapon(double distance, boolean currentlyRanged) {
+        if (distance <= 5.0D) {
+            return false;
+        }
+        if (distance >= 8.0D) {
+            return true;
+        }
+        return currentlyRanged;
+    }
 }
