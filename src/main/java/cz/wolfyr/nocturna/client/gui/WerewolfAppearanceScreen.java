@@ -253,8 +253,6 @@ public final class WerewolfAppearanceScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        this.extractBackground(graphics, mouseX, mouseY, partialTick);
-
         // Backdrop panel and 3D preview frame behind widgets
         graphics.fill(this.panelLeft, this.panelTop, this.panelLeft + this.panelWidth, this.panelTop + this.panelHeight, 0xCC1A141E);
         graphics.outline(this.panelLeft, this.panelTop, this.panelWidth, this.panelHeight, 0xFF8C739C);
