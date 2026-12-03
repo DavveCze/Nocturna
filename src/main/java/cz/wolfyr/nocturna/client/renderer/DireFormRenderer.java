@@ -132,7 +132,7 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
                 }
             }
         });
-        withRenderLayer(new TextureLayerGeoLayer<>(this, DireFormModel.TEXTURE, RenderTypes::entityTranslucent) {
+        withRenderLayer(new TextureLayerGeoLayer<>(this, DireFormModel.TEXTURE, RenderTypes::eyes) {
             @Override
             protected Identifier getTextureResource(GeoRenderState.Impl renderState) {
                 return renderState.getGeckolibData(EYES_TEXTURE);

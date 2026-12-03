@@ -25,8 +25,9 @@ Tento dokument shrnuje cílenou inventuru vizuální cesty, assetů, animací a 
   - Wolf Armor: vanilla `textures/entity/equipment/wolf_body/armadillo_scute.png`, `_overlay.png`, `textures/entity/wolf/wolf_armor_crackiness_{low,medium,high}.png`.
 - **Resource ID animací**: Vanilla `AdultWolfModel.setupAnim(WolfRenderState)`.
 - **Skutečně používané animation names**: Vanilla wolf animace (chůze, běh, sed/plížení, rotace hlavy).
-- **Potvrzená závada**:
-  1. `WolfFormRenderer.renderWolfArmor` při prázdném `state.chestEquipment` přebírá `Minecraft.getInstance().player.getItemBySlot(CHEST)` — v multiplayeru tak může cizí hráč ve vlčí formě zobrazit Wolf Armor lokálního hráče.
+- **Potvrzená závada (původní stav → opraveno v 21A)**:
+  1. **Původní stav**: `WolfFormRenderer.renderWolfArmor` při prázdném `state.chestEquipment` přebíral `Minecraft.getInstance().player.getItemBySlot(CHEST)` — v multiplayeru tak mohl cizí hráč ve vlčí formě zobrazit Wolf Armor lokálního hráče.
+     **Opravený stav**: Fallback odstraněn; `renderWolfArmor` čte výhradně `state.chestEquipment`.
 - **Nutné ověřit v klientu**: Vlastní Wolf Form ve 3. osobě, item v tlamě, Wolf Armor, jiný hráč ve Wolf Form (bez přebírání zbroje lokálního hráče).
 
 ### 1.3 Hráč — Dire Form (`nocturna:werewolf/dire_form`)
@@ -50,11 +51,15 @@ Tento dokument shrnuje cílenou inventuru vizuální cesty, assetů, animací a 
   - Controller `attack` (transitionTicks=5):
     - `animation.werewolf_beast.attack_paw` (one-shot, `0.5` s)
     - `animation.werewolf_beast.attack_bite` (one-shot, `0.5` s)
-- **Potvrzené závady**:
-  1. `DireFormRenderer` používá `RenderTypes::eyes` (emissive/additive) i pro vrstvu `PATTERN_TEXTURE` místo `RenderTypes::entityTranslucent`, takže vzory srsti ve tmě svítí jako oči.
-  2. `ClientForgeEvents.onClientTick` spouští `DireFormRenderer.triggerAware(..., 120)` (6,0 s), ale aktivní `animation.werewolf_beast.aware` v `geckolib/animations/werewolf_beast.animation.json` má délku `2.4` s (48 ticků) a `loop: false` — model tak po dohrání animace zamrzne na posledním snímku na dalších 3,6 s.
-  3. `HowlAnimationPayload.handle` přímo odkazuje na klientskou třídu `DireFormRenderer` bez dist guardu (riziko při verifikaci/načtení na dedikovaném serveru).
-  4. Při opuštění Dire Form se na klientu nečistí aktivní howl/aware stav dané entity.
+- **Potvrzené závady (původní stav → opraveno v 21A)**:
+  1. **Původní stav**: `DireFormRenderer` používal `RenderTypes::eyes` (emissive/additive) i pro vrstvu `PATTERN_TEXTURE`, takže vzory srsti ve tmě svítily jako oči.
+     **Opravený stav**: `PATTERN_TEXTURE` používá `RenderTypes::entityTranslucent`, zatímco `EYES_TEXTURE` zůstává na `RenderTypes::eyes`.
+  2. **Původní stav**: `ClientForgeEvents.onClientTick` spouštěl `DireFormRenderer.triggerAware(..., 120)` (6,0 s), ale aktivní `animation.werewolf_beast.aware` v `geckolib/animations/werewolf_beast.animation.json` má délku `2.4` s (48 ticků) a `loop: false` — model tak po dohrání animace zamrzal na posledním snímku na dalších 3,6 s.
+     **Opravený stav**: `triggerAware` upraveno na `48` ticků (`2.4 s`).
+  3. **Původní stav**: `HowlAnimationPayload.handle` přímo odkazoval na klientskou třídu `DireFormRenderer` bez dist guardu (riziko při verifikaci/načtení na dedikovaném serveru).
+     **Opravený stav**: Doplněn `FMLEnvironment.getDist() == Dist.CLIENT` guard + vnořený `ClientHandler`.
+  4. **Původní stav**: Při opuštění Dire Form se na klientu nečistil aktivní howl/aware stav dané entity.
+     **Opravený stav**: Při přechodu pryč z `FORM_WEREWOLF_DIRE` se volá `DireFormRenderer.clearEntityState(...)`.
 - **Nutné ověřit v klientu**: Idle, chůze, sprint, plížení, attack paw/bite, aware, howl při pohledu na noční oblohu, rotace hlavy, zobrazení cizího hráče v Dire Form.
 
 ### 1.4 `WildWerewolfEntity` (`nocturna:wild_werewolf`)
@@ -63,10 +68,11 @@ Tento dokument shrnuje cílenou inventuru vizuální cesty, assetů, animací a 
 - **Resource ID textury**: `minecraft:textures/entity/villager/villager.png` (human) / `werewolf_beast*.png` (dire).
 - **Resource ID animací**: Vanilla `VillagerModel` (human) / `nocturna:werewolf_beast` (dire).
 - **Skutečně používané animation names**: Stejné jako hráčská Dire Form (podle `AvatarRenderState` přeneseného ve `WildWerewolfRenderer.submit`).
-- **Potvrzené závady**:
-  1. `WildWerewolfRenderer` extrahuje `state.variant` (`WerewolfVariant`: `PALE`, `WOODS`, `ASHEN`, `BLACK`, `CHESTNUT`, `RUSTY`, `SNOWY`), ale při volání `DireFormRenderer.render(...)` ji vůbec nepředává — srst NPC je tak ignorována a vybírá se náhodně podle `entityId`.
-  2. Pro varianty `RUSTY` a `SNOWY` neexistují dedikované textury `werewolf_beast_rusty.png` a `werewolf_beast_snowy.png` (nutno bezpečně namapovat na nejbližší existující texturu a chybějící textury zaznamenat do backlogu).
-  3. `WildWerewolfRenderer.submit` nepřenáší `ageInTicks` ani `deathTime`/`hurtTime` na `AvatarRenderState` (chybí vizuální indikace zásahu/smrti v Dire Form — nutno zdokumentovat pro ruční kontrolu).
+- **Potvrzené závady (původní stav → opraveno v 21A / backlog)**:
+  1. **Původní stav**: `WildWerewolfRenderer` extrahoval `state.variant` (`WerewolfVariant`: `PALE`, `WOODS`, `ASHEN`, `BLACK`, `CHESTNUT`, `RUSTY`, `SNOWY`), ale při volání `DireFormRenderer.render(...)` ji nepředával — srst NPC byla ignorována a vybírala se podle `entityId`.
+     **Opravený stav**: `WildWerewolfRenderer` předává `DireFormRenderer.furTextureForVariant(state.variant)` i `state.ageInTicks`.
+  2. **Otevřené (backlog)**: Pro varianty `RUSTY` a `SNOWY` neexistují dedikované textury `werewolf_beast_rusty.png` a `werewolf_beast_snowy.png` (dočasně mapováno na `chestnut` a `pale`).
+  3. **Otevřené (backlog)**: `WildWerewolfRenderer.submit` nepřenáší `deathTime`/`hurtTime` rotaci či overlay na `DireFormRenderer` (nutno ověřit a případně dořešit v dalším kroku).
 - **Nutné ověřit v klientu**: Denní vesničan vs. noční/stříbrem vyprovokovaná Dire Form, jednotlivé varianty (`PALE`, `WOODS`, `ASHEN`, `BLACK`, `CHESTNUT`, `RUSTY`, `SNOWY`), vizuální škálování podle úrovně (`0.94`–`1.10`).
 
 ---
