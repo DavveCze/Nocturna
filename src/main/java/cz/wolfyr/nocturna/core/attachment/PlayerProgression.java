@@ -54,34 +54,6 @@ public final class PlayerProgression {
     public PlayerProgression(int level, int experience, int skillPoints,
                              Set<Identifier> unlockedAbilities,
                              Map<Identifier, Integer> cooldowns,
-                             Optional<Identifier> moralPath) {
-        this(level, experience, skillPoints, unlockedAbilities, cooldowns, moralPath, Optional.empty(), 0, -1L, -1L, Optional.empty());
-    }
-
-    public PlayerProgression(int level, int experience, int skillPoints,
-                             Set<Identifier> unlockedAbilities,
-                             Map<Identifier, Integer> cooldowns,
-                             Optional<Identifier> moralPath,
-                             Optional<UUID> activePendantId,
-                             int pendantCharges,
-                             long suppressedFullMoonDay) {
-        this(level, experience, skillPoints, unlockedAbilities, cooldowns, moralPath, activePendantId, pendantCharges, suppressedFullMoonDay, -1L, Optional.empty());
-    }
-
-    public PlayerProgression(int level, int experience, int skillPoints,
-                             Set<Identifier> unlockedAbilities,
-                             Map<Identifier, Integer> cooldowns,
-                             Optional<Identifier> moralPath,
-                             Optional<UUID> activePendantId,
-                             int pendantCharges,
-                             long suppressedFullMoonDay,
-                             long firstFullMoonTrialDay) {
-        this(level, experience, skillPoints, unlockedAbilities, cooldowns, moralPath, activePendantId, pendantCharges, suppressedFullMoonDay, firstFullMoonTrialDay, Optional.empty());
-    }
-
-    public PlayerProgression(int level, int experience, int skillPoints,
-                             Set<Identifier> unlockedAbilities,
-                             Map<Identifier, Integer> cooldowns,
                              Optional<Identifier> moralPath,
                              Optional<UUID> activePendantId,
                              int pendantCharges,
@@ -206,13 +178,15 @@ public final class PlayerProgression {
         int earnedPoints = ProgressionMath.calculateEarnedSkillPoints(this.level, newLevel);
         return new PlayerProgression(newLevel, newTotalXp, this.skillPoints + earnedPoints,
                 this.unlockedAbilities, this.cooldowns, this.moralPath,
-                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay);
+                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay,
+                this.firstFullMoonTrialDay, this.selectedActiveAbility);
     }
 
     public PlayerProgression withSkillPoints(int points) {
         return new PlayerProgression(this.level, this.experience, Math.max(0, points),
                 this.unlockedAbilities, this.cooldowns, this.moralPath,
-                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay);
+                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay,
+                this.firstFullMoonTrialDay, this.selectedActiveAbility);
     }
 
     public PlayerProgression addSkillPoints(int points) {
@@ -227,31 +201,36 @@ public final class PlayerProgression {
         updated.add(abilityId);
         return new PlayerProgression(this.level, this.experience, this.skillPoints,
                 updated, this.cooldowns, this.moralPath,
-                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay);
+                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay,
+                this.firstFullMoonTrialDay, this.selectedActiveAbility);
     }
 
     public PlayerProgression withMoralPath(Identifier path) {
         return new PlayerProgression(this.level, this.experience, this.skillPoints,
                 this.unlockedAbilities, this.cooldowns, Optional.ofNullable(path),
-                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay);
+                this.activePendantId, this.pendantCharges, this.suppressedFullMoonDay,
+                this.firstFullMoonTrialDay, this.selectedActiveAbility);
     }
 
     public PlayerProgression withActivePendantId(UUID pendantId) {
         return new PlayerProgression(this.level, this.experience, this.skillPoints,
                 this.unlockedAbilities, this.cooldowns, this.moralPath,
-                Optional.ofNullable(pendantId), this.pendantCharges, this.suppressedFullMoonDay);
+                Optional.ofNullable(pendantId), this.pendantCharges, this.suppressedFullMoonDay,
+                this.firstFullMoonTrialDay, this.selectedActiveAbility);
     }
 
     public PlayerProgression withPendantCharges(int charges) {
         return new PlayerProgression(this.level, this.experience, this.skillPoints,
                 this.unlockedAbilities, this.cooldowns, this.moralPath,
-                this.activePendantId, charges, this.suppressedFullMoonDay);
+                this.activePendantId, charges, this.suppressedFullMoonDay,
+                this.firstFullMoonTrialDay, this.selectedActiveAbility);
     }
 
     public PlayerProgression withSuppressedFullMoonDay(long day) {
         return new PlayerProgression(this.level, this.experience, this.skillPoints,
                 this.unlockedAbilities, this.cooldowns, this.moralPath,
-                this.activePendantId, this.pendantCharges, day, this.firstFullMoonTrialDay);
+                this.activePendantId, this.pendantCharges, day,
+                this.firstFullMoonTrialDay, this.selectedActiveAbility);
     }
 
     public PlayerProgression withFirstFullMoonTrialDay(long day) {
@@ -276,14 +255,24 @@ public final class PlayerProgression {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         PlayerProgression that = (PlayerProgression) o;
-        return level == that.level && experience == that.experience && skillPoints == that.skillPoints
-                && unlockedAbilities.equals(that.unlockedAbilities) && cooldowns.equals(that.cooldowns)
-                && moralPath.equals(that.moralPath) && selectedActiveAbility.equals(that.selectedActiveAbility);
+        return level == that.level
+                && experience == that.experience
+                && skillPoints == that.skillPoints
+                && pendantCharges == that.pendantCharges
+                && suppressedFullMoonDay == that.suppressedFullMoonDay
+                && firstFullMoonTrialDay == that.firstFullMoonTrialDay
+                && unlockedAbilities.equals(that.unlockedAbilities)
+                && cooldowns.equals(that.cooldowns)
+                && moralPath.equals(that.moralPath)
+                && activePendantId.equals(that.activePendantId)
+                && selectedActiveAbility.equals(that.selectedActiveAbility);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(level, experience, skillPoints, unlockedAbilities, cooldowns, moralPath, selectedActiveAbility);
+        return Objects.hash(level, experience, skillPoints, unlockedAbilities, cooldowns,
+                moralPath, activePendantId, pendantCharges, suppressedFullMoonDay,
+                firstFullMoonTrialDay, selectedActiveAbility);
     }
 
     @Override

@@ -273,6 +273,7 @@ public class WildWerewolfEntity extends PathfinderMob {
                 } else {
                     player.getPersistentData().remove("nocturna_wolf_gift_infected_day");
                 }
+                player.getPersistentData().putString("nocturna_wolf_gift_origin", "bite");
                 player.sendSystemMessage(Component.translatable("message.nocturna.wild_werewolf.infected"), true);
             }
             if (this.random.nextDouble() < getCombatStats().bleedingChance()) {

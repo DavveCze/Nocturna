@@ -19,11 +19,28 @@ public record QuestDefinition(
         int targetCount,
         int xpReward,
         int skillPointReward,
-        List<Identifier> hiddenPassiveChoices
+        List<Identifier> hiddenPassiveChoices,
+        boolean allowWithoutArchetype,
+        Optional<Identifier> choiceGroup
 ) {
     public enum PrerequisiteMode {
         ALL,
         ANY
+    }
+
+    public QuestDefinition(
+            Identifier id,
+            Identifier archetypeId,
+            Set<Identifier> prerequisites,
+            PrerequisiteMode prerequisiteMode,
+            Optional<KarmaAlignment> requiredAlignment,
+            int targetCount,
+            int xpReward,
+            int skillPointReward,
+            List<Identifier> hiddenPassiveChoices
+    ) {
+        this(id, archetypeId, prerequisites, prerequisiteMode, requiredAlignment,
+                targetCount, xpReward, skillPointReward, hiddenPassiveChoices, false, Optional.empty());
     }
 
     public QuestDefinition {
@@ -32,5 +49,6 @@ public record QuestDefinition(
         targetCount = Math.max(1, targetCount);
         xpReward = Math.max(0, xpReward);
         skillPointReward = Math.max(0, skillPointReward);
+        choiceGroup = choiceGroup == null ? Optional.empty() : choiceGroup;
     }
 }

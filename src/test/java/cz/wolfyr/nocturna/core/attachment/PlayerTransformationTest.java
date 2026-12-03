@@ -118,7 +118,12 @@ class PlayerTransformationTest {
                 3,
                 Set.of(NocturnaConstants.SKILL_WOLF_FORM, Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf/strength_1")),
                 Map.of(NocturnaConstants.SKILL_WOLF_FORM, 60),
-                Optional.of(moralPath)
+                Optional.of(moralPath),
+                Optional.empty(),
+                0,
+                -1L,
+                -1L,
+                Optional.empty()
         );
 
         DataResult<Tag> encodedResult = PlayerProgression.CODEC.encodeStart(NbtOps.INSTANCE, original);

@@ -187,6 +187,7 @@
   "message.nocturna.quest.completed": "Quest completed: %s",
   "message.nocturna.quest.branch_switched": "You accepted a new path: %s",
   "message.nocturna.quest.passive_selected": "Hidden passive activated: %s",
+  "message.nocturna.quest.im_not_a_killer.oath_broken": "You killed a villager and broke your oath! Progress on 'I'm Not a Killer' has been reset.",
   "karma.nocturna.alignment.good": "Good",
   "karma.nocturna.alignment.neutral": "Neutral",
   "karma.nocturna.alignment.evil": "Evil",

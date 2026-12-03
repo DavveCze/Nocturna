@@ -39,7 +39,7 @@ public final class QuestVisibilityRules {
         // 2. Find the next available quest(s) whose prerequisites are met
         List<QuestDefinition> nextCandidates = new ArrayList<>();
         for (QuestDefinition def : allQuests) {
-            if (completed.contains(def.id())) {
+            if (completed.contains(def.id()) || isChoiceGroupSatisfied(def, allQuests, completed)) {
                 continue;
             }
             if (arePrerequisitesMet(def, completed)) {
@@ -60,12 +60,12 @@ public final class QuestVisibilityRules {
                     boolean suspended = state.getLockedBranch().isPresent() && state.getLockedBranch().get() != currentAlignment;
                     QuestStatus status = suspended ? QuestStatus.SUSPENDED : QuestStatus.AVAILABLE;
                     result.add(new VisibleQuest(candidate, status, state.getProgress(candidate.id())));
-                    return result; // At most 1 active karma step
+                    break; // At most 1 active karma step; do not hide non-karma endgame continuations
                 }
             }
         }
 
-        // Non-karma branching (e.g. a | b) or single next step
+        // Non-karma branching (e.g. a | b) or common endgame continuation
         for (QuestDefinition candidate : nextCandidates) {
             if (candidate.requiredAlignment().isEmpty()) {
                 result.add(new VisibleQuest(candidate, QuestStatus.AVAILABLE, state.getProgress(candidate.id())));
@@ -88,5 +88,25 @@ public final class QuestVisibilityRules {
             return false;
         }
         return completed.containsAll(def.prerequisites());
+    }
+
+    public static boolean isChoiceGroupSatisfied(
+            QuestDefinition def,
+            List<QuestDefinition> allQuests,
+            Set<net.minecraft.resources.Identifier> completed
+    ) {
+        if (def.choiceGroup().isEmpty()) {
+            return false;
+        }
+        net.minecraft.resources.Identifier group = def.choiceGroup().get();
+        for (QuestDefinition other : allQuests) {
+            if (!other.id().equals(def.id())
+                    && other.choiceGroup().isPresent()
+                    && other.choiceGroup().get().equals(group)
+                    && completed.contains(other.id())) {
+                return true;
+            }
+        }
+        return false;
     }
 }

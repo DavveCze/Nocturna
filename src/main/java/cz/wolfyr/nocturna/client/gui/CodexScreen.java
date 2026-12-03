@@ -119,7 +119,8 @@ public class CodexScreen extends Screen {
         return CodexPageRules.getUnlockedPages(
                 CodexPageRegistry.getPagesForArchetype(archetypeId),
                 quests.getCompletedQuests(),
-                quests.getAlignment()
+                quests.getAlignment(),
+                quests.getUnlockedCodexPages()
         );
     }
 

@@ -5,28 +5,33 @@ import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerQuests;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
 import cz.wolfyr.nocturna.core.entity.WildWerewolfEntity;
+import cz.wolfyr.nocturna.core.event.CommonPlayerEvents;
 import cz.wolfyr.nocturna.core.item.ModItems;
-import cz.wolfyr.nocturna.core.karma.KarmaAlignment;
 import cz.wolfyr.nocturna.core.quest.QuestService;
 import cz.wolfyr.nocturna.core.transformation.MoonPhaseHelper;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import cz.wolfyr.nocturna.hunters.entity.CampLeaderEntity;
 import cz.wolfyr.nocturna.hunters.entity.HunterEntity;
 import cz.wolfyr.nocturna.hunters.entity.MasterHunterEntity;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.illager.AbstractIllager;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.AnimalTameEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -53,14 +58,29 @@ public final class WerewolfQuestEvents {
 
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer deadPlayer) {
+            HUNTER_SURVIVAL_SECONDS.remove(deadPlayer.getUUID());
+        }
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) {
             return;
         }
         var victim = event.getEntity();
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        if (trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)
+                && !trans.isHuman()
+                && ((victim instanceof Animal && !(victim instanceof Wolf)) || victim instanceof Villager)) {
+            QuestService.completeQuest(player, WerewolfQuests.WHAT_HAVE_I_DONE);
+        }
         if (victim instanceof Monster) {
             QuestService.incrementProgress(player, WerewolfQuests.IM_NOT_A_KILLER, 1);
         }
         if (victim instanceof Villager) {
+            if (QuestService.resetProgress(player, WerewolfQuests.IM_NOT_A_KILLER)) {
+                player.sendSystemMessage(
+                        Component.translatable("message.nocturna.quest.im_not_a_killer.oath_broken"),
+                        false
+                );
+            }
             QuestService.incrementProgress(player, WerewolfQuests.PURE_CARNAGE, 1);
         }
         if (victim instanceof WildWerewolfEntity || victim instanceof AbstractIllager || victim instanceof HunterEntity) {
@@ -84,9 +104,38 @@ public final class WerewolfQuestEvents {
 
     @SubscribeEvent
     public static void onBabyEntitySpawn(BabyEntitySpawnEvent event) {
-        if (event.getCausedByPlayer() instanceof ServerPlayer player) {
-            QuestService.incrementProgress(player, WerewolfQuests.I_NEED_MORE_FOOD, 1);
+        if (event.getCausedByPlayer() instanceof ServerPlayer player && event.getChild() instanceof Animal child) {
+            Identifier entityTypeId = BuiltInRegistries.ENTITY_TYPE.getKey(child.getType());
+            QuestService.recordUniqueBredLivestock(player, WerewolfQuests.I_NEED_MORE_FOOD, entityTypeId);
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onItemUseFinish(LivingEntityUseItemEvent.Finish event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF) || trans.isHuman()) {
+            return;
+        }
+        if (!CommonPlayerEvents.RAW_MEATS.contains(event.getItem().getItem())) {
+            return;
+        }
+        if (MoonPhaseHelper.isNight(player.level().getOverworldClockTime())
+                && player.getFoodData().getFoodLevel() >= 18) {
+            QuestService.completeQuest(player, WerewolfQuests.SATURE_YOUR_HUNGER);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        HUNTER_SURVIVAL_SECONDS.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        HUNTER_SURVIVAL_SECONDS.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
@@ -106,16 +155,16 @@ public final class WerewolfQuestEvents {
             return;
         }
         ServerLevel level = player.level();
+        long dayTime = level.getOverworldClockTime();
+        boolean isNight = MoonPhaseHelper.isNight(dayTime);
         boolean isFullMoon = MoonPhaseHelper.isFullMoon(
-                (int) Math.floorMod(MoonPhaseHelper.getDayNumber(level.getOverworldClockTime()), 8L)
+                (int) Math.floorMod(MoonPhaseHelper.getDayNumber(dayTime), 8L)
         );
-        if (!trans.isHuman() && isFullMoon) {
+        boolean isFullMoonNight = isNight && isFullMoon;
+        if (!trans.isHuman() && isFullMoonNight) {
             QuestService.completeQuest(player, WerewolfQuests.NEXT_FULLMOON);
         }
-        if (!trans.isHuman() && !level.isBrightOutside() && player.getFoodData().getFoodLevel() >= 18) {
-            QuestService.completeQuest(player, WerewolfQuests.SATURE_YOUR_HUNGER);
-        }
-        if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE) && isFullMoon) {
+        if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE) && isFullMoonNight) {
             QuestService.completeQuest(player, WerewolfQuests.UNLEASH_THE_BEAST);
         }
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
@@ -125,7 +174,7 @@ public final class WerewolfQuestEvents {
 
         // Good branch: survive 15s within 16 blocks of a Hunter without killing one
         PlayerQuests quests = player.getData(ModAttachments.QUESTS);
-        if (quests.getAlignment() == KarmaAlignment.GOOD && !quests.isCompleted(WerewolfQuests.THERE_IS_NO_SAFE_PLACE)) {
+        if (QuestService.isQuestAvailable(player, WerewolfQuests.THERE_IS_NO_SAFE_PLACE)) {
             boolean nearHunter = !level.getEntitiesOfClass(
                     HunterEntity.class,
                     player.getBoundingBox().inflate(16.0D),
@@ -142,6 +191,8 @@ public final class WerewolfQuestEvents {
             } else {
                 HUNTER_SURVIVAL_SECONDS.remove(player.getUUID());
             }
+        } else {
+            HUNTER_SURVIVAL_SECONDS.remove(player.getUUID());
         }
 
         // Discover Hunter Village (entering nocturna:hunter_village or near CampLeaderEntity)

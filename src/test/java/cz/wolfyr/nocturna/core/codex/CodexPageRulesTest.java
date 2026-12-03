@@ -79,4 +79,26 @@ class CodexPageRulesTest {
         assertEquals(1, newlyUnlocked.size());
         assertEquals(WerewolfCodexPages.LOST_VILLAGE_PAGE, newlyUnlocked.get(0).id());
     }
+
+    @Test
+    void previouslyUnlockedPageStaysUnlockedAfterKarmaChanges() {
+        CodexPageDefinition goodOnlyPage = new CodexPageDefinition(
+                Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "good_only_lore"),
+                NocturnaConstants.ARCHETYPE_WEREWOLF,
+                "title",
+                "body",
+                Set.of(),
+                Optional.of(KarmaAlignment.GOOD)
+        );
+
+        List<CodexPageDefinition> unlockedAtEvil = CodexPageRules.getUnlockedPages(
+                List.of(goodOnlyPage),
+                Set.of(),
+                KarmaAlignment.EVIL,
+                Set.of(goodOnlyPage.id())
+        );
+
+        assertEquals(1, unlockedAtEvil.size());
+        assertEquals(goodOnlyPage.id(), unlockedAtEvil.get(0).id());
+    }
 }

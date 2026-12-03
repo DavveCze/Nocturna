@@ -187,6 +187,7 @@
   "message.nocturna.quest.completed": "Úkol splněn: %s",
   "message.nocturna.quest.branch_switched": "Přijal jsi novou cestu: %s",
   "message.nocturna.quest.passive_selected": "Skrytá pasivka aktivována: %s",
+  "message.nocturna.quest.im_not_a_killer.oath_broken": "Zabil jsi vesničana a porušil svou přísahu! Postup v úkolu 'Nejsem zabiják' byl vynulován.",
   "karma.nocturna.alignment.good": "Dobro",
   "karma.nocturna.alignment.neutral": "Neutrální",
   "karma.nocturna.alignment.evil": "Zlo",

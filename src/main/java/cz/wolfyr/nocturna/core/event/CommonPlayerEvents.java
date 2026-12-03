@@ -187,7 +187,7 @@ public final class CommonPlayerEvents {
 
     private static final Map<UUID, Long> LAST_FULL_MOON_WARNING_DAY = new ConcurrentHashMap<>();
 
-    private static final Set<Item> RAW_MEATS = Set.of(
+    public static final Set<Item> RAW_MEATS = Set.of(
             Items.BEEF, Items.PORKCHOP, Items.CHICKEN, Items.MUTTON,
             Items.RABBIT, Items.COD, Items.SALMON
     );
@@ -333,8 +333,10 @@ public final class CommonPlayerEvents {
         long infectedFullMoonDay = player.getPersistentData().getLongOr("nocturna_wolf_gift_infected_day", -1L);
         if (WerewolfInfectionRules.shouldTriggerFirstTransformation(
                 isWerewolf, hasWolfGift, isOverworld, isNight, isFullMoon, infectedFullMoonDay, currentDay)) {
+            String infectionOrigin = player.getPersistentData().getStringOr("nocturna_wolf_gift_origin", "");
             player.removeEffect(ModMobEffects.WOLF_GIFT);
             player.getPersistentData().remove("nocturna_wolf_gift_infected_day");
+            player.getPersistentData().remove("nocturna_wolf_gift_origin");
 
             // Painful first transformation agony
             player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100, 0, false, true, true));
@@ -351,6 +353,13 @@ public final class CommonPlayerEvents {
 
             TransformationManager.setArchetype(player, NocturnaConstants.ARCHETYPE_WEREWOLF);
             TransformationManager.transformToWolf(player);
+            if ("bite".equals(infectionOrigin)) {
+                cz.wolfyr.nocturna.core.quest.QuestService.completeQuest(
+                        player, cz.wolfyr.nocturna.werewolves.quest.WerewolfQuests.BITE_TRANSFORM);
+            } else if ("elixir".equals(infectionOrigin)) {
+                cz.wolfyr.nocturna.core.quest.QuestService.completeQuest(
+                        player, cz.wolfyr.nocturna.werewolves.quest.WerewolfQuests.VOLUNTARY_TRANSFORM);
+            }
             PlayerProgression prog = player.getData(ModAttachments.PROGRESSION)
                     .withFirstFullMoonTrialDay(currentDay);
             player.setData(ModAttachments.PROGRESSION, prog);

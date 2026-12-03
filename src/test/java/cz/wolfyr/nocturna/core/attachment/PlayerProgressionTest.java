@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -72,7 +73,12 @@ class PlayerProgressionTest {
                 3,
                 Set.of(wolfForm),
                 Map.of(wolfForm, 120),
-                Optional.of(moralPath)
+                Optional.of(moralPath),
+                Optional.empty(),
+                0,
+                -1L,
+                -1L,
+                Optional.empty()
         );
 
         DataResult<Tag> encodeResult = PlayerProgression.CODEC.encodeStart(NbtOps.INSTANCE, original);
@@ -131,5 +137,92 @@ class PlayerProgressionTest {
 
         // Subsequent ticks on empty map return immediately without error
         assertSame(tick3, tick3.tickCooldowns());
+    }
+
+    @Test
+    @DisplayName("All mutation methods preserve every field including trial day and selected active ability")
+    void testMutationsPreserveAllFields() {
+        UUID pendantId = UUID.randomUUID();
+        Identifier moralPath = Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "path_harmony");
+        Identifier selectedAbility = Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf/howl");
+        Identifier abilityA = NocturnaConstants.SKILL_WOLF_FORM;
+        Identifier abilityB = Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf/dire_form");
+
+        PlayerProgression base = new PlayerProgression(
+                2,
+                120,
+                4,
+                Set.of(abilityA),
+                Map.of(abilityA, 15),
+                Optional.of(moralPath),
+                Optional.of(pendantId),
+                1,
+                42L,
+                7L,
+                Optional.of(selectedAbility)
+        );
+
+        PlayerProgression afterXp = base.addExperience(50);
+        assertEquals(7L, afterXp.getFirstFullMoonTrialDay());
+        assertEquals(Optional.of(selectedAbility), afterXp.getSelectedActiveAbility());
+        assertEquals(Optional.of(pendantId), afterXp.getActivePendantId());
+        assertEquals(1, afterXp.getPendantCharges());
+        assertEquals(42L, afterXp.getSuppressedFullMoonDay());
+
+        PlayerProgression afterSp = base.withSkillPoints(10);
+        assertEquals(7L, afterSp.getFirstFullMoonTrialDay());
+        assertEquals(Optional.of(selectedAbility), afterSp.getSelectedActiveAbility());
+
+        PlayerProgression afterUnlock = base.unlockAbility(abilityB);
+        assertEquals(7L, afterUnlock.getFirstFullMoonTrialDay());
+        assertEquals(Optional.of(selectedAbility), afterUnlock.getSelectedActiveAbility());
+
+        Identifier newMoral = Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "path_feral");
+        PlayerProgression afterMoral = base.withMoralPath(newMoral);
+        assertEquals(7L, afterMoral.getFirstFullMoonTrialDay());
+        assertEquals(Optional.of(selectedAbility), afterMoral.getSelectedActiveAbility());
+
+        UUID newPendant = UUID.randomUUID();
+        PlayerProgression afterPendant = base.withActivePendantId(newPendant);
+        assertEquals(7L, afterPendant.getFirstFullMoonTrialDay());
+        assertEquals(Optional.of(selectedAbility), afterPendant.getSelectedActiveAbility());
+
+        PlayerProgression afterCharges = base.withPendantCharges(0);
+        assertEquals(7L, afterCharges.getFirstFullMoonTrialDay());
+        assertEquals(Optional.of(selectedAbility), afterCharges.getSelectedActiveAbility());
+
+        PlayerProgression afterSuppressed = base.withSuppressedFullMoonDay(99L);
+        assertEquals(7L, afterSuppressed.getFirstFullMoonTrialDay());
+        assertEquals(Optional.of(selectedAbility), afterSuppressed.getSelectedActiveAbility());
+
+        PlayerProgression afterTrial = base.withFirstFullMoonTrialDay(14L);
+        assertEquals(14L, afterTrial.getFirstFullMoonTrialDay());
+        assertEquals(Optional.of(selectedAbility), afterTrial.getSelectedActiveAbility());
+    }
+
+    @Test
+    @DisplayName("equals and hashCode account for pendant, full moon, and selected ability fields")
+    void testEqualsAndHashCodeIncludeAllFields() {
+        UUID pendantA = UUID.randomUUID();
+        UUID pendantB = UUID.randomUUID();
+        Identifier selected = Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "werewolf/howl");
+
+        PlayerProgression base = new PlayerProgression(
+                1, 0, 0, Set.of(), Map.of(), Optional.empty(),
+                Optional.of(pendantA), 1, 10L, 5L, Optional.of(selected)
+        );
+        PlayerProgression copy = new PlayerProgression(
+                1, 0, 0, Set.of(), Map.of(), Optional.empty(),
+                Optional.of(pendantA), 1, 10L, 5L, Optional.of(selected)
+        );
+
+        assertEquals(base, copy);
+        assertEquals(base.hashCode(), copy.hashCode());
+
+        assertNotEquals(base, base.withActivePendantId(pendantB));
+        assertNotEquals(base, base.withPendantCharges(0));
+        assertNotEquals(base, base.withSuppressedFullMoonDay(11L));
+        assertNotEquals(base, base.withFirstFullMoonTrialDay(6L));
+        assertNotEquals(base, base.withSelectedActiveAbility(Optional.empty()));
     }
 }

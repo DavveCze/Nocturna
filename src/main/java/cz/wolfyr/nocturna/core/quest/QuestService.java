@@ -38,10 +38,94 @@ public final class QuestService {
     private QuestService() {}
 
     public static void registerArchetypeQuests(Identifier archetypeId, List<QuestDefinition> quests) {
-        ARCHETYPE_QUESTS.put(archetypeId, List.copyOf(quests));
+        Objects.requireNonNull(archetypeId, "archetypeId cannot be null");
+        Objects.requireNonNull(quests, "quests cannot be null");
+        validateQuestGraph(archetypeId, quests, QUESTS_BY_ID);
+
+        List<QuestDefinition> previous = ARCHETYPE_QUESTS.put(archetypeId, List.copyOf(quests));
+        if (previous != null) {
+            for (QuestDefinition oldDef : previous) {
+                QUESTS_BY_ID.remove(oldDef.id(), oldDef);
+            }
+        }
         for (QuestDefinition def : quests) {
             QUESTS_BY_ID.put(def.id(), def);
         }
+    }
+
+    /**
+     * Validates a quest list for duplicate IDs, missing prerequisites, and dependency cycles.
+     */
+    public static void validateQuestGraph(Identifier archetypeId, List<QuestDefinition> quests) {
+        validateQuestGraph(archetypeId, quests, Map.of());
+    }
+
+    private static void validateQuestGraph(
+            Identifier archetypeId,
+            List<QuestDefinition> quests,
+            Map<Identifier, QuestDefinition> existingGlobal
+    ) {
+        Map<Identifier, QuestDefinition> localById = new LinkedHashMap<>();
+        for (QuestDefinition def : quests) {
+            if (!archetypeId.equals(def.archetypeId())) {
+                throw new IllegalArgumentException(
+                        "Quest " + def.id() + " has archetypeId " + def.archetypeId() + " but was registered under " + archetypeId
+                );
+            }
+            if (localById.put(def.id(), def) != null) {
+                throw new IllegalArgumentException("Duplicate quest ID: " + def.id());
+            }
+            QuestDefinition existing = existingGlobal.get(def.id());
+            if (existing != null && !archetypeId.equals(existing.archetypeId())) {
+                throw new IllegalArgumentException(
+                        "Duplicate quest ID across archetypes: " + def.id() + " (existing: " + existing.archetypeId() + ")"
+                );
+            }
+        }
+
+        for (QuestDefinition def : quests) {
+            for (Identifier prereq : def.prerequisites()) {
+                if (!localById.containsKey(prereq)) {
+                    QuestDefinition external = existingGlobal.get(prereq);
+                    if (external == null || archetypeId.equals(external.archetypeId())) {
+                        throw new IllegalArgumentException(
+                                "Quest " + def.id() + " references unknown prerequisite: " + prereq
+                        );
+                    }
+                }
+            }
+        }
+
+        Map<Identifier, Integer> visitState = new HashMap<>(); // 0 = unvisited, 1 = visiting, 2 = visited
+        for (Identifier questId : localById.keySet()) {
+            if (visitState.getOrDefault(questId, 0) == 0) {
+                detectCycle(questId, localById, visitState);
+            }
+        }
+    }
+
+    private static void detectCycle(
+            Identifier currentId,
+            Map<Identifier, QuestDefinition> localById,
+            Map<Identifier, Integer> visitState
+    ) {
+        visitState.put(currentId, 1);
+        QuestDefinition def = localById.get(currentId);
+        if (def != null) {
+            for (Identifier prereq : def.prerequisites()) {
+                if (!localById.containsKey(prereq)) {
+                    continue;
+                }
+                int state = visitState.getOrDefault(prereq, 0);
+                if (state == 1) {
+                    throw new IllegalArgumentException("Cycle detected in quest prerequisites involving: " + prereq);
+                }
+                if (state == 0) {
+                    detectCycle(prereq, localById, visitState);
+                }
+            }
+        }
+        visitState.put(currentId, 2);
     }
 
     public static List<QuestDefinition> getQuestsForArchetype(Identifier archetypeId) {
@@ -59,9 +143,32 @@ public final class QuestService {
         PlayerQuests current = player.getData(ModAttachments.QUESTS);
         int nextKarma = KarmaRules.applyDelta(current.getKarma(), delta);
         if (nextKarma != current.getKarma()) {
-            player.setData(ModAttachments.QUESTS, current.withKarma(nextKarma));
+            PlayerQuests updated = current.withKarma(nextKarma);
+            PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+            Identifier archetypeId = trans.getArchetypeId().orElse(NocturnaConstants.ARCHETYPE_WEREWOLF);
+            List<CodexPageDefinition> unlockedAtAlignment = CodexPageRules.getUnlockedPages(
+                    CodexPageRegistry.getPagesForArchetype(archetypeId),
+                    updated.getCompletedQuests(),
+                    updated.getAlignment(),
+                    updated.getUnlockedCodexPages()
+            );
+            List<Identifier> pageIds = unlockedAtAlignment.stream().map(CodexPageDefinition::id).toList();
+            updated = updated.withUnlockedCodexPages(pageIds);
+
+            player.setData(ModAttachments.QUESTS, updated);
             player.syncData(ModAttachments.QUESTS);
         }
+    }
+
+    public static boolean isQuestAvailable(ServerPlayer player, Identifier questId) {
+        Optional<QuestDefinition> defOpt = getQuest(questId);
+        if (defOpt.isEmpty()) {
+            return false;
+        }
+        QuestDefinition def = defOpt.get();
+        PlayerQuests state = player.getData(ModAttachments.QUESTS);
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        return canProgressQuest(def, state, trans, getQuestsForArchetype(def.archetypeId()));
     }
 
     public static boolean incrementProgress(ServerPlayer player, Identifier questId, int amount) {
@@ -74,23 +181,11 @@ public final class QuestService {
         }
         QuestDefinition def = defOpt.get();
         PlayerQuests state = player.getData(ModAttachments.QUESTS);
-        if (state.isCompleted(questId)) {
-            return false;
-        }
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        if (!trans.getArchetypeId().equals(def.archetypeId())) {
-            return false;
-        }
-        if (!QuestVisibilityRules.arePrerequisitesMet(def, state.getCompletedQuests())) {
-            return false;
-        }
-        if (isSuspended(def, state)) {
+        if (!canProgressQuest(def, state, trans, getQuestsForArchetype(def.archetypeId()))) {
             return false;
         }
         if (def.requiredAlignment().isPresent() && state.getLockedBranch().isEmpty()) {
-            if (def.requiredAlignment().get() != state.getAlignment()) {
-                return false;
-            }
             state = state.withLockedBranch(Optional.of(def.requiredAlignment().get()));
         }
 
@@ -105,6 +200,45 @@ public final class QuestService {
         }
     }
 
+    public static boolean recordUniqueBredLivestock(ServerPlayer player, Identifier questId, Identifier entityTypeId) {
+        Optional<QuestDefinition> defOpt = getQuest(questId);
+        if (defOpt.isEmpty()) {
+            return false;
+        }
+        QuestDefinition def = defOpt.get();
+        PlayerQuests state = player.getData(ModAttachments.QUESTS);
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        if (!canProgressQuest(def, state, trans, getQuestsForArchetype(def.archetypeId()))) {
+            return false;
+        }
+        if (state.getBredLivestockTypes().contains(entityTypeId)) {
+            return false;
+        }
+        if (def.requiredAlignment().isPresent() && state.getLockedBranch().isEmpty()) {
+            state = state.withLockedBranch(Optional.of(def.requiredAlignment().get()));
+        }
+        PlayerQuests updated = state.withBredLivestockType(entityTypeId);
+        int uniqueCount = updated.getBredLivestockTypes().size();
+        if (uniqueCount >= def.targetCount()) {
+            player.setData(ModAttachments.QUESTS, updated);
+            return completeQuest(player, questId);
+        } else {
+            player.setData(ModAttachments.QUESTS, updated.withProgress(questId, uniqueCount));
+            player.syncData(ModAttachments.QUESTS);
+            return false;
+        }
+    }
+
+    public static boolean resetProgress(ServerPlayer player, Identifier questId) {
+        PlayerQuests state = player.getData(ModAttachments.QUESTS);
+        if (state.isCompleted(questId) || state.getProgress(questId) <= 0) {
+            return false;
+        }
+        player.setData(ModAttachments.QUESTS, state.withProgress(questId, 0));
+        player.syncData(ModAttachments.QUESTS);
+        return true;
+    }
+
     public static boolean completeQuest(ServerPlayer player, Identifier questId) {
         Optional<QuestDefinition> defOpt = getQuest(questId);
         if (defOpt.isEmpty()) {
@@ -112,29 +246,28 @@ public final class QuestService {
         }
         QuestDefinition def = defOpt.get();
         PlayerQuests state = player.getData(ModAttachments.QUESTS);
-        if (state.isCompleted(questId)) {
-            return false;
-        }
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        if (!trans.getArchetypeId().equals(def.archetypeId())) {
+        if (!canProgressQuest(def, state, trans, getQuestsForArchetype(def.archetypeId()))) {
             return false;
         }
-        if (!QuestVisibilityRules.arePrerequisitesMet(def, state.getCompletedQuests())) {
-            return false;
-        }
-        if (isSuspended(def, state)) {
-            return false;
-        }
-        if (def.requiredAlignment().isPresent()) {
-            if (state.getLockedBranch().isEmpty()) {
-                if (def.requiredAlignment().get() != state.getAlignment()) {
-                    return false;
-                }
-                state = state.withLockedBranch(Optional.of(def.requiredAlignment().get()));
-            }
+        if (def.requiredAlignment().isPresent() && state.getLockedBranch().isEmpty()) {
+            state = state.withLockedBranch(Optional.of(def.requiredAlignment().get()));
         }
 
         PlayerQuests updatedQuests = state.withCompletedQuest(questId);
+        List<CodexPageDefinition> newlyUnlocked = CodexPageRules.getNewlyUnlockedPages(
+                CodexPageRegistry.getPagesForArchetype(def.archetypeId()),
+                state.getCompletedQuests(),
+                updatedQuests.getCompletedQuests(),
+                updatedQuests.getAlignment(),
+                updatedQuests.getUnlockedCodexPages()
+        );
+        if (!newlyUnlocked.isEmpty()) {
+            updatedQuests = updatedQuests.withUnlockedCodexPages(
+                    newlyUnlocked.stream().map(CodexPageDefinition::id).toList()
+            );
+        }
+
         player.setData(ModAttachments.QUESTS, updatedQuests);
         player.syncData(ModAttachments.QUESTS);
 
@@ -156,12 +289,6 @@ public final class QuestService {
                 false
         );
 
-        List<CodexPageDefinition> newlyUnlocked = CodexPageRules.getNewlyUnlockedPages(
-                CodexPageRegistry.getPagesForArchetype(def.archetypeId()),
-                state.getCompletedQuests(),
-                updatedQuests.getCompletedQuests(),
-                updatedQuests.getAlignment()
-        );
         for (CodexPageDefinition page : newlyUnlocked) {
             player.sendSystemMessage(
                     Component.translatable(
@@ -231,9 +358,40 @@ public final class QuestService {
         return lastAttack <= 0 || (player.tickCount - lastAttack) > CAMOUFLAGE_COMBAT_COOLDOWN_TICKS;
     }
 
-    private static boolean isSuspended(QuestDefinition def, PlayerQuests state) {
-        return def.requiredAlignment().isPresent()
-                && state.getLockedBranch().isPresent()
-                && state.getLockedBranch().get() != state.getAlignment();
+    public static boolean canProgressQuest(
+            QuestDefinition def,
+            PlayerQuests state,
+            PlayerTransformation trans,
+            List<QuestDefinition> archetypeQuests
+    ) {
+        if (state.isCompleted(def.id())) {
+            return false;
+        }
+        boolean archetypeMatches = trans.isArchetype(def.archetypeId())
+                || (def.allowWithoutArchetype() && trans.getArchetypeId().isEmpty());
+        if (!archetypeMatches) {
+            return false;
+        }
+        if (!QuestVisibilityRules.arePrerequisitesMet(def, state.getCompletedQuests())) {
+            return false;
+        }
+        if (QuestVisibilityRules.isChoiceGroupSatisfied(def, archetypeQuests, state.getCompletedQuests())) {
+            return false;
+        }
+        if (isSuspended(def, state)) {
+            return false;
+        }
+        if (def.requiredAlignment().isPresent() && state.getLockedBranch().isEmpty()) {
+            return def.requiredAlignment().get() == state.getAlignment();
+        }
+        return true;
+    }
+
+    public static boolean isSuspended(QuestDefinition def, PlayerQuests state) {
+        if (def.requiredAlignment().isEmpty() || state.getLockedBranch().isEmpty()) {
+            return false;
+        }
+        KarmaAlignment locked = state.getLockedBranch().get();
+        return locked != def.requiredAlignment().get() || locked != state.getAlignment();
     }
 }

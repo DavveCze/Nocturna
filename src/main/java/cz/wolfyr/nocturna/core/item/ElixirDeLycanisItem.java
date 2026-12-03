@@ -57,6 +57,7 @@ public class ElixirDeLycanisItem extends Item {
 
                 if (WerewolfInfectionRules.rollElixirInfection(player.getRandom().nextDouble(), NocturnaConstants.ELIXIR_INFECTION_CHANCE)) {
                     player.addEffect(new MobEffectInstance(ModMobEffects.WOLF_GIFT, WOLF_GIFT_DURATION_TICKS, 0, false, true, true));
+                    player.getPersistentData().putString("nocturna_wolf_gift_origin", "elixir");
                     player.sendSystemMessage(Component.translatable("message.nocturna.elixir.infected"), true);
                 } else {
                     player.sendSystemMessage(Component.translatable("message.nocturna.elixir.rejected"), true);

@@ -45,10 +45,12 @@ public final class WerewolfQuests {
     public static final Identifier FIND_AND_KILL = id("find_and_kill");
     public static final Identifier WAR_IS_NEAR = id("war_is_near");
 
+    private static final Identifier CHOICE_TRANSFORMATION_ORIGIN = id("transformation_origin");
+
     public static final List<QuestDefinition> ALL = List.of(
-            quest(CRAFTED_CODEX, Set.of(), PrerequisiteMode.ALL, Optional.empty(), 1, 25, 1, List.of()),
-            quest(BITE_TRANSFORM, Set.of(CRAFTED_CODEX), PrerequisiteMode.ALL, Optional.empty(), 1, 50, 1, List.of()),
-            quest(VOLUNTARY_TRANSFORM, Set.of(CRAFTED_CODEX), PrerequisiteMode.ALL, Optional.empty(), 1, 50, 1, List.of()),
+            becomingQuest(CRAFTED_CODEX, Set.of(), PrerequisiteMode.ALL, 1, 25, 1, Optional.empty()),
+            becomingQuest(BITE_TRANSFORM, Set.of(CRAFTED_CODEX), PrerequisiteMode.ALL, 1, 50, 1, Optional.of(CHOICE_TRANSFORMATION_ORIGIN)),
+            becomingQuest(VOLUNTARY_TRANSFORM, Set.of(CRAFTED_CODEX), PrerequisiteMode.ALL, 1, 50, 1, Optional.of(CHOICE_TRANSFORMATION_ORIGIN)),
             quest(NEXT_FULLMOON, Set.of(BITE_TRANSFORM, VOLUNTARY_TRANSFORM), PrerequisiteMode.ANY, Optional.empty(), 1, 75, 1, List.of()),
             quest(FIND_VILLAGE_WEREWOLF, Set.of(NEXT_FULLMOON), PrerequisiteMode.ALL, Optional.empty(), 1, 100, 1, List.of()),
             quest(SATURE_YOUR_HUNGER, Set.of(FIND_VILLAGE_WEREWOLF), PrerequisiteMode.ALL, Optional.empty(), 1, 100, 1, List.of()),
@@ -88,6 +90,30 @@ public final class WerewolfQuests {
         return Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, path);
     }
 
+    private static QuestDefinition becomingQuest(
+            Identifier id,
+            Set<Identifier> prerequisites,
+            PrerequisiteMode mode,
+            int targetCount,
+            int xpReward,
+            int spReward,
+            Optional<Identifier> choiceGroup
+    ) {
+        return new QuestDefinition(
+                id,
+                NocturnaConstants.ARCHETYPE_WEREWOLF,
+                prerequisites,
+                mode,
+                Optional.empty(),
+                targetCount,
+                xpReward,
+                spReward,
+                List.of(),
+                true,
+                choiceGroup
+        );
+    }
+
     private static QuestDefinition quest(
             Identifier id,
             Set<Identifier> prerequisites,
@@ -107,7 +133,9 @@ public final class WerewolfQuests {
                 targetCount,
                 xpReward,
                 spReward,
-                hiddenPassives
+                hiddenPassives,
+                false,
+                Optional.empty()
         );
     }
 }
