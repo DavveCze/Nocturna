@@ -1,12 +1,13 @@
 package cz.wolfyr.nocturna.core.network;
 
-import cz.wolfyr.nocturna.client.renderer.DireFormRenderer;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
@@ -31,7 +32,15 @@ public record HowlAnimationPayload(int entityId) implements CustomPacketPayload 
 
     public static void handle(HowlAnimationPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            DireFormRenderer.triggerHowl(payload.entityId(), 40);
+            if (FMLEnvironment.getDist() == Dist.CLIENT) {
+                ClientHandler.triggerHowl(payload.entityId());
+            }
         });
+    }
+
+    private static final class ClientHandler {
+        private static void triggerHowl(int entityId) {
+            cz.wolfyr.nocturna.client.renderer.DireFormRenderer.triggerHowl(entityId, 40);
+        }
     }
 }

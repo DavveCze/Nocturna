@@ -1,0 +1,95 @@
+# Phase 21A — Vizuální audit vlkodlačí části
+
+Tento dokument shrnuje cílenou inventuru vizuální cesty, assetů, animací a rendererů pro vlkodlačí část módu **Nocturna** (MC `26.1.2`, NeoForge `26.1.2.130`, GeckoLib `5.5.3`).
+
+---
+
+## 1. Přehled forem a entit
+
+### 1.1 Hráč — Human Form (`nocturna:human`)
+- **Použitý renderer / model**: Vanilla `PlayerRenderer` / `AvatarRenderer` (`RenderPlayerEvent.Pre` není zrušen).
+- **Resource ID geometrie**: Vanilla player/avatar model (Steve/Alex).
+- **Resource ID textury**: Vanilla skin hráče.
+- **Resource ID animací**: Vanilla player animace.
+- **Skutečně používané animation names**: Vanilla.
+- **Stav**: Staticky bez nalezené závady.
+- **Nutné ověřit v klientu**: Návrat z Wolf/Dire formy do Human formy obnoví vanilla model, výšku hitboxu (`0.6 × 1.8`, eye `1.62`) a zobrazení brnění/itemů.
+
+### 1.2 Hráč — Wolf Form (`nocturna:werewolf/wolf_form`)
+- **Použitý renderer / model**: `WolfFormRenderer` (`AdultWolfModel` přes `ModelLayers.WOLF`, zbroj přes `ModelLayers.WOLF_ARMOR`).
+- **Resource ID geometrie**: Vanilla `ModelLayers.WOLF` a `ModelLayers.WOLF_ARMOR`.
+- **Resource ID textury**:
+  - Srst (`FUR_TEXTURES`, 6 variant): `nocturna:textures/entity/werewolf/wolf_form.png`, `_ashen`, `_black`, `_chestnut`, `_pale`, `_woods`.
+  - Vzor (`PATTERN_TEXTURES`, `null` + 6 variant): `wolf_form_pattern_{underbelly,dorsal_stripe,socks,brindle,dappled,mask}.png` (`RenderTypes.entityTranslucent`).
+  - Oči (`EYE_TEXTURES`, 7 variant): `wolf_form_eyes_{yellow,blue,green,red,orange,violet,white}.png` (`RenderTypes.eyes`).
+  - Wolf Armor: vanilla `textures/entity/equipment/wolf_body/armadillo_scute.png`, `_overlay.png`, `textures/entity/wolf/wolf_armor_crackiness_{low,medium,high}.png`.
+- **Resource ID animací**: Vanilla `AdultWolfModel.setupAnim(WolfRenderState)`.
+- **Skutečně používané animation names**: Vanilla wolf animace (chůze, běh, sed/plížení, rotace hlavy).
+- **Potvrzená závada**:
+  1. `WolfFormRenderer.renderWolfArmor` při prázdném `state.chestEquipment` přebírá `Minecraft.getInstance().player.getItemBySlot(CHEST)` — v multiplayeru tak může cizí hráč ve vlčí formě zobrazit Wolf Armor lokálního hráče.
+- **Nutné ověřit v klientu**: Vlastní Wolf Form ve 3. osobě, item v tlamě, Wolf Armor, jiný hráč ve Wolf Form (bez přebírání zbroje lokálního hráče).
+
+### 1.3 Hráč — Dire Form (`nocturna:werewolf/dire_form`)
+- **Použitý renderer / model**: `DireFormRenderer` (`GeoObjectRenderer<DireFormAnimatable, AvatarRenderState, GeoRenderState.Impl>`) + `DireFormModel` + `DireFormAnimatable`.
+- **Resource ID geometrie**: `nocturna:werewolf_beast` → `assets/nocturna/geckolib/models/werewolf_beast.geo.json`.
+- **Resource ID textury**:
+  - Srst (`FUR_VARIANTS`, 6 variant): `nocturna:textures/entity/werewolf/werewolf_beast.png`, `_ashen`, `_black`, `_chestnut`, `_pale`, `_woods`.
+  - Vzor (`PATTERN_VARIANTS`, `null` + 6 variant): `werewolf_beast_pattern_{underbelly,dorsal_stripe,socks,brindle,dappled,mask}.png`.
+  - Oči (`EYE_VARIANTS`, 7 variant): `werewolf_beast_eyes_{yellow,blue,green,red,orange,violet,white}.png`.
+- **Resource ID animací**: `nocturna:werewolf_beast` → `assets/nocturna/geckolib/animations/werewolf_beast.animation.json`.
+- **Skutečně používané animation names** (`DireFormAnimatable`):
+  - Controller `movement` (transitionTicks=5, `EASE_OUT_QUAD`):
+    - `animation.werewolf_beast.idle` (loop)
+    - `animation.werewolf_beast.walk` (loop)
+    - `animation.werewolf_beast.run` (loop)
+    - `animation.werewolf_beast.sneak` (loop)
+    - `animation.werewolf_beast.sneak_walk` (loop)
+    - `animation.werewolf_beast.aware` (one-shot, `animation_length: 2.4` s = 48 ticků)
+  - Controller `howl` (transitionTicks=8, `EASE_IN_OUT_SINE`):
+    - `animation.werewolf_beast.howl` (one-shot, `animation_length: 2.0` s = 40 ticků)
+  - Controller `attack` (transitionTicks=5):
+    - `animation.werewolf_beast.attack_paw` (one-shot, `0.5` s)
+    - `animation.werewolf_beast.attack_bite` (one-shot, `0.5` s)
+- **Potvrzené závady**:
+  1. `DireFormRenderer` používá `RenderTypes::eyes` (emissive/additive) i pro vrstvu `PATTERN_TEXTURE` místo `RenderTypes::entityTranslucent`, takže vzory srsti ve tmě svítí jako oči.
+  2. `ClientForgeEvents.onClientTick` spouští `DireFormRenderer.triggerAware(..., 120)` (6,0 s), ale aktivní `animation.werewolf_beast.aware` v `geckolib/animations/werewolf_beast.animation.json` má délku `2.4` s (48 ticků) a `loop: false` — model tak po dohrání animace zamrzne na posledním snímku na dalších 3,6 s.
+  3. `HowlAnimationPayload.handle` přímo odkazuje na klientskou třídu `DireFormRenderer` bez dist guardu (riziko při verifikaci/načtení na dedikovaném serveru).
+  4. Při opuštění Dire Form se na klientu nečistí aktivní howl/aware stav dané entity.
+- **Nutné ověřit v klientu**: Idle, chůze, sprint, plížení, attack paw/bite, aware, howl při pohledu na noční oblohu, rotace hlavy, zobrazení cizího hráče v Dire Form.
+
+### 1.4 `WildWerewolfEntity` (`nocturna:wild_werewolf`)
+- **Použitý renderer / model**: `WildWerewolfRenderer` (`MobRenderer` s `VillagerModel` v `HUMAN` stavu; delegace na `DireFormRenderer` v `DIRE` stavu).
+- **Resource ID geometrie**: `ModelLayers.VILLAGER` (human) / `nocturna:werewolf_beast` (dire).
+- **Resource ID textury**: `minecraft:textures/entity/villager/villager.png` (human) / `werewolf_beast*.png` (dire).
+- **Resource ID animací**: Vanilla `VillagerModel` (human) / `nocturna:werewolf_beast` (dire).
+- **Skutečně používané animation names**: Stejné jako hráčská Dire Form (podle `AvatarRenderState` přeneseného ve `WildWerewolfRenderer.submit`).
+- **Potvrzené závady**:
+  1. `WildWerewolfRenderer` extrahuje `state.variant` (`WerewolfVariant`: `PALE`, `WOODS`, `ASHEN`, `BLACK`, `CHESTNUT`, `RUSTY`, `SNOWY`), ale při volání `DireFormRenderer.render(...)` ji vůbec nepředává — srst NPC je tak ignorována a vybírá se náhodně podle `entityId`.
+  2. Pro varianty `RUSTY` a `SNOWY` neexistují dedikované textury `werewolf_beast_rusty.png` a `werewolf_beast_snowy.png` (nutno bezpečně namapovat na nejbližší existující texturu a chybějící textury zaznamenat do backlogu).
+  3. `WildWerewolfRenderer.submit` nepřenáší `ageInTicks` ani `deathTime`/`hurtTime` na `AvatarRenderState` (chybí vizuální indikace zásahu/smrti v Dire Form — nutno zdokumentovat pro ruční kontrolu).
+- **Nutné ověřit v klientu**: Denní vesničan vs. noční/stříbrem vyprovokovaná Dire Form, jednotlivé varianty (`PALE`, `WOODS`, `ASHEN`, `BLACK`, `CHESTNUT`, `RUSTY`, `SNOWY`), vizuální škálování podle úrovně (`0.94`–`1.10`).
+
+---
+
+## 2. Klasifikace assetů (`assets/nocturna/...`)
+
+### A. Aktivně používané assety
+- `geckolib/models/werewolf_beast.geo.json` (GeckoLib 5 model pro Dire Form)
+- `geckolib/animations/werewolf_beast.animation.json` (GeckoLib 5 animace pro Dire Form; všech 9 animací ověřeno testem `GeckoLibGsonLoader`)
+- `textures/entity/werewolf/werewolf_beast*.png` (6× srst, 6× pattern, 7× oči — všechny 128×128 px)
+- `textures/entity/werewolf/wolf_form*.png` (6× srst, 6× pattern, 7× oči — všechny 64×32 px)
+- `sounds/entity/werewolf/dire_howl.ogg` + `sounds.json` (`entity.werewolf.dire_howl`)
+
+### B. Zjevně neplatné odkazy
+- Žádné rozbité nebo neexistující `Identifier` cesty nebyly nalezeny (všechny odkazované textury, modely, animace a zvuky fyzicky existují).
+
+### C. Historické / nyní neodkazované assety (ponechat bez mazání)
+- `geo/werewolf_beast.geo.json` (starší GeckoLib 4 cesta; obsahově shodná s `geckolib/models/werewolf_beast.geo.json`)
+- `animations/werewolf_beast.animation.json` (starší GeckoLib 4 cesta s odlišnými délkami animací, např. `aware` 6 s)
+- `sounds/entity/werewolf/dire_step1.ogg` .. `dire_step5.ogg` (kroky Dire Form záměrně používají vanilla `SoundEvents.WOLF_STEP` s `pitch=0.75F` v `ClientForgeEvents.onPlaySound`, viz `DireFormTransformationTest`)
+- `subtitles.nocturna.entity.werewolf.dire_step` v `cs_cz.json` / `en_us.json` (historický klíč pro `dire_step`)
+
+### D. Nejasné použití / Backlog
+- Chybějící textury pro `WerewolfVariant.RUSTY` (`werewolf_beast_rusty.png`, `wolf_form_rusty.png`) a `WerewolfVariant.SNOWY` (`werewolf_beast_snowy.png`, `wolf_form_snowy.png`) — dočasně mapováno na `chestnut` a `pale`.
+- Chybějící dedikovaná animace smrti (`animation.werewolf_beast.death`) v `werewolf_beast.animation.json`.
+- `WildWerewolfEntity` v Dire Form aktuálně nemá vlastní `isSprinting()` / sprint animaci ani `aware`/`howl` trigger na NPC straně.

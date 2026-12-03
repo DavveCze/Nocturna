@@ -6,6 +6,7 @@ import cz.wolfyr.nocturna.core.effect.ModMobEffects;
 import cz.wolfyr.nocturna.core.transformation.MoonPhaseHelper;
 import cz.wolfyr.nocturna.core.transformation.WerewolfInfectionRules;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +21,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
+
+import java.util.function.Consumer;
 
 /**
  * Drinkable elixir that infects a human player with Wolf's Gift.
@@ -120,5 +125,21 @@ public class ElixirDeLycanisItem extends Item {
     @Override
     public ItemUseAnimation getUseAnimation(ItemStack stack) {
         return ItemUseAnimation.DRINK;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void appendHoverText(
+            ItemStack stack,
+            TooltipContext context,
+            TooltipDisplay tooltipDisplay,
+            Consumer<Component> tooltipAdder,
+            TooltipFlag flag
+    ) {
+        super.appendHoverText(stack, context, tooltipDisplay, tooltipAdder, flag);
+        tooltipAdder.accept(Component.translatable("tooltip.nocturna.elixir.eligibility").withStyle(ChatFormatting.GRAY));
+        int infectionPercent = (int) Math.round(NocturnaConstants.ELIXIR_INFECTION_CHANCE * 100.0D);
+        tooltipAdder.accept(Component.translatable("tooltip.nocturna.elixir.risk", infectionPercent)
+                .withStyle(ChatFormatting.DARK_GREEN));
     }
 }

@@ -9,7 +9,9 @@ import com.geckolib.renderer.base.RenderPassInfo;
 import com.geckolib.renderer.layer.builtin.TextureLayerGeoLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import cz.wolfyr.nocturna.core.entity.WildWerewolfRules;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -71,6 +73,7 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
 
     private static final Map<Integer, Integer> activeHowls = new ConcurrentHashMap<>();
     private static final Map<Integer, Integer> activeAware = new ConcurrentHashMap<>();
+    private static final ThreadLocal<@Nullable Identifier> FUR_OVERRIDE = new ThreadLocal<>();
 
     private static DireFormRenderer instance;
 
@@ -99,9 +102,24 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
         activeAware.values().removeIf(ticks -> ticks <= 0);
     }
 
+    public static void clearEntityState(int entityId) {
+        activeHowls.remove(entityId);
+        activeAware.remove(entityId);
+    }
+
+    public static Identifier furTextureForVariant(WildWerewolfRules.WerewolfVariant variant) {
+        return switch (variant) {
+            case PALE, SNOWY -> FUR_VARIANTS[4];
+            case WOODS -> FUR_VARIANTS[5];
+            case ASHEN -> FUR_VARIANTS[1];
+            case BLACK -> FUR_VARIANTS[2];
+            case CHESTNUT, RUSTY -> FUR_VARIANTS[3];
+        };
+    }
+
     public DireFormRenderer() {
         super(new DireFormModel());
-        withRenderLayer(new TextureLayerGeoLayer<>(this, DireFormModel.TEXTURE, RenderTypes::eyes) {
+        withRenderLayer(new TextureLayerGeoLayer<>(this, DireFormModel.TEXTURE, RenderTypes::entityTranslucent) {
             @Override
             protected Identifier getTextureResource(GeoRenderState.Impl renderState) {
                 return renderState.getGeckolibData(PATTERN_TEXTURE);
@@ -114,7 +132,7 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
                 }
             }
         });
-        withRenderLayer(new TextureLayerGeoLayer<>(this, DireFormModel.TEXTURE, RenderTypes::eyes) {
+        withRenderLayer(new TextureLayerGeoLayer<>(this, DireFormModel.TEXTURE, RenderTypes::entityTranslucent) {
             @Override
             protected Identifier getTextureResource(GeoRenderState.Impl renderState) {
                 return renderState.getGeckolibData(EYES_TEXTURE);
@@ -163,7 +181,11 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
             renderState.addGeckolibData(IS_HOWLING, isHowling);
 
             int seed = Math.abs((int) state.id);
-            renderState.addGeckolibData(DireFormModel.FUR_TEXTURE, FUR_VARIANTS[seed % FUR_VARIANTS.length]);
+            Identifier furOverride = FUR_OVERRIDE.get();
+            renderState.addGeckolibData(
+                    DireFormModel.FUR_TEXTURE,
+                    furOverride != null ? furOverride : FUR_VARIANTS[seed % FUR_VARIANTS.length]
+            );
             renderState.addGeckolibData(PATTERN_TEXTURE, PATTERN_VARIANTS[(seed / 7) % PATTERN_VARIANTS.length]);
             renderState.addGeckolibData(EYES_TEXTURE, EYE_VARIANTS[(seed / 49) % EYE_VARIANTS.length]);
         }
@@ -200,6 +222,16 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
     }
 
     public static void render(AvatarRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, float partialTick) {
+        render(state, poseStack, submitNodeCollector, partialTick, null);
+    }
+
+    public static void render(
+            AvatarRenderState state,
+            PoseStack poseStack,
+            SubmitNodeCollector submitNodeCollector,
+            float partialTick,
+            @Nullable Identifier furTextureOverride
+    ) {
         DireFormRenderer renderer = getInstance();
         DireFormAnimatable animatable = DireFormAnimatable.INSTANCE;
 
@@ -209,15 +241,20 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
         poseStack.scale(scale, scale, scale);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - state.bodyRot));
 
-        renderer.performRenderPass(
-                animatable,
-                state,
-                poseStack,
-                submitNodeCollector,
-                new CameraRenderState(),
-                state.lightCoords,
-                partialTick
-        );
+        FUR_OVERRIDE.set(furTextureOverride);
+        try {
+            renderer.performRenderPass(
+                    animatable,
+                    state,
+                    poseStack,
+                    submitNodeCollector,
+                    new CameraRenderState(),
+                    state.lightCoords,
+                    partialTick
+            );
+        } finally {
+            FUR_OVERRIDE.remove();
+        }
 
         poseStack.popPose();
     }

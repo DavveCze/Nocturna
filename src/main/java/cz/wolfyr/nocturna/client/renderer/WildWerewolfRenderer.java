@@ -62,6 +62,7 @@ public class WildWerewolfRenderer
 
         AvatarRenderState avatarState = new AvatarRenderState();
         avatarState.id = state.entityId;
+        avatarState.ageInTicks = state.ageInTicks;
         avatarState.walkAnimationSpeed = state.walkAnimationSpeed;
         avatarState.walkAnimationPos = state.walkAnimationPos;
         avatarState.attackTime = state.attackTime;
@@ -78,7 +79,8 @@ public class WildWerewolfRenderer
                 avatarState,
                 poseStack,
                 nodeCollector,
-                state.partialTick
+                state.partialTick,
+                DireFormRenderer.furTextureForVariant(state.variant)
         );
         poseStack.popPose();
     }

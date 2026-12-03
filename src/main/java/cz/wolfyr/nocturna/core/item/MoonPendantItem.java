@@ -204,6 +204,9 @@ public class MoonPendantItem extends Item {
                     tooltipAdder.accept(Component.translatable("tooltip.nocturna.pendant.bound").withStyle(ChatFormatting.AQUA));
                     tooltipAdder.accept(Component.translatable("tooltip.nocturna.pendant.charges", charges, PlayerProgression.MAX_PENDANT_CHARGES)
                             .withStyle(ChatFormatting.GOLD));
+                    int ticks = cz.wolfyr.nocturna.core.transformation.MoonPendantRechargeTracker.REQUIRED_TICKS;
+                    tooltipAdder.accept(Component.translatable("tooltip.nocturna.pendant.recharge_hint", ticks, ticks / 20)
+                            .withStyle(ChatFormatting.GRAY));
                 }
                 case EXHAUSTED -> tooltipAdder.accept(
                         Component.translatable("tooltip.nocturna.pendant.exhausted").withStyle(ChatFormatting.DARK_GRAY));

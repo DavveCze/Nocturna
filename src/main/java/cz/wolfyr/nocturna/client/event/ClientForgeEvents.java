@@ -131,6 +131,9 @@ public final class ClientForgeEvents {
         PlayerTransformation trans = mc.player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
         Identifier currentForm = trans != null ? trans.getActiveFormId() : NocturnaConstants.FORM_HUMAN;
         if (!currentForm.equals(lastFormId)) {
+            if (NocturnaConstants.FORM_WEREWOLF_DIRE.equals(lastFormId)) {
+                DireFormRenderer.clearEntityState(mc.player.getId());
+            }
             lastFormId = currentForm;
             mc.player.refreshDimensions();
         }
@@ -162,7 +165,7 @@ public final class ClientForgeEvents {
 
             // Trigger only when an entity first enters the radius and cooldown is ready
             if (hasNearby && !hadNearbyEntities && awareCooldown <= 0) {
-                DireFormRenderer.triggerAware(mc.player.getId(), 120); // 120 ticks = 6.0s (full aware animation)
+                DireFormRenderer.triggerAware(mc.player.getId(), 48); // 48 ticks = 2.4s (matches werewolf_beast.aware length)
                 awareCooldown = 200; // 10 seconds cooldown before aware can trigger again
 
                 // In first-person camera, show an immersive warning if another player is approaching

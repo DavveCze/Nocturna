@@ -183,9 +183,6 @@ public final class WolfFormRenderer {
             int overlayCoords
     ) {
         ItemStack chest = state.chestEquipment;
-        if (chest.isEmpty() && Minecraft.getInstance().player != null) {
-            chest = Minecraft.getInstance().player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-        }
         if (chest.isEmpty() || !chest.is(Items.WOLF_ARMOR)) {
             return;
         }

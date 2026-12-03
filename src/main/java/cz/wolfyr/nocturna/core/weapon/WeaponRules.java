@@ -159,6 +159,12 @@ public final class WeaponRules {
                 Component.translatable(requirement.style().getTranslationKey()).withStyle(styleColor)
         ).withStyle(ChatFormatting.GRAY));
 
+        if (requirement.style() == WeaponStyle.TWO_HANDED) {
+            int offhandPenaltyPercent = (int) Math.round((1.0F - TWO_HANDED_OFFHAND_MULTIPLIER) * 100.0F);
+            lines.add(Component.translatable("tooltip.nocturna.weapon.two_handed_penalty", offhandPenaltyPercent)
+                    .withStyle(ChatFormatting.GOLD));
+        }
+
         if (requirement.silver()) {
             lines.add(Component.translatable("tooltip.nocturna.weapon.silver_bonus")
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
