@@ -3,6 +3,7 @@ package cz.wolfyr.nocturna.core.quest;
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerQuests;
+import cz.wolfyr.nocturna.core.attachment.PlayerQuests.TransformationOrigin;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
 import cz.wolfyr.nocturna.core.codex.CodexPageDefinition;
 import cz.wolfyr.nocturna.core.codex.CodexPageRegistry;
@@ -11,9 +12,13 @@ import cz.wolfyr.nocturna.core.karma.KarmaAlignment;
 import cz.wolfyr.nocturna.core.karma.KarmaRules;
 import cz.wolfyr.nocturna.core.skill.SkillService;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.*;
@@ -31,6 +36,10 @@ public final class QuestService {
     public static final Identifier PASSIVE_BLOODPACT = Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "bloodpact");
 
     private static final int CAMOUFLAGE_COMBAT_COOLDOWN_TICKS = 100; // 5 seconds
+    private static final Identifier WEREWOLF_BITE_TRANSFORM_ID = Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "bite_transform");
+    private static final Identifier WEREWOLF_VOLUNTARY_TRANSFORM_ID = Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "voluntary_transform");
+    private static final TagKey<EntityType<?>> LIVESTOCK_QUEST_TARGETS_TAG =
+            TagKey.create(Registries.ENTITY_TYPE, NocturnaConstants.TAG_LIVESTOCK_QUEST_TARGETS);
 
     private static final Map<Identifier, List<QuestDefinition>> ARCHETYPE_QUESTS = new ConcurrentHashMap<>();
     private static final Map<Identifier, QuestDefinition> QUESTS_BY_ID = new ConcurrentHashMap<>();
@@ -205,28 +214,60 @@ public final class QuestService {
         if (defOpt.isEmpty()) {
             return false;
         }
+        boolean isAllowedType = BuiltInRegistries.ENTITY_TYPE.getOptional(entityTypeId)
+                .map(type -> BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(type).is(LIVESTOCK_QUEST_TARGETS_TAG))
+                .orElse(false);
         QuestDefinition def = defOpt.get();
         PlayerQuests state = player.getData(ModAttachments.QUESTS);
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        if (!canProgressQuest(def, state, trans, getQuestsForArchetype(def.archetypeId()))) {
+        PlayerQuests nextState = applyUniqueBredLivestock(
+                state, def, trans, getQuestsForArchetype(def.archetypeId()), entityTypeId, isAllowedType
+        );
+        if (nextState == state) {
             return false;
         }
-        if (state.getBredLivestockTypes().contains(entityTypeId)) {
-            return false;
-        }
-        if (def.requiredAlignment().isPresent() && state.getLockedBranch().isEmpty()) {
-            state = state.withLockedBranch(Optional.of(def.requiredAlignment().get()));
-        }
-        PlayerQuests updated = state.withBredLivestockType(entityTypeId);
-        int uniqueCount = updated.getBredLivestockTypes().size();
-        if (uniqueCount >= def.targetCount()) {
-            player.setData(ModAttachments.QUESTS, updated);
+        if (nextState.getBredLivestockTypes().size() >= def.targetCount()) {
+            player.setData(ModAttachments.QUESTS, nextState);
             return completeQuest(player, questId);
         } else {
-            player.setData(ModAttachments.QUESTS, updated.withProgress(questId, uniqueCount));
+            player.setData(ModAttachments.QUESTS, nextState);
             player.syncData(ModAttachments.QUESTS);
             return false;
         }
+    }
+
+    /**
+     * Pure state transition for unique livestock breeding progress.
+     * Returns the original {@code state} instance if the entity type is disallowed,
+     * duplicated, or the quest cannot progress.
+     */
+    public static PlayerQuests applyUniqueBredLivestock(
+            PlayerQuests state,
+            QuestDefinition def,
+            PlayerTransformation trans,
+            List<QuestDefinition> archetypeQuests,
+            Identifier entityTypeId,
+            boolean isAllowedType
+    ) {
+        if (!isAllowedType || entityTypeId == null) {
+            return state;
+        }
+        if (!canProgressQuest(def, state, trans, archetypeQuests)) {
+            return state;
+        }
+        if (state.getBredLivestockTypes().contains(entityTypeId)) {
+            return state;
+        }
+        PlayerQuests updated = state;
+        if (def.requiredAlignment().isPresent() && updated.getLockedBranch().isEmpty()) {
+            updated = updated.withLockedBranch(Optional.of(def.requiredAlignment().get()));
+        }
+        updated = updated.withBredLivestockType(entityTypeId);
+        int uniqueCount = updated.getBredLivestockTypes().size();
+        if (uniqueCount < def.targetCount()) {
+            updated = updated.withProgress(def.id(), uniqueCount);
+        }
+        return updated;
     }
 
     public static boolean resetProgress(ServerPlayer player, Identifier questId) {
@@ -301,18 +342,120 @@ public final class QuestService {
         return true;
     }
 
+    public static void recordFirstTransformationMilestone(ServerPlayer player, TransformationOrigin origin) {
+        Objects.requireNonNull(origin, "origin cannot be null");
+        PlayerQuests state = player.getData(ModAttachments.QUESTS);
+        if (state.getFirstTransformationOrigin().isEmpty()) {
+            player.setData(ModAttachments.QUESTS, state.withFirstTransformationOrigin(Optional.of(origin)));
+            player.syncData(ModAttachments.QUESTS);
+        }
+        evaluateWerewolfMilestones(player);
+    }
+
+    public record MilestoneEvaluationResult(
+            PlayerQuests quests,
+            int xpAwarded,
+            int skillPointsAwarded,
+            Optional<Identifier> completedQuestId
+    ) {}
+
+    public static void evaluateWerewolfMilestones(ServerPlayer player) {
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            return;
+        }
+        PlayerQuests state = player.getData(ModAttachments.QUESTS);
+        MilestoneEvaluationResult preview = evaluateWerewolfMilestones(state, trans);
+        if (preview.completedQuestId().isPresent()) {
+            completeQuest(player, preview.completedQuestId().get());
+        }
+    }
+
+    /**
+     * Pure, idempotent evaluation of achieved werewolf first-transformation milestones.
+     * Grants rewards only when the corresponding quest is eligible and not yet completed.
+     */
+    public static MilestoneEvaluationResult evaluateWerewolfMilestones(PlayerQuests state, PlayerTransformation trans) {
+        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            return new MilestoneEvaluationResult(state, 0, 0, Optional.empty());
+        }
+        Optional<TransformationOrigin> originOpt = state.getFirstTransformationOrigin();
+        if (originOpt.isEmpty()) {
+            return new MilestoneEvaluationResult(state, 0, 0, Optional.empty());
+        }
+        Identifier targetQuestId = switch (originOpt.get()) {
+            case BITE -> WEREWOLF_BITE_TRANSFORM_ID;
+            case ELIXIR -> WEREWOLF_VOLUNTARY_TRANSFORM_ID;
+            case LEGACY_RECOVERY -> null;
+        };
+        if (targetQuestId == null) {
+            return new MilestoneEvaluationResult(state, 0, 0, Optional.empty());
+        }
+        Optional<QuestDefinition> defOpt = getQuest(targetQuestId);
+        if (defOpt.isEmpty()) {
+            return new MilestoneEvaluationResult(state, 0, 0, Optional.empty());
+        }
+        QuestDefinition def = defOpt.get();
+        if (!canProgressQuest(def, state, trans, getQuestsForArchetype(def.archetypeId()))) {
+            return new MilestoneEvaluationResult(state, 0, 0, Optional.empty());
+        }
+        PlayerQuests updated = state.withCompletedQuest(targetQuestId);
+        return new MilestoneEvaluationResult(updated, def.xpReward(), def.skillPointReward(), Optional.of(targetQuestId));
+    }
+
+    public static void migrateLegacyWerewolfState(ServerPlayer player) {
+        PlayerQuests current = player.getData(ModAttachments.QUESTS);
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        PlayerQuests migrated = migrateLegacyWerewolfState(current, trans);
+        if (migrated != current) {
+            player.setData(ModAttachments.QUESTS, migrated);
+            player.syncData(ModAttachments.QUESTS);
+        }
+    }
+
+    /**
+     * Migrates existing werewolf players who lack a recorded first-transformation origin
+     * and have not completed either origin quest to {@link TransformationOrigin#LEGACY_RECOVERY}.
+     * Never guesses bite/elixir and never touches other archetypes.
+     */
+    public static PlayerQuests migrateLegacyWerewolfState(PlayerQuests state, PlayerTransformation trans) {
+        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            return state;
+        }
+        if (state.getFirstTransformationOrigin().isPresent()) {
+            return state;
+        }
+        if (state.isCompleted(WEREWOLF_BITE_TRANSFORM_ID) || state.isCompleted(WEREWOLF_VOLUNTARY_TRANSFORM_ID)) {
+            return state;
+        }
+        return state.withFirstTransformationOrigin(Optional.of(TransformationOrigin.LEGACY_RECOVERY));
+    }
+
     public static void switchKarmaBranch(ServerPlayer player) {
         PlayerQuests state = player.getData(ModAttachments.QUESTS);
-        KarmaAlignment current = state.getAlignment();
-        if (state.getLockedBranch().isPresent() && state.getLockedBranch().get() != current) {
-            player.setData(ModAttachments.QUESTS, state.withLockedBranch(Optional.of(current)));
-            player.syncData(ModAttachments.QUESTS);
-            player.sendSystemMessage(
-                    Component.translatable("message.nocturna.quest.branch_switched",
-                            Component.translatable("karma.nocturna.alignment." + current.id())),
-                    false
-            );
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        List<QuestDefinition> archetypeQuests = trans.getArchetypeId()
+                .map(QuestService::getQuestsForArchetype)
+                .orElse(List.of());
+        if (!canSwitchKarmaBranch(state, archetypeQuests)) {
+            return;
         }
+        KarmaAlignment current = state.getAlignment();
+        player.setData(ModAttachments.QUESTS, state.withLockedBranch(Optional.of(current)));
+        player.syncData(ModAttachments.QUESTS);
+        player.sendSystemMessage(
+                Component.translatable("message.nocturna.quest.branch_switched",
+                        Component.translatable("karma.nocturna.alignment." + current.id())),
+                false
+        );
+    }
+
+    public static boolean canSwitchKarmaBranch(PlayerQuests state, List<QuestDefinition> archetypeQuests) {
+        if (QuestVisibilityRules.hasCompletedTerminalKarmaQuest(archetypeQuests, state.getCompletedQuests())) {
+            return false;
+        }
+        KarmaAlignment current = state.getAlignment();
+        return state.getLockedBranch().isPresent() && state.getLockedBranch().get() != current;
     }
 
     public static boolean selectHiddenPassive(ServerPlayer player, Identifier passiveId) {
@@ -372,10 +515,14 @@ public final class QuestService {
         if (!archetypeMatches) {
             return false;
         }
-        if (!QuestVisibilityRules.arePrerequisitesMet(def, state.getCompletedQuests())) {
+        if (!QuestVisibilityRules.arePrerequisitesMet(def, archetypeQuests, state)) {
             return false;
         }
-        if (QuestVisibilityRules.isChoiceGroupSatisfied(def, archetypeQuests, state.getCompletedQuests())) {
+        if (QuestVisibilityRules.isChoiceGroupSatisfied(def, archetypeQuests, state)) {
+            return false;
+        }
+        if (def.requiredAlignment().isPresent()
+                && QuestVisibilityRules.hasCompletedTerminalKarmaQuest(archetypeQuests, state.getCompletedQuests())) {
             return false;
         }
         if (isSuspended(def, state)) {

@@ -20,6 +20,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.Monster;
@@ -35,16 +37,15 @@ import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-
 /**
  * Server-side event hooks advancing Werewolf storyline quests.
  */
 public final class WerewolfQuestEvents {
 
-    private static final Map<UUID, Integer> HUNTER_SURVIVAL_SECONDS = new ConcurrentHashMap<>();
+    private static final TagKey<EntityType<?>> LIVESTOCK_QUEST_TARGETS_TAG =
+            TagKey.create(Registries.ENTITY_TYPE, NocturnaConstants.TAG_LIVESTOCK_QUEST_TARGETS);
+
+    private static final HunterSurvivalTracker HUNTER_SURVIVAL_TRACKER = new HunterSurvivalTracker();
 
     private WerewolfQuestEvents() {}
 
@@ -53,13 +54,14 @@ public final class WerewolfQuestEvents {
         if (event.getEntity() instanceof ServerPlayer player
                 && event.getCrafting().is(ModItems.CODEX_LYCANIS.get())) {
             QuestService.completeQuest(player, WerewolfQuests.CRAFTED_CODEX);
+            QuestService.evaluateWerewolfMilestones(player);
         }
     }
 
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer deadPlayer) {
-            HUNTER_SURVIVAL_SECONDS.remove(deadPlayer.getUUID());
+            HUNTER_SURVIVAL_TRACKER.reset(deadPlayer.getUUID());
         }
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) {
             return;
@@ -94,7 +96,7 @@ public final class WerewolfQuestEvents {
             QuestService.incrementProgress(player, WerewolfQuests.IVE_GAINED_MORE_POWER, 1);
         }
         if (victim instanceof HunterEntity) {
-            HUNTER_SURVIVAL_SECONDS.remove(player.getUUID());
+            HUNTER_SURVIVAL_TRACKER.reset(player.getUUID());
         }
         if (player.getLastHurtByMob() == victim) {
             cz.wolfyr.nocturna.core.skill.SkillService.addCarnageStack(player);
@@ -104,7 +106,9 @@ public final class WerewolfQuestEvents {
 
     @SubscribeEvent
     public static void onBabyEntitySpawn(BabyEntitySpawnEvent event) {
-        if (event.getCausedByPlayer() instanceof ServerPlayer player && event.getChild() instanceof Animal child) {
+        if (event.getCausedByPlayer() instanceof ServerPlayer player
+                && event.getChild() instanceof Animal child
+                && BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(child.getType()).is(LIVESTOCK_QUEST_TARGETS_TAG)) {
             Identifier entityTypeId = BuiltInRegistries.ENTITY_TYPE.getKey(child.getType());
             QuestService.recordUniqueBredLivestock(player, WerewolfQuests.I_NEED_MORE_FOOD, entityTypeId);
         }
@@ -130,12 +134,12 @@ public final class WerewolfQuestEvents {
 
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        HUNTER_SURVIVAL_SECONDS.remove(event.getEntity().getUUID());
+        HUNTER_SURVIVAL_TRACKER.reset(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        HUNTER_SURVIVAL_SECONDS.remove(event.getEntity().getUUID());
+        HUNTER_SURVIVAL_TRACKER.reset(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
@@ -147,14 +151,32 @@ public final class WerewolfQuestEvents {
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 0) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            HUNTER_SURVIVAL_TRACKER.reset(player.getUUID());
             return;
         }
         ServerLevel level = player.level();
+
+        // Good branch: survive 300 uninterrupted server ticks within 16 blocks of a living Hunter without killing one
+        boolean nearLivingHunter = player.isAlive()
+                && !player.isDeadOrDying()
+                && QuestService.isQuestAvailable(player, WerewolfQuests.THERE_IS_NO_SAFE_PLACE)
+                && !level.getEntitiesOfClass(
+                        HunterEntity.class,
+                        player.getBoundingBox().inflate(16.0D),
+                        HunterEntity::isAlive
+                ).isEmpty();
+        if (HUNTER_SURVIVAL_TRACKER.tick(player.getUUID(), nearLivingHunter)) {
+            QuestService.completeQuest(player, WerewolfQuests.THERE_IS_NO_SAFE_PLACE);
+        }
+
+        if (player.tickCount % 20 != 0) {
+            return;
+        }
         long dayTime = level.getOverworldClockTime();
         boolean isNight = MoonPhaseHelper.isNight(dayTime);
         boolean isFullMoon = MoonPhaseHelper.isFullMoon(
@@ -172,30 +194,8 @@ public final class WerewolfQuestEvents {
             QuestService.completeQuest(player, WerewolfQuests.LEARN_TO_CONTROL);
         }
 
-        // Good branch: survive 15s within 16 blocks of a Hunter without killing one
-        PlayerQuests quests = player.getData(ModAttachments.QUESTS);
-        if (QuestService.isQuestAvailable(player, WerewolfQuests.THERE_IS_NO_SAFE_PLACE)) {
-            boolean nearHunter = !level.getEntitiesOfClass(
-                    HunterEntity.class,
-                    player.getBoundingBox().inflate(16.0D),
-                    HunterEntity::isAlive
-            ).isEmpty();
-            if (nearHunter) {
-                int nextSeconds = HUNTER_SURVIVAL_SECONDS.getOrDefault(player.getUUID(), 0) + 1;
-                if (nextSeconds >= 15) {
-                    HUNTER_SURVIVAL_SECONDS.remove(player.getUUID());
-                    QuestService.completeQuest(player, WerewolfQuests.THERE_IS_NO_SAFE_PLACE);
-                } else {
-                    HUNTER_SURVIVAL_SECONDS.put(player.getUUID(), nextSeconds);
-                }
-            } else {
-                HUNTER_SURVIVAL_SECONDS.remove(player.getUUID());
-            }
-        } else {
-            HUNTER_SURVIVAL_SECONDS.remove(player.getUUID());
-        }
-
         // Discover Hunter Village (entering nocturna:hunter_village or near CampLeaderEntity)
+        PlayerQuests quests = player.getData(ModAttachments.QUESTS);
         if (!quests.isCompleted(WerewolfQuests.FIND_AND_KILL)) {
             ResourceKey<Structure> hunterVillageKey = ResourceKey.create(
                     Registries.STRUCTURE,

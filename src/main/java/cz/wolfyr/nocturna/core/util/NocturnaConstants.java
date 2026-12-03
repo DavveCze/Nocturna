@@ -64,6 +64,8 @@ public final class NocturnaConstants {
     public static final double ELIXIR_INFECTION_CHANCE = 0.50D;
     public static final float FIRST_TRANSFORMATION_DAMAGE_RATIO = 0.60F;
     public static final Identifier DAMAGE_TYPE_LYCANTHROPY_REJECTION = Identifier.fromNamespaceAndPath(MODID, "lycanthropy_rejection");
+    public static final Identifier CHOICE_TRANSFORMATION_ORIGIN = Identifier.fromNamespaceAndPath(MODID, "transformation_origin");
+    public static final Identifier TAG_LIVESTOCK_QUEST_TARGETS = Identifier.fromNamespaceAndPath(MODID, "livestock_quest_targets");
 
     private NocturnaConstants() {}
 }

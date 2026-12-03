@@ -2,6 +2,7 @@ package cz.wolfyr.nocturna.core.event;
 
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
+import cz.wolfyr.nocturna.core.attachment.PlayerQuests;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
 import cz.wolfyr.nocturna.core.combat.SilverCombatRules;
 import cz.wolfyr.nocturna.core.effect.ModMobEffects;
@@ -157,10 +158,15 @@ public final class CommonPlayerEvents {
             SkillService.applyPassiveModifiers(player);
             TransformationManager.syncLunarModifiers(player);
 
-            // Explicitly sync both attachments to newly logged-in client and refresh dimensions
+            // Migrate legacy werewolf state without origin and re-evaluate achieved milestones
+            cz.wolfyr.nocturna.core.quest.QuestService.migrateLegacyWerewolfState(player);
+            cz.wolfyr.nocturna.core.quest.QuestService.evaluateWerewolfMilestones(player);
+
+            // Explicitly sync attachments to newly logged-in client and refresh dimensions
             player.refreshDimensions();
             player.syncData(ModAttachments.TRANSFORMATION);
             player.syncData(ModAttachments.PROGRESSION);
+            player.syncData(ModAttachments.QUESTS);
         }
     }
 
@@ -353,13 +359,9 @@ public final class CommonPlayerEvents {
 
             TransformationManager.setArchetype(player, NocturnaConstants.ARCHETYPE_WEREWOLF);
             TransformationManager.transformToWolf(player);
-            if ("bite".equals(infectionOrigin)) {
-                cz.wolfyr.nocturna.core.quest.QuestService.completeQuest(
-                        player, cz.wolfyr.nocturna.werewolves.quest.WerewolfQuests.BITE_TRANSFORM);
-            } else if ("elixir".equals(infectionOrigin)) {
-                cz.wolfyr.nocturna.core.quest.QuestService.completeQuest(
-                        player, cz.wolfyr.nocturna.werewolves.quest.WerewolfQuests.VOLUNTARY_TRANSFORM);
-            }
+            PlayerQuests.TransformationOrigin origin = PlayerQuests.TransformationOrigin.fromId(infectionOrigin)
+                    .orElse(PlayerQuests.TransformationOrigin.LEGACY_RECOVERY);
+            cz.wolfyr.nocturna.core.quest.QuestService.recordFirstTransformationMilestone(player, origin);
             PlayerProgression prog = player.getData(ModAttachments.PROGRESSION)
                     .withFirstFullMoonTrialDay(currentDay);
             player.setData(ModAttachments.PROGRESSION, prog);

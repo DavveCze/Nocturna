@@ -19,8 +19,37 @@ import java.util.*;
  */
 public final class PlayerQuests {
 
+    public enum TransformationOrigin {
+        BITE("bite"),
+        ELIXIR("elixir"),
+        LEGACY_RECOVERY("legacy_recovery");
+
+        private final String id;
+
+        TransformationOrigin(String id) {
+            this.id = id;
+        }
+
+        public String id() {
+            return id;
+        }
+
+        public static Optional<TransformationOrigin> fromId(String raw) {
+            if (raw == null || raw.isBlank()) {
+                return Optional.empty();
+            }
+            String normalized = raw.toLowerCase(Locale.ROOT);
+            for (TransformationOrigin origin : values()) {
+                if (origin.id.equals(normalized)) {
+                    return Optional.of(origin);
+                }
+            }
+            return Optional.empty();
+        }
+    }
+
     public static final PlayerQuests DEFAULT = new PlayerQuests(
-            0, Set.of(), Map.of(), Optional.empty(), Optional.empty(), Set.of(), Set.of()
+            0, Set.of(), Map.of(), Optional.empty(), Optional.empty(), Set.of(), Set.of(), Optional.empty()
     );
 
     private static final Codec<KarmaAlignment> ALIGNMENT_CODEC = Codec.STRING.comapFlatMap(
@@ -36,6 +65,13 @@ public final class PlayerQuests {
             KarmaAlignment::id
     );
 
+    private static final Codec<TransformationOrigin> ORIGIN_CODEC = Codec.STRING.comapFlatMap(
+            str -> TransformationOrigin.fromId(str)
+                    .map(DataResult::success)
+                    .orElseGet(() -> DataResult.error(() -> "Unknown TransformationOrigin: " + str)),
+            TransformationOrigin::id
+    );
+
     public static final MapCodec<PlayerQuests> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.INT.optionalFieldOf("karma", 0).forGetter(PlayerQuests::getKarma),
             Identifier.CODEC.listOf().xmap(Set::copyOf, ArrayList::new)
@@ -47,7 +83,8 @@ public final class PlayerQuests {
             Identifier.CODEC.listOf().xmap(Set::copyOf, ArrayList::new)
                     .optionalFieldOf("unlocked_codex_pages", Set.of()).forGetter(PlayerQuests::getUnlockedCodexPages),
             Identifier.CODEC.listOf().xmap(Set::copyOf, ArrayList::new)
-                    .optionalFieldOf("bred_livestock_types", Set.of()).forGetter(PlayerQuests::getBredLivestockTypes)
+                    .optionalFieldOf("bred_livestock_types", Set.of()).forGetter(PlayerQuests::getBredLivestockTypes),
+            ORIGIN_CODEC.optionalFieldOf("first_transformation_origin").forGetter(PlayerQuests::getFirstTransformationOrigin)
     ).apply(instance, PlayerQuests::new));
 
     public static final Codec<PlayerQuests> CODEC = MAP_CODEC.codec();
@@ -61,6 +98,7 @@ public final class PlayerQuests {
     private final Optional<Identifier> activeHiddenPassive;
     private final Set<Identifier> unlockedCodexPages;
     private final Set<Identifier> bredLivestockTypes;
+    private final Optional<TransformationOrigin> firstTransformationOrigin;
 
     public PlayerQuests(
             int karma,
@@ -69,7 +107,7 @@ public final class PlayerQuests {
             Optional<KarmaAlignment> lockedBranch,
             Optional<Identifier> activeHiddenPassive
     ) {
-        this(karma, completedQuests, progressCounters, lockedBranch, activeHiddenPassive, Set.of(), Set.of());
+        this(karma, completedQuests, progressCounters, lockedBranch, activeHiddenPassive, Set.of(), Set.of(), Optional.empty());
     }
 
     public PlayerQuests(
@@ -81,6 +119,20 @@ public final class PlayerQuests {
             Set<Identifier> unlockedCodexPages,
             Set<Identifier> bredLivestockTypes
     ) {
+        this(karma, completedQuests, progressCounters, lockedBranch, activeHiddenPassive,
+                unlockedCodexPages, bredLivestockTypes, Optional.empty());
+    }
+
+    public PlayerQuests(
+            int karma,
+            Set<Identifier> completedQuests,
+            Map<Identifier, Integer> progressCounters,
+            Optional<KarmaAlignment> lockedBranch,
+            Optional<Identifier> activeHiddenPassive,
+            Set<Identifier> unlockedCodexPages,
+            Set<Identifier> bredLivestockTypes,
+            Optional<TransformationOrigin> firstTransformationOrigin
+    ) {
         this.karma = KarmaRules.clampKarma(karma);
         this.completedQuests = Set.copyOf(completedQuests);
         this.progressCounters = Map.copyOf(progressCounters);
@@ -88,6 +140,9 @@ public final class PlayerQuests {
         this.activeHiddenPassive = Objects.requireNonNull(activeHiddenPassive, "activeHiddenPassive cannot be null");
         this.unlockedCodexPages = Set.copyOf(unlockedCodexPages);
         this.bredLivestockTypes = Set.copyOf(bredLivestockTypes);
+        this.firstTransformationOrigin = Objects.requireNonNull(
+                firstTransformationOrigin, "firstTransformationOrigin cannot be null"
+        );
     }
 
     public int getKarma() {
@@ -122,6 +177,10 @@ public final class PlayerQuests {
         return bredLivestockTypes;
     }
 
+    public Optional<TransformationOrigin> getFirstTransformationOrigin() {
+        return firstTransformationOrigin;
+    }
+
     public boolean isCompleted(Identifier questId) {
         return completedQuests.contains(questId);
     }
@@ -131,7 +190,7 @@ public final class PlayerQuests {
     }
 
     public PlayerQuests withKarma(int newKarma) {
-        return new PlayerQuests(newKarma, completedQuests, progressCounters, lockedBranch, activeHiddenPassive, unlockedCodexPages, bredLivestockTypes);
+        return new PlayerQuests(newKarma, completedQuests, progressCounters, lockedBranch, activeHiddenPassive, unlockedCodexPages, bredLivestockTypes, firstTransformationOrigin);
     }
 
     public PlayerQuests withCompletedQuest(Identifier questId) {
@@ -139,21 +198,21 @@ public final class PlayerQuests {
         nextCompleted.add(questId);
         Map<Identifier, Integer> nextCounters = new HashMap<>(progressCounters);
         nextCounters.remove(questId);
-        return new PlayerQuests(karma, nextCompleted, nextCounters, lockedBranch, activeHiddenPassive, unlockedCodexPages, bredLivestockTypes);
+        return new PlayerQuests(karma, nextCompleted, nextCounters, lockedBranch, activeHiddenPassive, unlockedCodexPages, bredLivestockTypes, firstTransformationOrigin);
     }
 
     public PlayerQuests withProgress(Identifier questId, int count) {
         Map<Identifier, Integer> nextCounters = new HashMap<>(progressCounters);
         nextCounters.put(questId, Math.max(0, count));
-        return new PlayerQuests(karma, completedQuests, nextCounters, lockedBranch, activeHiddenPassive, unlockedCodexPages, bredLivestockTypes);
+        return new PlayerQuests(karma, completedQuests, nextCounters, lockedBranch, activeHiddenPassive, unlockedCodexPages, bredLivestockTypes, firstTransformationOrigin);
     }
 
     public PlayerQuests withLockedBranch(Optional<KarmaAlignment> branch) {
-        return new PlayerQuests(karma, completedQuests, progressCounters, branch, activeHiddenPassive, unlockedCodexPages, bredLivestockTypes);
+        return new PlayerQuests(karma, completedQuests, progressCounters, branch, activeHiddenPassive, unlockedCodexPages, bredLivestockTypes, firstTransformationOrigin);
     }
 
     public PlayerQuests withActiveHiddenPassive(Optional<Identifier> passiveId) {
-        return new PlayerQuests(karma, completedQuests, progressCounters, lockedBranch, passiveId, unlockedCodexPages, bredLivestockTypes);
+        return new PlayerQuests(karma, completedQuests, progressCounters, lockedBranch, passiveId, unlockedCodexPages, bredLivestockTypes, firstTransformationOrigin);
     }
 
     public PlayerQuests withUnlockedCodexPages(Collection<Identifier> pageIds) {
@@ -164,7 +223,7 @@ public final class PlayerQuests {
         if (!nextPages.addAll(pageIds)) {
             return this;
         }
-        return new PlayerQuests(karma, completedQuests, progressCounters, lockedBranch, activeHiddenPassive, nextPages, bredLivestockTypes);
+        return new PlayerQuests(karma, completedQuests, progressCounters, lockedBranch, activeHiddenPassive, nextPages, bredLivestockTypes, firstTransformationOrigin);
     }
 
     public PlayerQuests withBredLivestockType(Identifier entityTypeId) {
@@ -173,6 +232,14 @@ public final class PlayerQuests {
         }
         Set<Identifier> nextTypes = new HashSet<>(bredLivestockTypes);
         nextTypes.add(entityTypeId);
-        return new PlayerQuests(karma, completedQuests, progressCounters, lockedBranch, activeHiddenPassive, unlockedCodexPages, nextTypes);
+        return new PlayerQuests(karma, completedQuests, progressCounters, lockedBranch, activeHiddenPassive, unlockedCodexPages, nextTypes, firstTransformationOrigin);
+    }
+
+    public PlayerQuests withFirstTransformationOrigin(Optional<TransformationOrigin> origin) {
+        Objects.requireNonNull(origin, "origin cannot be null");
+        if (firstTransformationOrigin.equals(origin)) {
+            return this;
+        }
+        return new PlayerQuests(karma, completedQuests, progressCounters, lockedBranch, activeHiddenPassive, unlockedCodexPages, bredLivestockTypes, origin);
     }
 }

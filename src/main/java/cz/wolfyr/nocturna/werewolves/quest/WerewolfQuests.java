@@ -45,7 +45,7 @@ public final class WerewolfQuests {
     public static final Identifier FIND_AND_KILL = id("find_and_kill");
     public static final Identifier WAR_IS_NEAR = id("war_is_near");
 
-    private static final Identifier CHOICE_TRANSFORMATION_ORIGIN = id("transformation_origin");
+    private static final Identifier CHOICE_TRANSFORMATION_ORIGIN = NocturnaConstants.CHOICE_TRANSFORMATION_ORIGIN;
 
     public static final List<QuestDefinition> ALL = List.of(
             becomingQuest(CRAFTED_CODEX, Set.of(), PrerequisiteMode.ALL, 1, 25, 1, Optional.empty()),
