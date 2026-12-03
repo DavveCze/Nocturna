@@ -2,6 +2,7 @@ package cz.wolfyr.nocturna;
 
 import cz.wolfyr.nocturna.client.renderer.DireFormAnimatable;
 import cz.wolfyr.nocturna.client.renderer.DireFormRenderer;
+import cz.wolfyr.nocturna.core.entity.WildWerewolfRules;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -84,5 +85,23 @@ class Phase21BWerewolfPolishTest {
                 DireFormAnimatable.resolveAttackAnimation(false, true, false));
         assertEquals(DireFormAnimatable.ATTACK_BITE_ANIM,
                 DireFormAnimatable.resolveAttackAnimation(false, true, true));
+    }
+
+    @Test
+    @DisplayName("Dying or dead WildWerewolfEntity preserves its last form during server tick")
+    void testDeadOrDyingPreservesLastForm() {
+        // Dying in Dire Form during daytime without provocation/target must keep Dire Form
+        assertTrue(WildWerewolfRules.resolveTickDireForm(false, true, true, true, 6000L, 4, false, false));
+        assertTrue(WildWerewolfRules.resolveTickDireForm(true, true, true, true, 6000L, 4, false, false));
+        assertTrue(WildWerewolfRules.resolveTickDireForm(false, false, true, true, 6000L, 4, false, false));
+
+        // Dying in Human Form during full moon night must keep Human Form
+        assertFalse(WildWerewolfRules.resolveTickDireForm(false, true, false, true, 18000L, 0, false, false));
+        assertFalse(WildWerewolfRules.resolveTickDireForm(true, true, false, true, 18000L, 0, false, false));
+        assertFalse(WildWerewolfRules.resolveTickDireForm(false, false, false, true, 18000L, 0, false, false));
+
+        // Living entity still switches normally
+        assertFalse(WildWerewolfRules.resolveTickDireForm(true, false, true, true, 6000L, 4, false, false));
+        assertTrue(WildWerewolfRules.resolveTickDireForm(true, false, false, true, 18000L, 0, false, false));
     }
 }

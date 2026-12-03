@@ -159,6 +159,26 @@ public final class WildWerewolfRules {
     }
 
     /**
+     * Resolves the Dire Form state during a server tick.
+     * Dead or dying entities preserve their last form until standard removal.
+     */
+    public static boolean resolveTickDireForm(
+            boolean isAlive,
+            boolean isDeadOrDying,
+            boolean currentDireForm,
+            boolean isOverworld,
+            long dayTime,
+            int moonPhase,
+            boolean provokedBySilver,
+            boolean hasRecentTarget
+    ) {
+        if (!isAlive || isDeadOrDying) {
+            return currentDireForm;
+        }
+        return shouldBeDireForm(isOverworld, dayTime, moonPhase, provokedBySilver, hasRecentTarget);
+    }
+
+    /**
      * Checks whether a Dire Form bite can infect the target with {@code nocturna:wolf_gift}.
      */
     public static float clampLoadedHealth(float savedHealth, double maxHealth) {

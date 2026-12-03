@@ -218,6 +218,9 @@ public class WildWerewolfEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         if (!this.level().isClientSide() && this.level() instanceof ServerLevel serverLevel) {
+            if (!this.isAlive() || this.isDeadOrDying()) {
+                return;
+            }
             if (this.silverProvocationTicks > 0) {
                 this.silverProvocationTicks--;
             }
@@ -226,7 +229,10 @@ public class WildWerewolfEntity extends PathfinderMob {
             long dayTime = serverLevel.getOverworldClockTime();
             int moonPhase = (int) Math.floorMod(MoonPhaseHelper.getDayNumber(dayTime), 8L);
             boolean hasRecentTarget = this.getTarget() != null && this.getTarget().isAlive();
-            boolean shouldBeDire = WildWerewolfRules.shouldBeDireForm(
+            boolean shouldBeDire = WildWerewolfRules.resolveTickDireForm(
+                    true,
+                    false,
+                    isDireForm(),
                     isOverworld,
                     dayTime,
                     moonPhase,
@@ -238,7 +244,7 @@ public class WildWerewolfEntity extends PathfinderMob {
                 setDireForm(shouldBeDire);
             }
 
-            if (isDireForm() && this.isAlive() && this.tickCount % 20 == 0) {
+            if (isDireForm() && this.tickCount % 20 == 0) {
                 double regen = getCombatStats().regenPerSecond();
                 if (regen > 0.0D && this.getHealth() < this.getMaxHealth()) {
                     this.heal((float) regen);
