@@ -111,7 +111,7 @@ class DireFormTransformationTest {
     void testDireFormClientClasses() {
         DireFormModel model = new DireFormModel();
         assertEquals("nocturna:werewolf_beast", model.getModelResource(null).toString());
-        assertEquals("nocturna:textures/entity/werewolf/werewolf_beast.png", model.getTextureResource(null).toString());
+        assertEquals("nocturna:textures/entity/werewolf/werewolf_beast_base.png", model.getTextureResource(null).toString());
         assertEquals("nocturna:werewolf_beast", model.getAnimationResource(DireFormAnimatable.INSTANCE).toString());
 
         assertNotNull(DireFormAnimatable.INSTANCE.getAnimatableInstanceCache());

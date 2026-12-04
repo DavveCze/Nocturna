@@ -42,15 +42,10 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
     public static final DataTicket<Identifier> PATTERN_TEXTURE = DataTicket.create("dire_pattern_texture", Identifier.class);
     public static final DataTicket<Identifier> EYES_TEXTURE = DataTicket.create("dire_eyes_texture", Identifier.class);
     public static final DataTicket<Integer> PATTERN_TINT = DataTicket.create("dire_pattern_tint", Integer.class);
+    public static final DataTicket<Integer> EYES_TINT = DataTicket.create("dire_eyes_tint", Integer.class);
 
-    private static final Identifier[] FUR_VARIANTS = {
-            tex("werewolf_beast"),
-            tex("werewolf_beast_ashen"),
-            tex("werewolf_beast_black"),
-            tex("werewolf_beast_chestnut"),
-            tex("werewolf_beast_pale"),
-            tex("werewolf_beast_woods")
-    };
+    private static final Identifier BASE_FUR_TEXTURE = tex("werewolf_beast_base");
+    private static final Identifier BASE_EYES_TEXTURE = tex("werewolf_beast_eyes_base");
 
     private static final Identifier[] PATTERN_VARIANTS = {
             null,
@@ -62,14 +57,14 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
             tex("werewolf_beast_pattern_mask")
     };
 
-    private static final Identifier[] EYE_VARIANTS = {
-            tex("werewolf_beast_eyes_yellow"),
-            tex("werewolf_beast_eyes_blue"),
-            tex("werewolf_beast_eyes_green"),
-            tex("werewolf_beast_eyes_red"),
-            tex("werewolf_beast_eyes_orange"),
-            tex("werewolf_beast_eyes_violet"),
-            tex("werewolf_beast_eyes_white")
+    private static final int[] NPC_EYE_TINTS = {
+            0xFFFFD83B,
+            0xFF4FB3FF,
+            0xFF5CE66E,
+            0xFFFF3838,
+            0xFFFF8C24,
+            0xFFB85CFF,
+            0xFFFFFFFF
     };
 
     private static final int[] FUR_TINTS = {
@@ -149,16 +144,7 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
     }
 
     public static Identifier furTextureForVariant(WildWerewolfRules.WerewolfVariant variant, boolean paleToned) {
-        if (paleToned) {
-            return FUR_VARIANTS[4];
-        }
-        return switch (variant) {
-            case PALE, SNOWY -> FUR_VARIANTS[4];
-            case WOODS -> FUR_VARIANTS[5];
-            case ASHEN -> FUR_VARIANTS[1];
-            case BLACK -> FUR_VARIANTS[2];
-            case CHESTNUT, RUSTY -> FUR_VARIANTS[3];
-        };
+        return BASE_FUR_TEXTURE;
     }
 
     /**
@@ -266,7 +252,8 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
                 if (renderPassInfo.renderState().getGeckolibData(EYES_TEXTURE) != null) {
                     int previousColor = renderPassInfo.renderColor();
                     int previousOverlay = renderPassInfo.packedOverlay();
-                    renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, 0xFFFFFFFF);
+                    int eyesTint = renderPassInfo.renderState().getOrDefaultGeckolibData(EYES_TINT, 0xFFFFFFFF);
+                    renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, eyesTint);
                     renderPassInfo.renderState().addGeckolibData(DataTickets.PACKED_OVERLAY, OverlayTexture.NO_OVERLAY);
                     try {
                         super.submitRenderTask(renderPassInfo, submitNodeCollector);
@@ -286,7 +273,10 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
         }
         PlayerWerewolfAppearance appearance = APPEARANCE_OVERRIDE.get();
         if (appearance != null) {
-            return WerewolfAppearanceOptions.furTintArgb(appearance.furTintId());
+            return WerewolfAppearanceOptions.combineTintArgb(
+                    WerewolfAppearanceOptions.furColorArgb(appearance.furId()),
+                    WerewolfAppearanceOptions.furTintArgb(appearance.furTintId())
+            );
         }
         return furTint(state.id, VARIANT_OVERRIDE.get(), Boolean.TRUE.equals(PALE_TONED_OVERRIDE.get()));
     }
@@ -375,16 +365,21 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
                         EYES_TEXTURE,
                         WerewolfAppearanceOptions.direEyeTexture(appearance.eyeId())
                 );
+                renderState.addGeckolibData(
+                        EYES_TINT,
+                        WerewolfAppearanceOptions.eyeTintArgb(appearance.eyeId())
+                );
             } else {
                 int seed = Math.abs((int) state.id);
                 Identifier furOverride = FUR_OVERRIDE.get();
                 renderState.addGeckolibData(
                         DireFormModel.FUR_TEXTURE,
-                        furOverride != null ? furOverride : FUR_VARIANTS[seed % FUR_VARIANTS.length]
+                        furOverride != null ? furOverride : BASE_FUR_TEXTURE
                 );
                 renderState.addGeckolibData(PATTERN_TEXTURE, PATTERN_VARIANTS[(seed / 7) % PATTERN_VARIANTS.length]);
                 renderState.addGeckolibData(PATTERN_TINT, patternTint(state.id));
-                renderState.addGeckolibData(EYES_TEXTURE, EYE_VARIANTS[(seed / 49) % EYE_VARIANTS.length]);
+                renderState.addGeckolibData(EYES_TEXTURE, BASE_EYES_TEXTURE);
+                renderState.addGeckolibData(EYES_TINT, NPC_EYE_TINTS[(seed / 49) % NPC_EYE_TINTS.length]);
             }
         }
     }

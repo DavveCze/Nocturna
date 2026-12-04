@@ -33,7 +33,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class WolfFormRenderer {
     public static final Identifier WOLF_TEXTURE =
-            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form.png");
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "textures/entity/werewolf/wolf_form_base.png");
 
     private static final Identifier WOLF_ARMOR_TEXTURE =
             Identifier.withDefaultNamespace("textures/entity/equipment/wolf_body/armadillo_scute.png");
@@ -100,10 +100,14 @@ public final class WolfFormRenderer {
         wolfState.isSitting = state.hasPose(Pose.CROUCHING) || state.hasPose(Pose.SITTING);
 
         Identifier furTexture = WerewolfAppearanceOptions.wolfFurTexture(resolved.furId());
-        int furTint = WerewolfAppearanceOptions.furTintArgb(resolved.furTintId());
+        int furTint = WerewolfAppearanceOptions.combineTintArgb(
+                WerewolfAppearanceOptions.furColorArgb(resolved.furId()),
+                WerewolfAppearanceOptions.furTintArgb(resolved.furTintId())
+        );
         @Nullable Identifier patternTexture = WerewolfAppearanceOptions.wolfPatternTexture(resolved.patternId());
         int patternTint = WerewolfAppearanceOptions.patternTintArgb(resolved.patternTintId());
         Identifier eyeTexture = WerewolfAppearanceOptions.wolfEyeTexture(resolved.eyeId());
+        int eyeTint = WerewolfAppearanceOptions.eyeTintArgb(resolved.eyeId());
 
         wolfState.texture = furTexture;
 
@@ -130,7 +134,7 @@ public final class WolfFormRenderer {
         }
         submitNodeCollector.submitModel(
                 model, wolfState, poseStack, RenderTypes.eyes(eyeTexture),
-                state.lightCoords, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor, null
+                state.lightCoords, OverlayTexture.NO_OVERLAY, eyeTint, null, state.outlineColor, null
         );
 
         renderWolfArmor(state, wolfState, poseStack, submitNodeCollector, overlayCoords);
@@ -161,10 +165,14 @@ public final class WolfFormRenderer {
         wolfState.tailAngle = (float) (Math.PI / 5);
 
         Identifier furTexture = WerewolfAppearanceOptions.wolfFurTexture(resolved.furId());
-        int furTint = WerewolfAppearanceOptions.furTintArgb(resolved.furTintId());
+        int furTint = WerewolfAppearanceOptions.combineTintArgb(
+                WerewolfAppearanceOptions.furColorArgb(resolved.furId()),
+                WerewolfAppearanceOptions.furTintArgb(resolved.furTintId())
+        );
         @Nullable Identifier patternTexture = WerewolfAppearanceOptions.wolfPatternTexture(resolved.patternId());
         int patternTint = WerewolfAppearanceOptions.patternTintArgb(resolved.patternTintId());
         Identifier eyeTexture = WerewolfAppearanceOptions.wolfEyeTexture(resolved.eyeId());
+        int eyeTint = WerewolfAppearanceOptions.eyeTintArgb(resolved.eyeId());
         wolfState.texture = furTexture;
 
         poseStack.pushPose();
@@ -185,7 +193,7 @@ public final class WolfFormRenderer {
         }
         submitNodeCollector.submitModel(
                 model, wolfState, poseStack, RenderTypes.eyes(eyeTexture),
-                fullBright, OverlayTexture.NO_OVERLAY, -1, null, 0, null
+                fullBright, OverlayTexture.NO_OVERLAY, eyeTint, null, 0, null
         );
 
         poseStack.popPose();
