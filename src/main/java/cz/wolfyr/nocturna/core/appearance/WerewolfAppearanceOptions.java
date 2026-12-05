@@ -19,7 +19,7 @@ import java.util.Random;
  */
 public final class WerewolfAppearanceOptions {
 
-    public static final String DEFAULT_FUR = "gray";
+    public static final String DEFAULT_FUR = "pale";
     public static final String DEFAULT_FUR_TINT = "neutral";
     public static final String DEFAULT_PATTERN = "none";
     public static final String DEFAULT_PATTERN_TINT = "neutral";
@@ -39,18 +39,16 @@ public final class WerewolfAppearanceOptions {
     private static final Identifier DIRE_BASE_EYES = tex("werewolf_beast_eyes_base");
 
     public static final List<FurOption> FUR_OPTIONS = List.of(
+            new FurOption("pale", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFFEBE8E8),
+            new FurOption("ashen", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFFC0BEC6),
             new FurOption("snowy", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFFFFFFFF),
-            new FurOption("cream", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFFF2E6CF),
-            new FurOption("gray", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFFB8B8B8),
-            new FurOption("slate", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFF8A93A0),
-            new FurOption("sand", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFFC9A66B),
-            new FurOption("brown", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFF8B5A2B),
-            new FurOption("chestnut", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFF7A4A2E),
-            new FurOption("rusty", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFFB8683A),
-            new FurOption("red", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFFC2502D),
-            new FurOption("golden", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFFD9A441),
-            new FurOption("charcoal", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFF3A3836),
-            new FurOption("black", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFF232120)
+            new FurOption("woods", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFF927A5D),
+            new FurOption("chestnut", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFFD4B4A3),
+            new FurOption("rusty", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFFA76E52),
+            new FurOption("spotted_tan", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFFE3B18A),
+            new FurOption("striped_ochre", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFFECCF9A),
+            new FurOption("charcoal", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFF575459),
+            new FurOption("black", WOLF_BASE_FUR, DIRE_BASE_FUR, 0xFF3C3941)
     );
 
     public static final List<TintOption> FUR_TINT_OPTIONS = List.of(
@@ -81,8 +79,8 @@ public final class WerewolfAppearanceOptions {
             new TintOption("cream", 0xFFF2E6CF),
             new TintOption("silver", 0xFFD4DCE4),
             new TintOption("gray", 0xFF9E9E9E),
-            new TintOption("rusty", 0xFFB8683A),
-            new TintOption("brown", 0xFF7A4B2A),
+            new TintOption("rusty", 0xFFA76E52),
+            new TintOption("chestnut", 0xFF8C5A46),
             new TintOption("charcoal", 0xFF343230)
     );
 

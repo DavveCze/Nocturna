@@ -35,7 +35,7 @@ class Phase21CWerewolfAppearanceTest {
     @DisplayName("Default appearance has valid canonical identifiers and is immutable under draft edits")
     void testDefaultsAndDraftImmutability() {
         PlayerWerewolfAppearance original = PlayerWerewolfAppearance.DEFAULT;
-        assertEquals("gray", original.furId());
+        assertEquals("pale", original.furId());
         assertEquals("neutral", original.furTintId());
         assertEquals("none", original.patternId());
         assertEquals("neutral", original.patternTintId());
@@ -45,19 +45,19 @@ class Phase21CWerewolfAppearanceTest {
         ));
 
         PlayerWerewolfAppearance draft = original
-                .withFur("golden")
+                .withFur("woods")
                 .withFurTint("warm_ivory")
                 .withPattern("brindle")
                 .withPatternTint("charcoal")
                 .withEye("blue");
 
-        assertEquals("gray", original.furId());
+        assertEquals("pale", original.furId());
         assertEquals("neutral", original.furTintId());
         assertEquals("none", original.patternId());
         assertEquals("neutral", original.patternTintId());
         assertEquals("yellow", original.eyeId());
 
-        assertEquals("golden", draft.furId());
+        assertEquals("woods", draft.furId());
         assertEquals("warm_ivory", draft.furTintId());
         assertEquals("brindle", draft.patternId());
         assertEquals("charcoal", draft.patternTintId());
@@ -89,12 +89,12 @@ class Phase21CWerewolfAppearanceTest {
         assertEquals(PlayerWerewolfAppearance.DEFAULT.patternTintId(), partialDecoded.patternTintId());
         assertEquals(PlayerWerewolfAppearance.DEFAULT.eyeId(), partialDecoded.eyeId());
 
-        // Unknown / removed identifiers (including old v1 fur/pattern_tint IDs) fall back safely without throwing
+        // Unknown / removed identifiers (including legacy v1/v2 fur/pattern_tint IDs) fall back safely without throwing
         CompoundTag legacyTag = new CompoundTag();
-        legacyTag.putString("fur", "ashen");
+        legacyTag.putString("fur", "golden");
         legacyTag.putString("fur_tint", "invalid_rgb");
         legacyTag.putString("pattern", "nonexistent_pattern");
-        legacyTag.putString("pattern_tint", "oat");
+        legacyTag.putString("pattern_tint", "brown");
         legacyTag.putString("eyes", "rainbow");
         PlayerWerewolfAppearance legacyDecoded = PlayerWerewolfAppearance.CODEC.parse(NbtOps.INSTANCE, legacyTag)
                 .result().orElseThrow();
@@ -105,7 +105,7 @@ class Phase21CWerewolfAppearanceTest {
     @DisplayName("Network StreamCodec round-trips attachment, C2S save request, and S2C result payloads")
     void testNetworkStreamCodecRoundTrip() {
         PlayerWerewolfAppearance original = PlayerWerewolfAppearance.tryCreateStrict(
-                "slate", "frost", "mask", "rusty", "red"
+                "ashen", "frost", "mask", "rusty", "red"
         ).orElseThrow();
 
         ByteBuf attachmentBuf = Unpooled.buffer();
@@ -157,19 +157,19 @@ class Phase21CWerewolfAppearanceTest {
 
         // Valid request accepted after cooldown
         var accepted = SaveWerewolfAppearancePayload.evaluateSaveRequest(
-                true, 10_600L, 10_000L, "red", "silver_mist", "socks", "cream", "green"
+                true, 10_600L, 10_000L, "rusty", "silver_mist", "socks", "cream", "green"
         );
         assertTrue(accepted.accepted());
         assertEquals(SaveWerewolfAppearancePayload.REASON_SAVED, accepted.reasonCode());
         assertNotNull(accepted.validatedAppearance());
-        assertEquals("red", accepted.validatedAppearance().furId());
+        assertEquals("rusty", accepted.validatedAppearance().furId());
         assertEquals("socks", accepted.validatedAppearance().patternId());
     }
 
     @Test
     @DisplayName("Every exposed fur, pattern, and eye option maps to existing Wolf and Dire base/pattern texture files")
     void testWolfAndDireTextureCompatibility() {
-        assertEquals(12, WerewolfAppearanceOptions.FUR_OPTIONS.size());
+        assertEquals(10, WerewolfAppearanceOptions.FUR_OPTIONS.size());
         for (WerewolfAppearanceOptions.FurOption fur : WerewolfAppearanceOptions.FUR_OPTIONS) {
             Identifier wolfTex = WerewolfAppearanceOptions.wolfFurTexture(fur.id());
             Identifier direTex = WerewolfAppearanceOptions.direFurTexture(fur.id());
@@ -212,8 +212,8 @@ class Phase21CWerewolfAppearanceTest {
         assertEquals(0xFFFFFFFF, neutralPattern);
 
         assertEquals(0xFFFFFFFF, WerewolfAppearanceOptions.furColorArgb("snowy"));
-        assertEquals(0xFFB8B8B8, WerewolfAppearanceOptions.furColorArgb("gray"));
-        assertEquals(0xFF232120, WerewolfAppearanceOptions.furColorArgb("black"));
+        assertEquals(0xFFEBE8E8, WerewolfAppearanceOptions.furColorArgb("pale"));
+        assertEquals(0xFF3C3941, WerewolfAppearanceOptions.furColorArgb("black"));
 
         // combineTintArgb preserves identity with 0xFFFFFFFF and multiplies RGB channels with A=255
         assertEquals(0xFFC2502D, WerewolfAppearanceOptions.combineTintArgb(0xFFC2502D, 0xFFFFFFFF));
@@ -312,7 +312,7 @@ class Phase21CWerewolfAppearanceTest {
     @DisplayName("Save lifecycle binds responses to sent snapshot and requestId across timeouts and reopened screens")
     void testSaveLifecycleStateMachine() {
         PlayerWerewolfAppearance initial = PlayerWerewolfAppearance.DEFAULT;
-        PlayerWerewolfAppearance sentProfile = initial.withFur("slate").withEye("red");
+        PlayerWerewolfAppearance sentProfile = initial.withFur("ashen").withEye("red");
         PlayerWerewolfAppearance laterDraft = sentProfile.withPattern("mask");
 
         WerewolfAppearanceSaveState state = new WerewolfAppearanceSaveState(initial);

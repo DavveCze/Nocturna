@@ -46,6 +46,7 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
 
     private static final Identifier BASE_FUR_TEXTURE = tex("werewolf_beast_base");
     private static final Identifier BASE_EYES_TEXTURE = tex("werewolf_beast_eyes_base");
+    private static final Identifier TEETH_TEXTURE = tex("werewolf_beast_teeth");
 
     private static final Identifier[] PATTERN_VARIANTS = {
             null,
@@ -238,6 +239,18 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
                     } finally {
                         renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, previousColor);
                     }
+                }
+            }
+        });
+        withRenderLayer(new TextureLayerGeoLayer<>(this, TEETH_TEXTURE, RenderTypes::entityCutout) {
+            @Override
+            public void submitRenderTask(RenderPassInfo<GeoRenderState.Impl> renderPassInfo, SubmitNodeCollector submitNodeCollector) {
+                int previousColor = renderPassInfo.renderColor();
+                renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, 0xFFFFFFFF);
+                try {
+                    super.submitRenderTask(renderPassInfo, submitNodeCollector);
+                } finally {
+                    renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, previousColor);
                 }
             }
         });
