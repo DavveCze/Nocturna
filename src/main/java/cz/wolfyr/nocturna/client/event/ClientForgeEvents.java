@@ -7,6 +7,7 @@ import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
 import cz.wolfyr.nocturna.core.attachment.PlayerWerewolfAppearance;
 import cz.wolfyr.nocturna.core.network.ToggleFormPayload;
+import cz.wolfyr.nocturna.core.skill.SkillRegistry;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -106,11 +107,12 @@ public final class ClientForgeEvents {
         // Process key press to open skill tree screen
         while (NocturnaKeyMappings.OPEN_SKILL_TREE.consumeClick()) {
             PlayerTransformation trans = mc.player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
-            if (trans != null && trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
-                mc.setScreen(new cz.wolfyr.nocturna.client.gui.SkillTreeScreen());
+            var archetypeOpt = trans != null ? trans.getArchetypeId() : java.util.Optional.<Identifier>empty();
+            if (archetypeOpt.isPresent() && SkillRegistry.isRegistered(archetypeOpt.get())) {
+                mc.setScreen(new cz.wolfyr.nocturna.client.gui.SkillTreeScreen(archetypeOpt.get()));
             } else {
                 mc.player.sendOverlayMessage(
-                        net.minecraft.network.chat.Component.translatable("message.nocturna.not_werewolf")
+                        net.minecraft.network.chat.Component.translatable("message.nocturna.no_archetype")
                 );
             }
         }

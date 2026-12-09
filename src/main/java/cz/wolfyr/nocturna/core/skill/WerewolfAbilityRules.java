@@ -2,7 +2,6 @@ package cz.wolfyr.nocturna.core.skill;
 
 import net.minecraft.resources.Identifier;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -74,45 +73,32 @@ public final class WerewolfAbilityRules {
     }
 
     public static List<Identifier> getUnlockedCyclableAbilities(Set<Identifier> unlockedAbilities) {
-        List<Identifier> result = new ArrayList<>();
-        for (Identifier id : WerewolfSkills.CYCLABLE_ACTIVE_ABILITIES) {
-            if (unlockedAbilities.contains(id)) {
-                result.add(id);
-            }
-        }
-        return result;
+        return AbilitySelectionRules.getUnlockedCyclableAbilities(
+                unlockedAbilities,
+                WerewolfSkills.CYCLABLE_ACTIVE_ABILITIES
+        );
     }
 
     public static Optional<Identifier> resolveActiveAbilityToActivate(
             Optional<Identifier> currentSelection,
             Set<Identifier> unlockedAbilities
     ) {
-        List<Identifier> unlocked = getUnlockedCyclableAbilities(unlockedAbilities);
-        if (unlocked.isEmpty()) {
-            return Optional.empty();
-        }
-        if (currentSelection.isPresent() && unlocked.contains(currentSelection.get())) {
-            return currentSelection;
-        }
-        return Optional.of(unlocked.get(0));
+        return AbilitySelectionRules.resolveActiveAbilityToActivate(
+                currentSelection,
+                unlockedAbilities,
+                WerewolfSkills.CYCLABLE_ACTIVE_ABILITIES
+        );
     }
 
     public static Optional<Identifier> cycleSelectedActiveAbility(
             Optional<Identifier> currentSelection,
             Set<Identifier> unlockedAbilities
     ) {
-        List<Identifier> unlocked = getUnlockedCyclableAbilities(unlockedAbilities);
-        if (unlocked.isEmpty()) {
-            return Optional.empty();
-        }
-        if (currentSelection.isEmpty()) {
-            return Optional.of(unlocked.get(0));
-        }
-        int idx = unlocked.indexOf(currentSelection.get());
-        if (idx < 0) {
-            return Optional.of(unlocked.get(0));
-        }
-        return Optional.of(unlocked.get((idx + 1) % unlocked.size()));
+        return AbilitySelectionRules.cycleSelectedActiveAbility(
+                currentSelection,
+                unlockedAbilities,
+                WerewolfSkills.CYCLABLE_ACTIVE_ABILITIES
+        );
     }
 
     private WerewolfAbilityRules() {}

@@ -159,7 +159,7 @@ public final class SkillService {
 
     public enum ActivationResult {
         SUCCESS,
-        NOT_WEREWOLF,
+        NO_ARCHETYPE,
         NOT_UNLOCKED,
         ON_COOLDOWN,
         UNKNOWN_ABILITY
@@ -167,7 +167,7 @@ public final class SkillService {
 
     public enum UnlockResult {
         SUCCESS,
-        NOT_WEREWOLF,
+        NO_ARCHETYPE,
         UNKNOWN_ABILITY,
         ALREADY_UNLOCKED,
         EXCLUDED_BY_BRANCH,
@@ -180,7 +180,27 @@ public final class SkillService {
      * a conflicting exclusive branch or having all parent paths blocked by excluded ancestors.
      */
     public static boolean isAbilityExcluded(PlayerProgression prog, Identifier abilityId) {
-        Optional<AbilityDefinition> defOpt = WerewolfSkills.get(abilityId);
+        Optional<ArchetypeSkillTree> treeOpt = SkillRegistry.findTreeForSkill(abilityId);
+        if (treeOpt.isEmpty()) {
+            return false;
+        }
+        return isAbilityExcluded(treeOpt.get(), prog, abilityId);
+    }
+
+    /**
+     * Archetype-scoped exclusion check for choosing a conflicting exclusive branch
+     * or having all parent paths blocked by excluded ancestors.
+     */
+    public static boolean isAbilityExcluded(Identifier archetypeId, PlayerProgression prog, Identifier abilityId) {
+        Optional<ArchetypeSkillTree> treeOpt = SkillRegistry.getTree(archetypeId);
+        if (treeOpt.isEmpty()) {
+            return false;
+        }
+        return isAbilityExcluded(treeOpt.get(), prog, abilityId);
+    }
+
+    private static boolean isAbilityExcluded(ArchetypeSkillTree tree, PlayerProgression prog, Identifier abilityId) {
+        Optional<AbilityDefinition> defOpt = tree.getSkill(abilityId);
         if (defOpt.isEmpty()) {
             return false;
         }
@@ -191,10 +211,10 @@ public final class SkillService {
         if (def.exclusiveGroup().isPresent()) {
             String myGroup = def.exclusiveGroup().get();
             for (Identifier unlockedId : prog.getUnlockedAbilities()) {
-                Optional<AbilityDefinition> unlockedDef = WerewolfSkills.get(unlockedId);
+                Optional<AbilityDefinition> unlockedDef = tree.getSkill(unlockedId);
                 if (unlockedDef.isPresent() && unlockedDef.get().exclusiveGroup().isPresent()) {
                     String unlockedGroup = unlockedDef.get().exclusiveGroup().get();
-                    if (WerewolfSkills.areGroupsConflicting(myGroup, unlockedGroup)) {
+                    if (tree.areGroupsConflicting(myGroup, unlockedGroup)) {
                         return true;
                     }
                 }
@@ -207,7 +227,7 @@ public final class SkillService {
         if (!def.parents().isEmpty()) {
             if (def.parentRequirement() == ParentRequirement.ALL) {
                 for (Identifier parentId : def.parents()) {
-                    if (isAbilityExcluded(prog, parentId)) {
+                    if (isAbilityExcluded(tree, prog, parentId)) {
                         return true;
                     }
                 }
@@ -215,7 +235,7 @@ public final class SkillService {
                 // ANY
                 boolean allParentsExcluded = true;
                 for (Identifier parentId : def.parents()) {
-                    if (!isAbilityExcluded(prog, parentId)) {
+                    if (!isAbilityExcluded(tree, prog, parentId)) {
                         allParentsExcluded = false;
                         break;
                     }
@@ -233,11 +253,18 @@ public final class SkillService {
      * Pure validation logic suitable for both live server logic and JUnit testing.
      */
     public static UnlockResult validateUnlock(PlayerTransformation trans, PlayerProgression prog, Identifier abilityId) {
-        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
-            return UnlockResult.NOT_WEREWOLF;
+        Optional<Identifier> archetypeOpt = trans.getArchetypeId();
+        if (archetypeOpt.isEmpty()) {
+            return UnlockResult.NO_ARCHETYPE;
         }
 
-        Optional<AbilityDefinition> defOpt = WerewolfSkills.get(abilityId);
+        Optional<ArchetypeSkillTree> treeOpt = SkillRegistry.getTree(archetypeOpt.get());
+        if (treeOpt.isEmpty()) {
+            return UnlockResult.NO_ARCHETYPE;
+        }
+
+        ArchetypeSkillTree tree = treeOpt.get();
+        Optional<AbilityDefinition> defOpt = tree.getSkill(abilityId);
         if (defOpt.isEmpty()) {
             return UnlockResult.UNKNOWN_ABILITY;
         }
@@ -248,7 +275,7 @@ public final class SkillService {
             return UnlockResult.ALREADY_UNLOCKED;
         }
 
-        if (isAbilityExcluded(prog, abilityId)) {
+        if (isAbilityExcluded(tree, prog, abilityId)) {
             return UnlockResult.EXCLUDED_BY_BRANCH;
         }
 
@@ -286,7 +313,7 @@ public final class SkillService {
      */
     public static UnlockResult unlockAbility(ServerPlayer player, Identifier abilityId) {
         if (player.level().isClientSide()) {
-            return UnlockResult.NOT_WEREWOLF;
+            return UnlockResult.NO_ARCHETYPE;
         }
 
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
@@ -297,7 +324,8 @@ public final class SkillService {
             return result;
         }
 
-        AbilityDefinition def = WerewolfSkills.get(abilityId).orElseThrow();
+        Identifier archetypeId = trans.getArchetypeId().orElseThrow();
+        AbilityDefinition def = SkillRegistry.getSkill(archetypeId, abilityId).orElseThrow();
 
         // Deduct skill points and unlock ability
         PlayerProgression updated = prog.addSkillPoints(-def.cost()).unlockAbility(abilityId);
@@ -389,11 +417,27 @@ public final class SkillService {
     }
 
     /**
-     * Applies/refreshes form-scaled passive attribute modifiers (strength, armor, armor toughness,
-     * and Beastless bonuses in human form).
-     * Ensures only the highest tier is active and cleans up previous/other-form modifiers.
+     * Applies/refreshes passive attribute modifiers for the player's active archetype
+     * and clears modifiers from any inactive archetypes.
      */
     public static void applyPassiveModifiers(ServerPlayer player) {
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        Optional<Identifier> activeArchetype = trans.getArchetypeId();
+
+        for (ArchetypeSkillTree tree : SkillRegistry.getAllTrees()) {
+            if (activeArchetype.isPresent() && tree.getArchetypeId().equals(activeArchetype.get())) {
+                tree.applyPassiveModifiers(player);
+            } else {
+                tree.clearPassiveModifiers(player);
+            }
+        }
+    }
+
+    /**
+     * Applies/refreshes form-scaled passive attribute modifiers for a werewolf
+     * (strength, armor, armor toughness, and Beastless bonuses in human form).
+     */
+    public static void applyWerewolfPassiveModifiers(ServerPlayer player) {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
         var quests = player.getData(ModAttachments.QUESTS);
@@ -416,6 +460,26 @@ public final class SkillService {
         }
         applyFormLevelScale(player, trans, prog);
         applyBestialInstinctsModifiers(player, trans, prog);
+    }
+
+    /**
+     * Clears all werewolf passive attribute modifiers from a player.
+     */
+    public static void clearWerewolfPassiveModifiers(ServerPlayer player) {
+        applyOrRemoveModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_STRENGTH, 0.0D);
+        applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR), MODIFIER_ARMOR, 0.0D);
+        applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR_TOUGHNESS), MODIFIER_ARMOR_TOUGHNESS, 0.0D);
+        applyOrRemoveModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_BEASTLESS_ATTACK, 0.0D);
+        applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR), MODIFIER_BEASTLESS_ARMOR, 0.0D);
+        applyTempMultipliedModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), MODIFIER_BEASTLESS_SPEED, 0.0D);
+        resetCarnageStacks(player);
+        AttributeInstance scaleAttr = player.getAttribute(Attributes.SCALE);
+        if (scaleAttr != null) {
+            scaleAttr.removeModifier(MODIFIER_FORM_SCALE);
+        }
+        applyOrRemoveModifier(player.getAttribute(Attributes.STEP_HEIGHT), MODIFIER_BESTIAL_INSTINCTS_STEP, 0.0D);
+        applyTempMultipliedModifier(player.getAttribute(Attributes.JUMP_STRENGTH), MODIFIER_BESTIAL_INSTINCTS_JUMP, 0.0D);
+        applyOrRemoveModifier(player.getAttribute(Attributes.SAFE_FALL_DISTANCE), MODIFIER_BESTIAL_INSTINCTS_FALL, 0.0D);
     }
 
     private static void applyBestialInstinctsModifiers(ServerPlayer player, PlayerTransformation trans, PlayerProgression prog) {
@@ -469,9 +533,19 @@ public final class SkillService {
     }
 
     /**
-     * Periodic passive tick logic (e.g. passive Regeneration and Beastless human-form healing).
+     * Periodic passive tick logic delegated to the player's active archetype skill tree.
      */
     public static void tickPassiveEffects(ServerPlayer player) {
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        trans.getArchetypeId()
+                .flatMap(SkillRegistry::getTree)
+                .ifPresent(tree -> tree.tickPassiveEffects(player));
+    }
+
+    /**
+     * Periodic passive tick logic for werewolves (e.g. passive Regeneration, Night Prowler, Pack Spirit).
+     */
+    public static void tickWerewolfPassiveEffects(ServerPlayer player) {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
             return;
@@ -608,8 +682,16 @@ public final class SkillService {
      * Pure validation logic for active ability triggering (for server handling and JUnit tests).
      */
     public static ActivationResult validateActivation(PlayerTransformation trans, PlayerProgression prog, Identifier abilityId) {
-        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
-            return ActivationResult.NOT_WEREWOLF;
+        Optional<Identifier> archetypeOpt = trans.getArchetypeId();
+        if (archetypeOpt.isEmpty()) {
+            return ActivationResult.NO_ARCHETYPE;
+        }
+        Optional<ArchetypeSkillTree> treeOpt = SkillRegistry.getTree(archetypeOpt.get());
+        if (treeOpt.isEmpty()) {
+            return ActivationResult.NO_ARCHETYPE;
+        }
+        if (!treeOpt.get().hasActiveHandler(abilityId)) {
+            return ActivationResult.UNKNOWN_ABILITY;
         }
         if (!prog.hasAbility(abilityId)) {
             return ActivationResult.NOT_UNLOCKED;
@@ -617,14 +699,7 @@ public final class SkillService {
         if (!prog.isCooldownReady(abilityId)) {
             return ActivationResult.ON_COOLDOWN;
         }
-        if (WerewolfSkills.BESTIAL_RAGE.equals(abilityId)
-                || WerewolfSkills.HYPER_ARMOR.equals(abilityId)
-                || WerewolfSkills.ALPHA_STRIKE.equals(abilityId)
-                || WerewolfSkills.BURY.equals(abilityId)
-                || WerewolfSkills.TRACKING.equals(abilityId)) {
-            return ActivationResult.SUCCESS;
-        }
-        return ActivationResult.UNKNOWN_ABILITY;
+        return ActivationResult.SUCCESS;
     }
 
     public static void cycleSelectedActiveAbility(ServerPlayer player) {
@@ -632,14 +707,16 @@ public final class SkillService {
             return;
         }
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
-            player.sendSystemMessage(Component.translatable("message.nocturna.not_werewolf"), true);
+        Optional<ArchetypeSkillTree> treeOpt = trans.getArchetypeId().flatMap(SkillRegistry::getTree);
+        if (treeOpt.isEmpty()) {
+            player.sendSystemMessage(Component.translatable("message.nocturna.no_archetype"), true);
             return;
         }
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
-        Optional<Identifier> nextOpt = WerewolfAbilityRules.cycleSelectedActiveAbility(
+        Optional<Identifier> nextOpt = AbilitySelectionRules.cycleSelectedActiveAbility(
                 prog.getSelectedActiveAbility(),
-                prog.getUnlockedAbilities()
+                prog.getUnlockedAbilities(),
+                treeOpt.get().getCyclableActiveAbilities()
         );
         if (nextOpt.isEmpty()) {
             player.sendSystemMessage(Component.translatable("message.nocturna.no_active_ability"), true);
@@ -650,7 +727,7 @@ public final class SkillService {
         player.setData(ModAttachments.PROGRESSION, updated);
         player.syncData(ModAttachments.PROGRESSION);
 
-        Component abilityName = Component.translatable("ability.nocturna." + nextId.getPath().replace('/', '.'));
+        Component abilityName = Component.translatable("ability." + nextId.getNamespace() + "." + nextId.getPath().replace('/', '.'));
         int cooldownTicks = updated.getCooldown(nextId);
         if (cooldownTicks > 0) {
             int seconds = (cooldownTicks + 19) / 20;
@@ -668,17 +745,19 @@ public final class SkillService {
 
     public static ActivationResult activateSelectedAbility(ServerPlayer player) {
         if (player.level().isClientSide()) {
-            return ActivationResult.NOT_WEREWOLF;
+            return ActivationResult.NO_ARCHETYPE;
         }
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
-            player.sendSystemMessage(Component.translatable("message.nocturna.not_werewolf"), true);
-            return ActivationResult.NOT_WEREWOLF;
+        Optional<ArchetypeSkillTree> treeOpt = trans.getArchetypeId().flatMap(SkillRegistry::getTree);
+        if (treeOpt.isEmpty()) {
+            player.sendSystemMessage(Component.translatable("message.nocturna.no_archetype"), true);
+            return ActivationResult.NO_ARCHETYPE;
         }
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
-        Optional<Identifier> targetOpt = WerewolfAbilityRules.resolveActiveAbilityToActivate(
+        Optional<Identifier> targetOpt = AbilitySelectionRules.resolveActiveAbilityToActivate(
                 prog.getSelectedActiveAbility(),
-                prog.getUnlockedAbilities()
+                prog.getUnlockedAbilities(),
+                treeOpt.get().getCyclableActiveAbilities()
         );
         if (targetOpt.isEmpty()) {
             player.sendSystemMessage(Component.translatable("message.nocturna.no_active_ability"), true);
@@ -698,7 +777,7 @@ public final class SkillService {
      */
     public static ActivationResult activateAbility(ServerPlayer player, Identifier abilityId) {
         if (player.level().isClientSide()) {
-            return ActivationResult.NOT_WEREWOLF;
+            return ActivationResult.NO_ARCHETYPE;
         }
 
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
@@ -719,9 +798,9 @@ public final class SkillService {
                     true
             );
             return result;
-        } else if (result == ActivationResult.NOT_WEREWOLF) {
+        } else if (result == ActivationResult.NO_ARCHETYPE) {
             player.sendSystemMessage(
-                    Component.translatable("message.nocturna.not_werewolf"),
+                    Component.translatable("message.nocturna.no_archetype"),
                     true
             );
             return result;
@@ -729,17 +808,8 @@ public final class SkillService {
             return result;
         }
 
-        if (WerewolfSkills.BESTIAL_RAGE.equals(abilityId)) {
-            applyBestialRage(player);
-        } else if (WerewolfSkills.HYPER_ARMOR.equals(abilityId)) {
-            applyHyperArmor(player);
-        } else if (WerewolfSkills.ALPHA_STRIKE.equals(abilityId)) {
-            applyAlphaStrike(player);
-        } else if (WerewolfSkills.BURY.equals(abilityId)) {
-            applyBury(player);
-        } else if (WerewolfSkills.TRACKING.equals(abilityId)) {
-            applyTracking(player);
-        }
+        ArchetypeSkillTree tree = trans.getArchetypeId().flatMap(SkillRegistry::getTree).orElseThrow();
+        tree.activateAbility(player, abilityId);
 
         return ActivationResult.SUCCESS;
     }

@@ -45,6 +45,7 @@ public final class Nocturna {
         }
 
         // Register gameplay lifecycle and command listeners on the game event bus
+        cz.wolfyr.nocturna.core.skill.WerewolfSkills.register();
         cz.wolfyr.nocturna.werewolves.quest.WerewolfQuests.register();
         cz.wolfyr.nocturna.werewolves.codex.WerewolfCodexPages.register();
         NeoForge.EVENT_BUS.register(CommonPlayerEvents.class);

@@ -184,19 +184,42 @@ public final class WerewolfSkills {
             Set.of(GROUP_SUPPORT_A, GROUP_SUPPORT_B, GROUP_SUPPORT_C)
     );
 
+    private static final ArchetypeSkillTree TREE = ArchetypeSkillTree.builder(NocturnaConstants.ARCHETYPE_WEREWOLF)
+            .addSkills(SKILLS.values())
+            .innateCoreSkills(List.of(WOLF_FORM, REGENERATION, POISON_REDUCTION_1))
+            .cyclableActiveAbilities(CYCLABLE_ACTIVE_ABILITIES)
+            .mutuallyExclusiveGroupSets(MUTUALLY_EXCLUSIVE_GROUP_SETS)
+            .activeHandler(BESTIAL_RAGE, SkillService::applyBestialRage)
+            .activeHandler(HYPER_ARMOR, SkillService::applyHyperArmor)
+            .activeHandler(ALPHA_STRIKE, SkillService::applyAlphaStrike)
+            .activeHandler(BURY, SkillService::applyBury)
+            .activeHandler(TRACKING, SkillService::applyTracking)
+            .passiveModifierHandler(SkillService::applyWerewolfPassiveModifiers)
+            .clearModifiersHandler(SkillService::clearWerewolfPassiveModifiers)
+            .passiveTickHandler(SkillService::tickWerewolfPassiveEffects)
+            .build();
+
+    private static volatile boolean registered = false;
+
+    /**
+     * Registers the werewolf skill tree with {@link SkillRegistry} (idempotent).
+     */
+    public static void register() {
+        if (!registered) {
+            SkillRegistry.register(TREE);
+            registered = true;
+        }
+    }
+
+    public static ArchetypeSkillTree getTree() {
+        return TREE;
+    }
+
     /**
      * Checks whether two exclusive group identifiers are mutually exclusive.
      */
     public static boolean areGroupsConflicting(String group1, String group2) {
-        if (group1.equals(group2)) {
-            return false;
-        }
-        for (Set<String> conflictSet : MUTUALLY_EXCLUSIVE_GROUP_SETS) {
-            if (conflictSet.contains(group1) && conflictSet.contains(group2)) {
-                return true;
-            }
-        }
-        return false;
+        return TREE.areGroupsConflicting(group1, group2);
     }
 
     public static Optional<AbilityDefinition> get(Identifier id) {
@@ -214,7 +237,7 @@ public final class WerewolfSkills {
     }
 
     public static List<Identifier> getInnateCoreSkills() {
-        return List.of(WOLF_FORM, REGENERATION, POISON_REDUCTION_1);
+        return TREE.getInnateCoreSkills();
     }
 
     private WerewolfSkills() {}

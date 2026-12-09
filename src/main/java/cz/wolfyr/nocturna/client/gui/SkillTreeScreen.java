@@ -2,12 +2,16 @@ package cz.wolfyr.nocturna.client.gui;
 
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
+import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
 import cz.wolfyr.nocturna.core.network.UnlockAbilityPayload;
 import cz.wolfyr.nocturna.core.skill.AbilityBranch;
 import cz.wolfyr.nocturna.core.skill.AbilityDefinition;
+import cz.wolfyr.nocturna.core.skill.ArchetypeSkillTree;
 import cz.wolfyr.nocturna.core.skill.ParentRequirement;
+import cz.wolfyr.nocturna.core.skill.SkillRegistry;
 import cz.wolfyr.nocturna.core.skill.SkillService;
 import cz.wolfyr.nocturna.core.skill.WerewolfSkills;
+import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -73,11 +77,35 @@ public final class SkillTreeScreen extends Screen {
         }
     }
 
+    private final Identifier archetypeId;
     private Tab currentTab = Tab.ALL;
     private final Map<Identifier, NodeBounds> nodeBoundsMap = new LinkedHashMap<>();
 
     public SkillTreeScreen() {
-        super(Component.translatable("gui.nocturna.skill_tree.title"));
+        this(resolveCurrentArchetypeId());
+    }
+
+    public SkillTreeScreen(Identifier archetypeId) {
+        super(resolveTitle(archetypeId));
+        this.archetypeId = archetypeId;
+    }
+
+    private static Identifier resolveCurrentArchetypeId() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            PlayerTransformation trans = mc.player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
+            if (trans != null && trans.getArchetypeId().isPresent()) {
+                return trans.getArchetypeId().get();
+            }
+        }
+        return NocturnaConstants.ARCHETYPE_WEREWOLF;
+    }
+
+    private static Component resolveTitle(Identifier archetypeId) {
+        if (NocturnaConstants.ARCHETYPE_WEREWOLF.equals(archetypeId)) {
+            return Component.translatable("gui.nocturna.skill_tree.title");
+        }
+        return Component.translatable("gui." + archetypeId.getNamespace() + ".skill_tree." + archetypeId.getPath().replace('/', '.') + ".title");
     }
 
     @Override
@@ -110,6 +138,11 @@ public final class SkillTreeScreen extends Screen {
 
     private void recalculateNodePositions() {
         nodeBoundsMap.clear();
+
+        if (!NocturnaConstants.ARCHETYPE_WEREWOLF.equals(archetypeId)) {
+            recalculateGenericLayout();
+            return;
+        }
 
         int left = (this.width - PANEL_WIDTH) / 2;
         int top = (this.height - PANEL_HEIGHT) / 2;
@@ -230,8 +263,52 @@ public final class SkillTreeScreen extends Screen {
         }
     }
 
+    private void recalculateGenericLayout() {
+        Optional<ArchetypeSkillTree> treeOpt = SkillRegistry.getTree(archetypeId);
+        if (treeOpt.isEmpty()) {
+            return;
+        }
+
+        int left = (this.width - PANEL_WIDTH) / 2;
+        int top = (this.height - PANEL_HEIGHT) / 2;
+        int rowStartY = top + 52;
+        int rowStepY = 28;
+
+        for (AbilityDefinition def : treeOpt.get().getAllSkills()) {
+            if (!matchesCurrentTab(def.branch())) {
+                continue;
+            }
+            int y = rowStartY + def.row() * rowStepY;
+            if (currentTab == Tab.ALL) {
+                int branchCenter = switch (def.branch()) {
+                    case CORE -> left + 76 + def.column() * 152;
+                    case ATTACK -> left + 76;
+                    case DEFENSE -> left + 228;
+                    case SUPPORT -> left + 380;
+                };
+                int xOffset = def.branch() == AbilityBranch.CORE ? 0 : def.column() * 48;
+                int width = def.branch() == AbilityBranch.CORE || def.column() == 0 ? 108 : 56;
+                nodeBoundsMap.put(def.id(), new NodeBounds(def, branchCenter - width / 2 + xOffset, y, width, 18));
+            } else {
+                int center = left + PANEL_WIDTH / 2;
+                int width = def.column() == 0 ? 120 : 100;
+                int x = center - width / 2 + def.column() * 110;
+                nodeBoundsMap.put(def.id(), new NodeBounds(def, x, y, width, 20));
+            }
+        }
+    }
+
+    private boolean matchesCurrentTab(AbilityBranch branch) {
+        return switch (currentTab) {
+            case ALL -> true;
+            case ATTACK -> branch == AbilityBranch.ATTACK || branch == AbilityBranch.CORE;
+            case DEFENSE -> branch == AbilityBranch.DEFENSE || branch == AbilityBranch.CORE;
+            case SUPPORT -> branch == AbilityBranch.SUPPORT || branch == AbilityBranch.CORE;
+        };
+    }
+
     private void registerNode(Identifier id, int x, int y, int width, int height) {
-        WerewolfSkills.get(id).ifPresent(def ->
+        SkillRegistry.getSkill(archetypeId, id).ifPresent(def ->
                 nodeBoundsMap.put(id, new NodeBounds(def, x, y, width, height))
         );
     }
@@ -298,7 +375,7 @@ public final class SkillTreeScreen extends Screen {
 
                 boolean parentUnlocked = prog.hasAbility(parentId);
                 boolean childUnlocked = prog.hasAbility(child.def().id());
-                boolean childExcluded = SkillService.isAbilityExcluded(prog, child.def().id());
+                boolean childExcluded = SkillService.isAbilityExcluded(archetypeId, prog, child.def().id());
 
                 int color = 0xFF353945; // default dim
                 if (childExcluded) {
@@ -441,7 +518,7 @@ public final class SkillTreeScreen extends Screen {
                 StringBuilder reqs = new StringBuilder();
                 for (Identifier pId : def.parents()) {
                     if (reqs.length() > 0) reqs.append(def.parentRequirement() == ParentRequirement.ANY ? " OR " : ", ");
-                    WerewolfSkills.get(pId).ifPresent(pDef -> reqs.append(pDef.getName().getString()));
+                    SkillRegistry.getSkill(archetypeId, pId).ifPresent(pDef -> reqs.append(pDef.getName().getString()));
                 }
                 tooltip.add(Component.translatable("gui.nocturna.skill_tree.status.missing_parent")
                         .append(": " + reqs)
@@ -463,7 +540,7 @@ public final class SkillTreeScreen extends Screen {
             return NodeStatus.UNLOCKED;
         }
 
-        if (SkillService.isAbilityExcluded(prog, def.id())) {
+        if (SkillService.isAbilityExcluded(archetypeId, prog, def.id())) {
             return NodeStatus.EXCLUDED;
         }
 

@@ -6,6 +6,7 @@
   "key.nocturna.activate_ability": "Activate Ability",
   "key.nocturna.cycle_ability": "Cycle Active Ability",
   "message.nocturna.not_werewolf": "You must be a werewolf to access the skill tree.",
+  "message.nocturna.no_archetype": "You must belong to an archetype with a skill tree.",
   "message.nocturna.ability_on_cooldown": "Ability on cooldown (%s s remaining)",
   "message.nocturna.ability_not_unlocked": "Ability is not unlocked!",
   "message.nocturna.no_active_ability": "No active ability unlocked!",

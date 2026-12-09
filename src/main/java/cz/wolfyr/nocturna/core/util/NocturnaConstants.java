@@ -7,6 +7,7 @@ public final class NocturnaConstants {
 
     // Archetype IDs
     public static final Identifier ARCHETYPE_WEREWOLF = Identifier.fromNamespaceAndPath(MODID, "werewolf");
+    public static final Identifier ARCHETYPE_HUNTER = Identifier.fromNamespaceAndPath(MODID, "hunter");
 
     // Form IDs
     public static final Identifier FORM_HUMAN = Identifier.fromNamespaceAndPath(MODID, "human");

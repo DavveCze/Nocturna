@@ -6,6 +6,7 @@
   "key.nocturna.activate_ability": "Aktivovat schopnost",
   "key.nocturna.cycle_ability": "Přepnout aktivní schopnost",
   "message.nocturna.not_werewolf": "Pro otevření stromu schopností musíš být nadpřirozený.",
+  "message.nocturna.no_archetype": "Pro použití schopností musíš mít archetyp se stromem schopností.",
   "message.nocturna.ability_on_cooldown": "Schopnost je na cooldownu (zbývá %s s)",
   "message.nocturna.ability_not_unlocked": "Schopnost není odemčena!",
   "message.nocturna.no_active_ability": "Nemáš odemčenou žádnou aktivní schopnost!",
