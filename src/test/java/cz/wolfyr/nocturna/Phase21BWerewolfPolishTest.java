@@ -112,7 +112,7 @@ class Phase21BWerewolfPolishTest {
     }
 
     @Test
-    @DisplayName("DireForm attack state persists for full animation duration after Vanilla swing ends and re-triggers cleanly")
+    @DisplayName("DireForm attack state persists for full duration, ignores mid-swing spam re-triggers, and allows re-trigger after completion")
     void testAttackDurationAndRetrigger() {
         final int entityId = 9001;
         DireFormRenderer.clearEntityState(entityId);
@@ -143,7 +143,7 @@ class Phase21BWerewolfPolishTest {
             DireFormRenderer.AttackSnapshot finished = DireFormRenderer.updateAttackState(entityId, false, 0.0F, false);
             assertFalse(finished.active());
 
-            // Rapid re-trigger while crouching (attack_bite: 10 ticks)
+            // Spam-clicking while crouching (attack_bite: 10 ticks) must not restart mid-animation
             DireFormRenderer.AttackSnapshot biteStart = DireFormRenderer.updateAttackState(entityId, false, 0.15F, true);
             assertTrue(biteStart.active());
             assertTrue(biteStart.bite());
@@ -151,22 +151,34 @@ class Phase21BWerewolfPolishTest {
 
             DireFormRenderer.tickActiveAttacks();
             DireFormRenderer.tickActiveAttacks();
-            // New swing while previous is still running (attackTime drops from 0.45F -> 0.1F)
+            // Spam swing while previous is still running (attackTime drops from 0.45F -> 0.10F)
             DireFormRenderer.updateAttackState(entityId, false, 0.45F, true);
-            DireFormRenderer.AttackSnapshot retriggered = DireFormRenderer.updateAttackState(entityId, false, 0.10F, true);
-            assertTrue(retriggered.active());
-            assertEquals(2, retriggered.triggerSeq());
+            DireFormRenderer.AttackSnapshot spamIgnored = DireFormRenderer.updateAttackState(entityId, false, 0.10F, true);
+            assertTrue(spamIgnored.active());
+            assertEquals(1, spamIgnored.triggerSeq(), "Spam click during active attack must not restart animation");
 
-            // Full 10 ticks remain after re-trigger
-            for (int t = 1; t < DireFormAnimatable.ATTACK_BITE_DURATION_TICKS; t++) {
+            // Original 10 ticks finish after 8 more ticks (2 + 8 = 10), not reset to 10
+            for (int t = 2; t < DireFormAnimatable.ATTACK_BITE_DURATION_TICKS - 1; t++) {
                 DireFormRenderer.tickActiveAttacks();
                 assertTrue(DireFormRenderer.updateAttackState(entityId, false, 0.0F, true).active());
             }
             DireFormRenderer.tickActiveAttacks();
             assertFalse(DireFormRenderer.updateAttackState(entityId, false, 0.0F, true).active());
+
+            // New click after completion triggers cleanly
+            DireFormRenderer.AttackSnapshot nextBite = DireFormRenderer.updateAttackState(entityId, false, 0.15F, true);
+            assertTrue(nextBite.active());
+            assertEquals(1, nextBite.triggerSeq());
         } finally {
             DireFormRenderer.clearEntityState(entityId);
         }
+    }
+
+    @Test
+    @DisplayName("Dire Form attack speed modifier limits vanilla 4.0 hand speed to ~1.9 attacks/sec")
+    void testDireFormAttackSpeedConstant() {
+        double effectiveSpeed = 4.0D + cz.wolfyr.nocturna.core.util.NocturnaConstants.DIRE_FORM_ATTACK_SPEED_MODIFIER;
+        assertEquals(1.9D, effectiveSpeed, 1e-6D);
     }
 
     @Test

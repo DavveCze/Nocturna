@@ -175,7 +175,7 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
                 return next;
             }
             boolean risingEdge = !current.wasSwinging || attackTime < current.lastAttackTime;
-            if (risingEdge) {
+            if (risingEdge && current.remainingTicks <= 0) {
                 current.remainingTicks = DireFormAnimatable.attackDurationTicks(isCrouching);
                 current.bite = isCrouching;
                 current.triggerSeq++;

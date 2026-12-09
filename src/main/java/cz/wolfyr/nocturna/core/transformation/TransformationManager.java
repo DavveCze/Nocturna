@@ -485,6 +485,11 @@ public final class TransformationManager {
             rangeAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_CROUCH_RANGE);
         }
 
+        AttributeInstance attackSpeedAttr = player.getAttribute(Attributes.ATTACK_SPEED);
+        if (attackSpeedAttr != null) {
+            attackSpeedAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_ATTACK_SPEED);
+        }
+
         if (player.hasEffect(MobEffects.HUNGER)) {
             player.removeEffect(MobEffects.HUNGER);
         }
@@ -537,6 +542,16 @@ public final class TransformationManager {
             kbAttr.addTransientModifier(new AttributeModifier(
                     NocturnaConstants.MODIFIER_DIRE_KNOCKBACK,
                     NocturnaConstants.DIRE_FORM_KNOCKBACK_BONUS,
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
+        }
+
+        AttributeInstance attackSpeedAttr = player.getAttribute(Attributes.ATTACK_SPEED);
+        if (attackSpeedAttr != null) {
+            attackSpeedAttr.removeModifier(NocturnaConstants.MODIFIER_DIRE_ATTACK_SPEED);
+            attackSpeedAttr.addTransientModifier(new AttributeModifier(
+                    NocturnaConstants.MODIFIER_DIRE_ATTACK_SPEED,
+                    NocturnaConstants.DIRE_FORM_ATTACK_SPEED_MODIFIER,
                     AttributeModifier.Operation.ADD_VALUE
             ));
         }

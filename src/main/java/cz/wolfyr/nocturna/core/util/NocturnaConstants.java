@@ -30,6 +30,7 @@ public final class NocturnaConstants {
     public static final Identifier MODIFIER_DIRE_SPEED = Identifier.fromNamespaceAndPath(MODID, "werewolf_dire_form_speed");
     public static final Identifier MODIFIER_DIRE_KNOCKBACK = Identifier.fromNamespaceAndPath(MODID, "werewolf_dire_form_knockback");
     public static final Identifier MODIFIER_DIRE_CROUCH_RANGE = Identifier.fromNamespaceAndPath(MODID, "werewolf_dire_crouch_range");
+    public static final Identifier MODIFIER_DIRE_ATTACK_SPEED = Identifier.fromNamespaceAndPath(MODID, "werewolf_dire_form_attack_speed");
 
     // Modifier values from legacy (legacy-skills.csv)
     // Wolf_form: +10 max health ADDITION, +0.15 movement speed MULTIPLY_BASE
@@ -43,6 +44,7 @@ public final class NocturnaConstants {
     public static final double DIRE_FORM_SPEED_BONUS = 0.20;
     public static final double DIRE_FORM_KNOCKBACK_BONUS = 0.30;
     public static final double DIRE_CROUCH_RANGE_PENALTY = -0.10; // -10% attack reach when crouching on all fours
+    public static final double DIRE_FORM_ATTACK_SPEED_MODIFIER = -2.10; // 4.0 base -> 1.9 attacks/sec (~0.526s, matching claw/bite animations)
 
     // Lunar / Daylight Form Attribute Modifier IDs & Values
     public static final Identifier MODIFIER_LUNAR_DAMAGE = Identifier.fromNamespaceAndPath(MODID, "werewolf_lunar_damage");
