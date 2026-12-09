@@ -901,44 +901,6 @@
 			"loop": false,
 			"animation_length": 0.5,
 			"bones": {
-				"head": {
-					"rotation": {
-						"0.0": {
-							"vector": [44, 0, 0],
-							"easing": "easeInOutSine"
-						},
-						"0.14": {
-							"vector": [28, 0, 0],
-							"easing": "easeOutCubic"
-						},
-						"0.26": {
-							"vector": [58, 0, 0],
-							"easing": "easeInCubic"
-						},
-						"0.5": {
-							"vector": [44, 0, 0],
-							"easing": "easeInOutSine"
-						}
-					},
-					"position": {
-						"0.0": {
-							"vector": [0, -21, -18],
-							"easing": "easeInOutSine"
-						},
-						"0.14": {
-							"vector": [0, -20, -16],
-							"easing": "easeOutCubic"
-						},
-						"0.26": {
-							"vector": [0, -22.5, -22.5],
-							"easing": "easeInCubic"
-						},
-						"0.5": {
-							"vector": [0, -21, -18],
-							"easing": "easeInOutSine"
-						}
-					}
-				},
 				"upperjaw": {
 					"rotation": {
 						"0.0": {
