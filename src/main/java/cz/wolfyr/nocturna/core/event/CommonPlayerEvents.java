@@ -639,7 +639,8 @@ public final class CommonPlayerEvents {
             boolean isNight = MoonPhaseHelper.isNight(dayTime);
             boolean isFullMoon = MoonPhaseHelper.isFullMoon((int) Math.floorMod(currentDay, 8L));
 
-            if (WerewolfInfectionRules.isNotWorthyOnDeath(
+            boolean canResetAsNotWorthy = !trans.hasArchetype() || trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+            if (canResetAsNotWorthy && WerewolfInfectionRules.isNotWorthyOnDeath(
                     dyingPlayer.hasEffect(ModMobEffects.WOLF_GIFT),
                     event.getSource().is(LYCANTHROPY_REJECTION_KEY),
                     trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF),
@@ -648,9 +649,11 @@ public final class CommonPlayerEvents {
                     isNight,
                     isFullMoon)) {
                 dyingPlayer.removeEffect(ModMobEffects.WOLF_GIFT);
-                TransformationManager.clearArchetype(dyingPlayer);
-                dyingPlayer.syncData(ModAttachments.TRANSFORMATION);
-                dyingPlayer.syncData(ModAttachments.PROGRESSION);
+                if (trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+                    TransformationManager.clearArchetype(dyingPlayer);
+                    dyingPlayer.syncData(ModAttachments.TRANSFORMATION);
+                    dyingPlayer.syncData(ModAttachments.PROGRESSION);
+                }
                 NOT_WORTHY_RESPAWN_PLAYERS.add(dyingPlayer.getUUID());
             }
             return;

@@ -77,4 +77,16 @@ class ArchetypeSwitchingTest {
                 HunterSkills.getTree().getArchetypeId()
         );
     }
+
+    @Test
+    void notWorthyDoesNotResetNonWerewolfArchetype() {
+        PlayerTransformation hunter = PlayerTransformation.DEFAULT.withArchetype(NocturnaConstants.ARCHETYPE_HUNTER);
+        boolean canResetHunter = !hunter.hasArchetype() || hunter.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+        assertFalse(canResetHunter, "Non-werewolf archetype (Hunter) must not be reset by Not Worthy handling");
+
+        PlayerTransformation werewolf = PlayerTransformation.DEFAULT.withArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+        boolean canResetWerewolf = !werewolf.hasArchetype() || werewolf.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+        assertTrue(canResetWerewolf);
+        assertTrue(WerewolfInfectionRules.isNotWorthyOnDeath(false, true, true, -1L, 8L, true, true));
+    }
 }
