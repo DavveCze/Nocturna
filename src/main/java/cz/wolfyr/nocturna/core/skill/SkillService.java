@@ -505,12 +505,46 @@ public final class SkillService {
         removePackSpiritModifiers(player);
     }
 
+    public static final Identifier MODIFIER_HUNTER_CONDITIONING_HEALTH =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_conditioning_health");
+    public static final double HUNTER_CONDITIONING_HEALTH_BONUS = 2.0D;
+    public static final float HUNTER_POISON_TOLERANCE_MULTIPLIER = 0.5F;
+
+    /**
+     * Applies or removes hunter-owned passive attribute modifiers for a player.
+     */
+    public static void applyHunterPassiveModifiers(ServerPlayer player) {
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        boolean conditioningActive = trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)
+                && prog.hasAbility(HunterSkills.CONDITIONING);
+        applyOrRemoveModifier(
+                player.getAttribute(Attributes.MAX_HEALTH),
+                MODIFIER_HUNTER_CONDITIONING_HEALTH,
+                conditioningActive ? HUNTER_CONDITIONING_HEALTH_BONUS : 0.0D
+        );
+    }
+
     /**
      * Clears all hunter-owned passive attribute modifiers from a player.
-     * Phase 22B.1 has no hunter modifiers yet; this hook ensures clean removal on exit, respec, and death.
+     * Ensures clean removal on exit, respec, logout, respawn, and death.
      */
     public static void clearHunterPassiveModifiers(ServerPlayer player) {
-        // No Hunter-owned attribute modifiers registered in Phase 22B.1 yet.
+        AttributeInstance maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth != null) {
+            maxHealth.removeModifier(MODIFIER_HUNTER_CONDITIONING_HEALTH);
+        }
+    }
+
+    /**
+     * Applies partial poison damage reduction for Hunter's Poison Tolerance (D02).
+     * Reduces incoming poison damage by 50% (never universal immunity).
+     */
+    public static float applyHunterPoisonTolerance(float damage, boolean hasPoisonTolerance) {
+        if (damage <= 0.0F || !hasPoisonTolerance) {
+            return damage;
+        }
+        return damage * HUNTER_POISON_TOLERANCE_MULTIPLIER;
     }
 
     private static void applyBestialInstinctsModifiers(ServerPlayer player, PlayerTransformation trans, PlayerProgression prog) {

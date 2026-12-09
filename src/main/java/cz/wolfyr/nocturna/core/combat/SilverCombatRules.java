@@ -2,6 +2,7 @@ package cz.wolfyr.nocturna.core.combat;
 
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.entity.WildWerewolfEntity;
+import cz.wolfyr.nocturna.core.item.WeaponCoatingData;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -54,5 +55,39 @@ public final class SilverCombatRules {
             return incomingDamage * NocturnaConstants.WEREWOLF_SILVER_DAMAGE_MULTIPLIER;
         }
         return incomingDamage;
+    }
+
+    /**
+     * Returns true if the given coating is active and of type {@link WeaponCoatingData.CoatingType#SILVER}.
+     */
+    public static boolean hasActiveSilverCoating(@Nullable WeaponCoatingData coating) {
+        return coating != null
+                && coating.isActive()
+                && coating.coatingType() == WeaponCoatingData.CoatingType.SILVER;
+    }
+
+    /**
+     * Single capped resolution order for silver / coated weapon damage and Hunter Arms bonus.
+     * Silver weakness is applied at most once (no double-dipping between innate silver and silver coating).
+     * Hunter Arms adds a modest 10% equipment-specific bonus (capped at +3.0F) for daggers/crossbows.
+     */
+    public static float resolveHunterCombatDamage(
+            float incomingDamage,
+            boolean targetIsSilverSensitive,
+            boolean weaponIsSilver,
+            @Nullable WeaponCoatingData coating,
+            boolean hasHunterArms,
+            boolean isHunterWeapon
+    ) {
+        if (incomingDamage <= 0.0F) {
+            return incomingDamage;
+        }
+        boolean effectiveSilver = weaponIsSilver || hasActiveSilverCoating(coating);
+        float result = applySilverWeakness(incomingDamage, targetIsSilverSensitive, effectiveSilver);
+        if (hasHunterArms && isHunterWeapon) {
+            float bonus = Math.min(3.0F, result * 0.10F);
+            result += bonus;
+        }
+        return result;
     }
 }

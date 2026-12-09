@@ -847,11 +847,44 @@ public final class CommonPlayerEvents {
         LivingEntity entity = event.getEntity();
         var source = event.getSource();
         boolean weaponIsSilver = isSilverAttack(source);
+        ItemStack attackingWeapon = getAttackingWeapon(source);
+        cz.wolfyr.nocturna.core.item.WeaponCoatingData coating = attackingWeapon.isEmpty()
+                ? null
+                : attackingWeapon.get(cz.wolfyr.nocturna.core.item.ModDataComponents.WEAPON_COATING.get());
 
-        if (SilverCombatRules.isSilverSensitive(entity) && weaponIsSilver && !isSilverAlreadyApplied(source)) {
-            float silverAdjusted = SilverCombatRules.applySilverWeakness(event.getAmount(), true, true);
-            if (silverAdjusted != event.getAmount()) {
-                event.setAmount(silverAdjusted);
+        boolean hasHunterArms = false;
+        boolean isHunterWeapon = !attackingWeapon.isEmpty()
+                && (attackingWeapon.getItem() instanceof cz.wolfyr.nocturna.core.item.DaggerItem
+                || attackingWeapon.getItem() instanceof net.minecraft.world.item.CrossbowItem);
+        if (source.getEntity() instanceof ServerPlayer attacker) {
+            PlayerTransformation attackerTrans = attacker.getData(ModAttachments.TRANSFORMATION);
+            if (attackerTrans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)) {
+                hasHunterArms = attacker.getData(ModAttachments.PROGRESSION)
+                        .hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.HUNTER_ARMS);
+            }
+        }
+
+        if (!isSilverAlreadyApplied(source)) {
+            float resolved = SilverCombatRules.resolveHunterCombatDamage(
+                    event.getAmount(),
+                    SilverCombatRules.isSilverSensitive(entity),
+                    weaponIsSilver,
+                    coating,
+                    hasHunterArms,
+                    isHunterWeapon
+            );
+            if (resolved != event.getAmount()) {
+                event.setAmount(resolved);
+            }
+        }
+
+        // Decrement finite-hit weapon coating on valid hits
+        if (coating != null && coating.isActive() && event.getAmount() > 0.0F && !attackingWeapon.isEmpty()) {
+            var nextCoating = coating.consumeHit();
+            if (nextCoating.isPresent()) {
+                attackingWeapon.set(cz.wolfyr.nocturna.core.item.ModDataComponents.WEAPON_COATING.get(), nextCoating.get());
+            } else {
+                attackingWeapon.remove(cz.wolfyr.nocturna.core.item.ModDataComponents.WEAPON_COATING.get());
             }
         }
 
@@ -859,12 +892,22 @@ public final class CommonPlayerEvents {
             return;
         }
         PlayerTransformation trans = target.getData(ModAttachments.TRANSFORMATION);
+        PlayerProgression prog = target.getData(ModAttachments.PROGRESSION);
+        boolean targetIsHunter = trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER);
+        if (targetIsHunter) {
+            boolean isPoison = event.getSource().is(net.minecraft.world.damagesource.DamageTypes.MAGIC)
+                    && target.hasEffect(MobEffects.POISON);
+            if (isPoison && prog.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.POISON_TOLERANCE)) {
+                event.setAmount(SkillService.applyHunterPoisonTolerance(event.getAmount(), true));
+            }
+            return;
+        }
+
         boolean targetIsWerewolf = trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
         if (!targetIsWerewolf) {
             return;
         }
 
-        PlayerProgression prog = target.getData(ModAttachments.PROGRESSION);
         float amount = event.getAmount();
 
         // Poison & Wither reductions
@@ -902,6 +945,17 @@ public final class CommonPlayerEvents {
                         prog.isCooldownReady(WerewolfSkills.SURVIVAL_INSTINCT))) {
             SkillService.triggerSurvivalInstinct(target);
         }
+    }
+
+    private static ItemStack getAttackingWeapon(net.minecraft.world.damagesource.DamageSource source) {
+        if (source.getDirectEntity() instanceof cz.wolfyr.nocturna.core.entity.ThrownDaggerEntity thrownDagger) {
+            return thrownDagger.getDaggerStack();
+        }
+        if (source.getEntity() instanceof LivingEntity attacker) {
+            var ctx = cz.wolfyr.nocturna.core.combat.CombatAttackContext.currentFor(attacker);
+            return ctx != null ? ctx.weaponStack() : attacker.getMainHandItem();
+        }
+        return ItemStack.EMPTY;
     }
 
     private static boolean isSilverAttack(net.minecraft.world.damagesource.DamageSource source) {

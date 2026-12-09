@@ -350,5 +350,18 @@
   "appearance.nocturna.eyes.violet": "Violet",
   "appearance.nocturna.eyes.white": "White",
   "archetype.nocturna.werewolf": "Werewolf",
-  "archetype.nocturna.hunter": "Hunter"
+  "archetype.nocturna.hunter": "Hunter",
+  "skill.nocturna.hunter.weapon_coatings": "Weapon Coatings",
+  "skill.nocturna.hunter.weapon_coatings.desc": "Enables applying finite-hit silver or garlic coatings to weapons.",
+  "skill.nocturna.hunter.hunter_arms": "Hunter Arms",
+  "skill.nocturna.hunter.hunter_arms.desc": "Modest handling and damage bonus when wielding Hunter daggers or crossbows.",
+  "skill.nocturna.hunter.conditioning": "Conditioning",
+  "skill.nocturna.hunter.conditioning.desc": "Grants +2 Max Health (+1 heart) through human endurance training.",
+  "skill.nocturna.hunter.poison_tolerance": "Poison Tolerance",
+  "skill.nocturna.hunter.poison_tolerance.desc": "Reduces incoming poison damage by 50%.",
+  "skill.nocturna.hunter.field_preparation": "Field Preparation",
+  "skill.nocturna.hunter.field_preparation.desc": "Improves Bandage healing by +1 HP.",
+  "skill.nocturna.hunter.efficient_supplies": "Efficient Supplies",
+  "skill.nocturna.hunter.efficient_supplies.desc": "25% chance not to consume a Bandage on use.",
+  "tooltip.nocturna.weapon.coating": "Coating: %s (%s hits remaining)"
 }

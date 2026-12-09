@@ -43,8 +43,24 @@ public class BandageItem extends Item {
                 entity.removeEffect(ModMobEffects.BLEEDING);
             }
             float healAmount = 2.0F + (entity.getRandom().nextFloat() * 2.0F); // 2.0 to 4.0 HP
+            boolean consumeBandage = true;
+            if (entity instanceof net.minecraft.server.level.ServerPlayer player) {
+                var trans = player.getData(cz.wolfyr.nocturna.core.attachment.ModAttachments.TRANSFORMATION);
+                if (trans.isArchetype(cz.wolfyr.nocturna.core.util.NocturnaConstants.ARCHETYPE_HUNTER)) {
+                    var prog = player.getData(cz.wolfyr.nocturna.core.attachment.ModAttachments.PROGRESSION);
+                    if (prog.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.FIELD_PREPARATION)) {
+                        healAmount += 1.0F;
+                    }
+                    if (prog.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.EFFICIENT_SUPPLIES)
+                            && entity.getRandom().nextFloat() < 0.25F) {
+                        consumeBandage = false;
+                    }
+                }
+            }
             entity.heal(healAmount);
-            stack.consume(1, entity);
+            if (consumeBandage) {
+                stack.consume(1, entity);
+            }
 
             level.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
                     SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 1.0F, 1.0F);

@@ -10,10 +10,10 @@ import static org.junit.jupiter.api.Assertions.*;
 class HunterIdentityTest {
 
     @Test
-    void hunterSkillTreeIsRegisteredAndEmpty() {
+    void hunterSkillTreeIsRegisteredWithCoreSkills() {
         assertTrue(SkillRegistry.isRegistered(NocturnaConstants.ARCHETYPE_HUNTER));
         ArchetypeSkillTree tree = SkillRegistry.getTree(NocturnaConstants.ARCHETYPE_HUNTER).orElseThrow();
-        assertTrue(tree.getAllSkills().isEmpty());
+        assertEquals(6, tree.getAllSkills().size());
         assertTrue(tree.getInnateCoreSkills().isEmpty());
         assertTrue(tree.getCyclableActiveAbilities().isEmpty());
     }

@@ -22,5 +22,13 @@ public final class ModDataComponents {
                             .networkSynchronized(PendantData.STREAM_CODEC)
             );
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<WeaponCoatingData>> WEAPON_COATING =
+            DATA_COMPONENT_TYPES.registerComponentType(
+                    "weapon_coating",
+                    builder -> builder
+                            .persistent(WeaponCoatingData.CODEC)
+                            .networkSynchronized(WeaponCoatingData.STREAM_CODEC)
+            );
+
     private ModDataComponents() {}
 }

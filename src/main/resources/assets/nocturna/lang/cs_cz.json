@@ -350,5 +350,18 @@
   "appearance.nocturna.eyes.violet": "Fialové",
   "appearance.nocturna.eyes.white": "Bílé",
   "archetype.nocturna.werewolf": "Vlkodlak",
-  "archetype.nocturna.hunter": "Lovec"
+  "archetype.nocturna.hunter": "Lovec",
+  "skill.nocturna.hunter.weapon_coatings": "Nátěry zbraní",
+  "skill.nocturna.hunter.weapon_coatings.desc": "Umožňuje nanášet na zbraně stříbrné nebo česnekové nátěry s omezeným počtem zásahů.",
+  "skill.nocturna.hunter.hunter_arms": "Lovecké zbraně",
+  "skill.nocturna.hunter.hunter_arms.desc": "Mírný bonus k ovládání a poškození při boji s loveckými dýkami nebo kušemi.",
+  "skill.nocturna.hunter.conditioning": "Kondice",
+  "skill.nocturna.hunter.conditioning.desc": "Zvyšuje maximální zdraví o +2 HP (+1 srdce) díky lidskému výcviku.",
+  "skill.nocturna.hunter.poison_tolerance": "Tolerance jedů",
+  "skill.nocturna.hunter.poison_tolerance.desc": "Snižuje příchozí poškození jedem o 50 %.",
+  "skill.nocturna.hunter.field_preparation": "Polní příprava",
+  "skill.nocturna.hunter.field_preparation.desc": "Zvyšuje léčení obvazem (Bandage) o +1 HP.",
+  "skill.nocturna.hunter.efficient_supplies": "Úsporné zásoby",
+  "skill.nocturna.hunter.efficient_supplies.desc": "25% šance, že se obvaz při použití nespotřebuje.",
+  "tooltip.nocturna.weapon.coating": "Nátěr: %s (zbývá %s zásahů)"
 }
