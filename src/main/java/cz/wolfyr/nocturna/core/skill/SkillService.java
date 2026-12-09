@@ -482,6 +482,14 @@ public final class SkillService {
         applyOrRemoveModifier(player.getAttribute(Attributes.SAFE_FALL_DISTANCE), MODIFIER_BESTIAL_INSTINCTS_FALL, 0.0D);
     }
 
+    /**
+     * Clears all hunter-owned passive attribute modifiers from a player.
+     * Phase 22B.1 has no hunter modifiers yet; this hook ensures clean removal on exit, respec, and death.
+     */
+    public static void clearHunterPassiveModifiers(ServerPlayer player) {
+        // No Hunter-owned attribute modifiers registered in Phase 22B.1 yet.
+    }
+
     private static void applyBestialInstinctsModifiers(ServerPlayer player, PlayerTransformation trans, PlayerProgression prog) {
         boolean isBeastForm = trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)
                 && (trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF) || trans.isForm(NocturnaConstants.FORM_WEREWOLF_DIRE));

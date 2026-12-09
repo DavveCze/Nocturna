@@ -338,5 +338,7 @@
   "appearance.nocturna.eyes.red": "Červené",
   "appearance.nocturna.eyes.orange": "Oranžové",
   "appearance.nocturna.eyes.violet": "Fialové",
-  "appearance.nocturna.eyes.white": "Bílé"
+  "appearance.nocturna.eyes.white": "Bílé",
+  "archetype.nocturna.werewolf": "Vlkodlak",
+  "archetype.nocturna.hunter": "Lovec"
 }

@@ -338,5 +338,7 @@
   "appearance.nocturna.eyes.red": "Red",
   "appearance.nocturna.eyes.orange": "Orange",
   "appearance.nocturna.eyes.violet": "Violet",
-  "appearance.nocturna.eyes.white": "White"
+  "appearance.nocturna.eyes.white": "White",
+  "archetype.nocturna.werewolf": "Werewolf",
+  "archetype.nocturna.hunter": "Hunter"
 }

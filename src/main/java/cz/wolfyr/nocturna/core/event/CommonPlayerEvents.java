@@ -117,6 +117,7 @@ public final class CommonPlayerEvents {
             SkillService.removeHyperArmorModifiers(player);
             SkillService.removeSurvivalInstinctModifiers(player);
             SkillService.removePackSpiritModifiers(player);
+            SkillService.clearHunterPassiveModifiers(player);
 
             // Keep the last active form across death/respawn and re-apply its modifiers
             PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
@@ -188,6 +189,7 @@ public final class CommonPlayerEvents {
             SkillService.removeHyperArmorModifiers(player);
             SkillService.removeSurvivalInstinctModifiers(player);
             SkillService.removePackSpiritModifiers(player);
+            SkillService.clearHunterPassiveModifiers(player);
             SkillService.resetCarnageStacks(player);
             PENDANT_RECHARGE_TRACKER.reset(player.getUUID());
             cz.wolfyr.nocturna.core.network.SaveWerewolfAppearancePayload.clearRateLimit(player.getUUID());
@@ -667,29 +669,58 @@ public final class CommonPlayerEvents {
         if (!(event.getEntity() instanceof Monster) || !(event.getSource().getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF) || trans.isHuman()) {
-            return;
-        }
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         long dayTime = level.getOverworldClockTime();
         boolean isFullMoonNight = MoonPhaseHelper.isNight(dayTime)
                 && MoonPhaseHelper.isFullMoon((int) Math.floorMod(MoonPhaseHelper.getDayNumber(dayTime), 8L));
-        int xp = TransformationRules.calculateFullMoonXp(10, true, isFullMoonNight);
         var quests = player.getData(ModAttachments.QUESTS);
         boolean hasBloodpact = quests.getActiveHiddenPassive()
                 .map(cz.wolfyr.nocturna.core.quest.QuestService.PASSIVE_BLOODPACT::equals)
                 .orElse(false);
         boolean isLycanthropeVictim = event.getEntity() instanceof cz.wolfyr.nocturna.core.entity.WildWerewolfEntity
                 || (event.getEntity() instanceof Player vp && vp.getData(ModAttachments.TRANSFORMATION).isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF));
-        if (hasBloodpact && isLycanthropeVictim) {
-            xp = Math.round(xp * 1.5F);
+
+        int xp = cz.wolfyr.nocturna.core.progression.ProgressionMath.calculateKillXp(
+                trans, true, isFullMoonNight, hasBloodpact, isLycanthropeVictim);
+        if (xp <= 0) {
+            return;
         }
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
         player.setData(ModAttachments.PROGRESSION, prog.addExperience(xp));
         player.syncData(ModAttachments.PROGRESSION);
+    }
+
+    /**
+     * Computes kill XP based on the killer's archetype.
+     * Werewolf gains XP only while transformed; Hunter gains XP in human form from hostile kills.
+     */
+    public static int calculateKillXp(
+            PlayerTransformation trans,
+            boolean isHostileMonster,
+            boolean isFullMoonNight,
+            boolean hasBloodpact,
+            boolean isLycanthropeVictim
+    ) {
+        if (!isHostileMonster || trans == null) {
+            return 0;
+        }
+        if (trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            if (trans.isHuman()) {
+                return 0;
+            }
+            int xp = TransformationRules.calculateFullMoonXp(10, true, isFullMoonNight);
+            if (hasBloodpact && isLycanthropeVictim) {
+                xp = Math.round(xp * 1.5F);
+            }
+            return xp;
+        }
+        if (trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)) {
+            return 10;
+        }
+        return 0;
     }
 
     @SubscribeEvent

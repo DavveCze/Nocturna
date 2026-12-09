@@ -22,6 +22,7 @@ public final class SkillRegistry {
         // Ensure built-in archetype trees are registered even in headless unit tests
         // that do not boot the full Nocturna mod entrypoint.
         WerewolfSkills.register();
+        HunterSkills.register();
     }
 
     private SkillRegistry() {}
