@@ -1,0 +1,1200 @@
+<mxfile host="app.diagrams.net" agent="5.0 (Windows)" pages="3">
+  <diagram id="KNy9W3pCmTVBTkRh2eMk" name="Page-1">
+    <mxGraphModel dx="2398" dy="2087" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t_vYekOB45xIpNa2sdET-27" edge="1" parent="1" source="t_vYekOB45xIpNa2sdET-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="t_vYekOB45xIpNa2sdET-9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="tank" vertex="1">
+          <mxGeometry height="60" width="120" x="70" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-8" edge="1" parent="1" source="t_vYekOB45xIpNa2sdET-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="t_vYekOB45xIpNa2sdET-10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="assassin" vertex="1">
+          <mxGeometry height="60" width="120" x="640" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-3" edge="1" parent="1" source="t_vYekOB45xIpNa2sdET-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="t_vYekOB45xIpNa2sdET-28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="heavy weapons guy" vertex="1">
+          <mxGeometry height="60" width="120" x="-200" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-4" edge="1" parent="1" source="t_vYekOB45xIpNa2sdET-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="t_vYekOB45xIpNa2sdET-18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="bomber" vertex="1">
+          <mxGeometry height="60" width="120" x="70" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-7" edge="1" parent="1" source="t_vYekOB45xIpNa2sdET-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.467;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" target="t_vYekOB45xIpNa2sdET-17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="trapper" vertex="1">
+          <mxGeometry height="60" width="120" x="350" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-1" edge="1" parent="1" source="t_vYekOB45xIpNa2sdET-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="t_vYekOB45xIpNa2sdET-6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-13" edge="1" parent="1" source="t_vYekOB45xIpNa2sdET-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="t_vYekOB45xIpNa2sdET-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-14" edge="1" parent="1" source="t_vYekOB45xIpNa2sdET-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="t_vYekOB45xIpNa2sdET-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="možnosť craftit ťažké zbrane a výbušniny" vertex="1">
+          <mxGeometry height="60" width="120" x="70" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-9" edge="1" parent="1" source="t_vYekOB45xIpNa2sdET-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="t_vYekOB45xIpNa2sdET-14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-15" edge="1" parent="1" source="QvgFbm3VUNebV8bthOe4-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="330" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-16" edge="1" parent="1" source="t_vYekOB45xIpNa2sdET-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="t_vYekOB45xIpNa2sdET-15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="možnosť vycraftit cloak" vertex="1">
+          <mxGeometry height="60" width="120" x="640" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-14" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="backstabber" vertex="1">
+          <mxGeometry height="60" width="120" x="640" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-15" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="sniper" vertex="1">
+          <mxGeometry height="60" width="120" x="910" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;div&gt;cloak má možnosť byť určitý čas 80/90% transparentný, (nie úplne neviditeľný)&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="640" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-17" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="lepšia technika lektvarov (lektvary sa robia rýchlejšie)" vertex="1">
+          <mxGeometry height="60" width="120" x="354" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-18" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="môže craftit ohnivé, a jedové bomby" vertex="1">
+          <mxGeometry height="60" width="120" x="70" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-19" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;div&gt;môže craftiť míny&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="210" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-20" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;div&gt;camouflage block&lt;/div&gt;&lt;div&gt;(hlina, tráva alebo kameň, cez ktorý sa dá prechádzať)&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="490" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-21" parent="1" style="text;html=1;strokeColor=#666666;fillColor=#f5f5f5;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontColor=#333333;" value="schová to nick a skin, ale zostane vidieť cloak" vertex="1">
+          <mxGeometry height="30" width="200" x="780" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-24" edge="1" parent="1" source="t_vYekOB45xIpNa2sdET-22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="QvgFbm3VUNebV8bthOe4-23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-22" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="môže si dať striebrovú alebo cesnakovú posýpku na zbrane" vertex="1">
+          <mxGeometry height="60" width="120" x="354" y="-60" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-23" edge="1" parent="1" source="t_vYekOB45xIpNa2sdET-21" style="endArrow=classic;html=1;rounded=0;entryX=0.997;entryY=0.177;entryDx=0;entryDy=0;entryPerimeter=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" target="t_vYekOB45xIpNa2sdET-10" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="1020" y="290" as="sourcePoint" />
+            <mxPoint x="1070" y="240" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-28" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;div&gt;ťažké zbrane dávajú väčší dmg&lt;/div&gt;&lt;div&gt;(&amp;lt;1 atk speed)&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="-200" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="t_vYekOB45xIpNa2sdET-29" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;div&gt;kuš upgrade&lt;br&gt;&lt;/div&gt;&lt;div&gt;(rýchlejšie šípy)&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="910" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-17" parent="1" style="text;html=1;strokeColor=#666666;fillColor=#f5f5f5;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontColor=#333333;" value="&lt;div&gt;nerve gas trap&lt;br&gt;&lt;/div&gt;&lt;div&gt;(blindness, slowness)&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="150" x="460" y="255" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-18" edge="1" parent="1" source="t_vYekOB45xIpNa2sdET-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;" target="QvgFbm3VUNebV8bthOe4-17" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="640" y="270.02857142857147" as="sourcePoint" />
+            <mxPoint x="410" y="330" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-21" edge="1" parent="1" source="QvgFbm3VUNebV8bthOe4-22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="414" y="-60" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-22" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Hunter" vertex="1">
+          <mxGeometry height="60" width="120" x="354" y="-140" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-25" edge="1" parent="1" source="QvgFbm3VUNebV8bthOe4-23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="t_vYekOB45xIpNa2sdET-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-26" edge="1" parent="1" source="QvgFbm3VUNebV8bthOe4-23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="t_vYekOB45xIpNa2sdET-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-23" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="môžu použiť nože" vertex="1">
+          <mxGeometry height="60" width="120" x="354" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-27" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="resistance 1" vertex="1">
+          <mxGeometry height="60" width="120" x="-200" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-28" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="resistance 2" vertex="1">
+          <mxGeometry height="60" width="120" x="-340" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-29" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="ťažké zbrane sa opravujú za menej ingotov (1-2)" vertex="1">
+          <mxGeometry height="60" width="120" x="-200" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-30" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="bomby dávajú väčší dmg" vertex="1">
+          <mxGeometry height="60" width="120" x="70" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="QvgFbm3VUNebV8bthOe4-31" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;div&gt;môže spraviť Bane pasť a Bane potion&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="354" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="môže použiť sensor, ktorý funguje iba na transformácie (dáva redstone signal)" vertex="1">
+          <mxGeometry height="60" width="120" x="354" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="míny sú menej vidieť" vertex="1">
+          <mxGeometry height="60" width="120" x="354" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="nožík môže dať backstab (2x dmg)" vertex="1">
+          <mxGeometry height="60" width="120" x="640" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="môže šplhať po drevených blockoch" vertex="1">
+          <mxGeometry height="60" width="120" x="780" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-6" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="ťažké zbrane sa opravujú za 5-6 ingotov" vertex="1">
+          <mxGeometry height="30" width="140" x="-130" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-7" edge="1" parent="1" source="gqqt73tmzrvF9PEJC0jG-6" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0;entryDx=0;entryDy=0;" target="t_vYekOB45xIpNa2sdET-9" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="-120" y="140" as="sourcePoint" />
+            <mxPoint x="-70" y="90" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="blast resistance" vertex="1">
+          <mxGeometry height="60" width="120" x="-60" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;div&gt;bombahawk&lt;/div&gt;&lt;div&gt;(kontaktna malá explózia)&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="-60" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-12" edge="1" parent="1" source="gqqt73tmzrvF9PEJC0jG-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="gqqt73tmzrvF9PEJC0jG-10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-11" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="zožere to tomahawk pri výbuchu" vertex="1">
+          <mxGeometry height="30" width="120" x="-60" y="345" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-13" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="blast resistance II" vertex="1">
+          <mxGeometry height="60" width="120" x="-60" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-14" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;div&gt;Berserk&lt;/div&gt;&lt;div&gt;(strength 2, hunger 2)&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="-200" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-15" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="dmg sa bude zlepšovať s diaľkou" vertex="1">
+          <mxGeometry height="60" width="120" x="910" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;div&gt;Makeshift scope&lt;/div&gt;&lt;div&gt;(dá sa FOV na najmenšie pri stlačení mouse1)&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="910" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-17" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="prvý úder s nožom dáva 1.5x dmg (čiže prvý backstab je 3x dmg)" vertex="1">
+          <mxGeometry height="60" width="120" x="640" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-19" edge="1" parent="1" source="gqqt73tmzrvF9PEJC0jG-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="gqqt73tmzrvF9PEJC0jG-17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-18" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="úder sa vynuluje po prekročení určitej vzdialenosti od entity (moba alebo inej transformacií" vertex="1">
+          <mxGeometry height="60" width="110" x="780" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-20" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="možnosť vybuchnutia armora (armor dostane velký dmg)" vertex="1">
+          <mxGeometry height="60" width="120" x="70" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-21" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="smoke bomby" vertex="1">
+          <mxGeometry height="60" width="120" x="210" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-22" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;div&gt;knockbomb&lt;/div&gt;&lt;div&gt;(bomba s vysokým knockbackom)&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="70" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-23" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;div&gt;Decoy&lt;/div&gt;&lt;div&gt;(entita, ktorá vie chodiť dopredu, alebo stáť na mieste)&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="640" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-24" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;div&gt;marker&lt;/div&gt;&lt;div&gt;(dá strelenému hráčovi/mobovi glowing efekt)&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="980" y="685" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-26" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="kuša ma automaticky piercing" vertex="1">
+          <mxGeometry height="60" width="120" x="840" y="685" as="geometry" />
+        </mxCell>
+        <mxCell id="gqqt73tmzrvF9PEJC0jG-28" parent="1" style="shape=xor;whiteSpace=wrap;html=1;rotation=90;" value="" vertex="1">
+          <mxGeometry height="60" width="30" x="955" y="625" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="dx2As0fzO331UhHnWQnq" name="Page-2">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Xmdn8UBdApGNz3i6gMVQ-1" value="attack" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-600" y="70" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Xmdn8UBdApGNz3i6gMVQ-2" value="defense" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="354" y="70" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="f6kJHYCCXEs9tLgglJV_-1" value="vytváranie striebrových zbraní" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="220" y="-250" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ILNvKP4_Uctz4kq2ZamS-1" value="starter" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;" vertex="1" parent="1">
+          <mxGeometry x="420" y="-370" width="80" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ILNvKP4_Uctz4kq2ZamS-8" value="postriebrovanie zbraní" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-600" y="210" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ILNvKP4_Uctz4kq2ZamS-9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="Xmdn8UBdApGNz3i6gMVQ-1" target="ILNvKP4_Uctz4kq2ZamS-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ILNvKP4_Uctz4kq2ZamS-10" value="vydrží určitý počet hitov" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-780" y="225" width="100" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ILNvKP4_Uctz4kq2ZamS-11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="ILNvKP4_Uctz4kq2ZamS-8" target="ILNvKP4_Uctz4kq2ZamS-10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9S-Je0oX4O5HoNPuY7d9-1" value="možnosť craftiť hunter kušu, alebo nožík" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-600" y="350" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="9S-Je0oX4O5HoNPuY7d9-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="ILNvKP4_Uctz4kq2ZamS-8" target="9S-Je0oX4O5HoNPuY7d9-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9S-Je0oX4O5HoNPuY7d9-6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="9S-Je0oX4O5HoNPuY7d9-1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-730" y="490" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9S-Je0oX4O5HoNPuY7d9-7" value="Melee" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-790" y="490" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="9S-Je0oX4O5HoNPuY7d9-11" value="Range" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-230" y="490" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="9S-Je0oX4O5HoNPuY7d9-12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="9S-Je0oX4O5HoNPuY7d9-1" target="9S-Je0oX4O5HoNPuY7d9-11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9S-Je0oX4O5HoNPuY7d9-13" value="+15/25% melee dmg" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-790" y="630" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="9S-Je0oX4O5HoNPuY7d9-14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="9S-Je0oX4O5HoNPuY7d9-7" target="9S-Je0oX4O5HoNPuY7d9-13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Vmv7dz2wVM3Jfx8EYmZh-1" value="šípy&amp;nbsp; letia rýchlejšie cez kušu" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-230" y="630" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Vmv7dz2wVM3Jfx8EYmZh-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="9S-Je0oX4O5HoNPuY7d9-11" target="Vmv7dz2wVM3Jfx8EYmZh-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="faM6nqZPNSaUng8d70D3-5" value="Hádzacie nože" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-790" y="770" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="faM6nqZPNSaUng8d70D3-6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="9S-Je0oX4O5HoNPuY7d9-13" target="faM6nqZPNSaUng8d70D3-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="faM6nqZPNSaUng8d70D3-7" value="&lt;div&gt;-Heavy-&lt;/div&gt;&lt;div&gt;môže vycraftiť &lt;br&gt;&lt;/div&gt;&lt;div&gt;ťažké zbrane&lt;br&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-950" y="910" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="faM6nqZPNSaUng8d70D3-8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="faM6nqZPNSaUng8d70D3-5" target="faM6nqZPNSaUng8d70D3-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="faM6nqZPNSaUng8d70D3-9" value="&lt;div&gt;-Light-&lt;/div&gt;&lt;div&gt;možnosť vycraftiť cloak&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-630" y="910" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="faM6nqZPNSaUng8d70D3-10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="faM6nqZPNSaUng8d70D3-5" target="faM6nqZPNSaUng8d70D3-9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="faM6nqZPNSaUng8d70D3-12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="faM6nqZPNSaUng8d70D3-9">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-570" y="1050" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="03gu3NXOAxVCBxgrUIXq-1" value="&lt;div&gt;cloak má možnosť byť určitý čas 80/90% transparentný, (nie úplne neviditeľný)&lt;br&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-830" y="870" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="03gu3NXOAxVCBxgrUIXq-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" edge="1" parent="1" source="faM6nqZPNSaUng8d70D3-9" target="03gu3NXOAxVCBxgrUIXq-1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-630" y="1080.0285714285715" as="sourcePoint" />
+            <mxPoint x="-675" y="1020" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="YA-Be0DEEj9K-iyOGfNx-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="DHZesmPBqL1J_y616L3C-1" target="WdSPCbJNWw0U9hTUH8br-3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-570" y="1150" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="FxiwsxK7iYv935CQLW-3-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" edge="1" parent="1" source="DHZesmPBqL1J_y616L3C-1" target="FxiwsxK7iYv935CQLW-3-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="DHZesmPBqL1J_y616L3C-1" value="&#xa;nožík môže dať backstab (2x dmg)&#xa;&#xa;" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-630" y="1050" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="gOiKYasPeExPY1Ndr11D-1" value="prvý úder s nožom dáva 1.5x dmg (čiže prvý backstab je 3x dmg)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-630" y="1190" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="gOiKYasPeExPY1Ndr11D-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="DHZesmPBqL1J_y616L3C-1" target="gOiKYasPeExPY1Ndr11D-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uqBqm-9Z-8T_C0q8GIqg-1" value="&lt;div&gt;Decoy&lt;/div&gt;&lt;div&gt;(entita, ktorá vie chodiť dopredu, alebo stáť na mieste)&lt;br&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-630" y="1330" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uqBqm-9Z-8T_C0q8GIqg-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="gOiKYasPeExPY1Ndr11D-1" target="uqBqm-9Z-8T_C0q8GIqg-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FxiwsxK7iYv935CQLW-3-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="PD2NkfaOypEeF62wVO-O-2" target="FxiwsxK7iYv935CQLW-3-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="PD2NkfaOypEeF62wVO-O-2" value="&lt;br&gt;&lt;div&gt;ťažké zbrane dávajú väčší dmg&lt;/div&gt;&lt;div&gt;(ak majú &amp;lt;1 atk speed)&lt;br&gt;&lt;/div&gt;&lt;br&gt;" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-950" y="1050" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PD2NkfaOypEeF62wVO-O-3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="faM6nqZPNSaUng8d70D3-7" target="PD2NkfaOypEeF62wVO-O-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="3HfqpSWG_F8qLDZQUnMC-1" value="&lt;div&gt;Berserk&lt;/div&gt;&lt;div&gt;(strength 2, hunger 2)&lt;br&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-950" y="1330" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="wGkFKzD9chups5VnyL9d-1" value="hráč dáva väčší dmg čím dalej je od entity" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-230" y="770" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="wGkFKzD9chups5VnyL9d-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="Vmv7dz2wVM3Jfx8EYmZh-1" target="wGkFKzD9chups5VnyL9d-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wGkFKzD9chups5VnyL9d-3" value="Makeshift Scope" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-230" y="910" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="wGkFKzD9chups5VnyL9d-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="wGkFKzD9chups5VnyL9d-1" target="wGkFKzD9chups5VnyL9d-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WdSPCbJNWw0U9hTUH8br-1" value="&lt;div&gt;marker&lt;/div&gt;&lt;div&gt;(dá strelenému hráčovi/mobovi glowing efekt)&lt;br&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-230" y="1050" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="WdSPCbJNWw0U9hTUH8br-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="wGkFKzD9chups5VnyL9d-3" target="WdSPCbJNWw0U9hTUH8br-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WdSPCbJNWw0U9hTUH8br-3" value="šplhanie po drevených blockoch" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-430" y="1120" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="WdSPCbJNWw0U9hTUH8br-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="WdSPCbJNWw0U9hTUH8br-1" target="WdSPCbJNWw0U9hTUH8br-3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-170" y="1150" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="YA-Be0DEEj9K-iyOGfNx-2" value="&#xa;kuša ma automaticky piercing&#xa;&#xa;" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-230" y="1190" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="YA-Be0DEEj9K-iyOGfNx-3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="WdSPCbJNWw0U9hTUH8br-1" target="YA-Be0DEEj9K-iyOGfNx-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FxiwsxK7iYv935CQLW-3-1" value="&lt;div&gt;Charge&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-790" y="1120" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="FxiwsxK7iYv935CQLW-3-4" value="rýchly pohyb &lt;b&gt;do jedného smeru&lt;/b&gt;, melee údery dávajú crit dmg" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-800" y="1260" width="140" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="FxiwsxK7iYv935CQLW-3-5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="FxiwsxK7iYv935CQLW-3-1" target="FxiwsxK7iYv935CQLW-3-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FxiwsxK7iYv935CQLW-3-6" value="" style="shape=xor;whiteSpace=wrap;html=1;rotation=0;direction=south;" vertex="1" parent="1">
+          <mxGeometry x="-610" y="1120" width="80" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sMA7Kcr3yu8ZpT_sWzQf-1" value="resistance 1" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="354" y="210" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sMA7Kcr3yu8ZpT_sWzQf-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="Xmdn8UBdApGNz3i6gMVQ-2" target="sMA7Kcr3yu8ZpT_sWzQf-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sMA7Kcr3yu8ZpT_sWzQf-3" value="" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="354" y="350" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sMA7Kcr3yu8ZpT_sWzQf-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="sMA7Kcr3yu8ZpT_sWzQf-1" target="sMA7Kcr3yu8ZpT_sWzQf-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sMA7Kcr3yu8ZpT_sWzQf-7" value="Tank" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="154" y="490" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sMA7Kcr3yu8ZpT_sWzQf-8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="sMA7Kcr3yu8ZpT_sWzQf-3" target="sMA7Kcr3yu8ZpT_sWzQf-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sMA7Kcr3yu8ZpT_sWzQf-9" value="Trapper" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="920" y="490" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sMA7Kcr3yu8ZpT_sWzQf-12" value="&lt;div&gt;tough&lt;/div&gt;&lt;div&gt;(+25% body armor)&lt;br&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="154" y="630" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sMA7Kcr3yu8ZpT_sWzQf-13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="sMA7Kcr3yu8ZpT_sWzQf-7" target="sMA7Kcr3yu8ZpT_sWzQf-12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ZGFl75WHplX_ZfRnSavf-1" value="môže použiť sensor, ktorý funguje iba na transformácie (dáva redstone signal)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="920" y="630" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ZGFl75WHplX_ZfRnSavf-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="sMA7Kcr3yu8ZpT_sWzQf-9" target="ZGFl75WHplX_ZfRnSavf-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Ev7BsT8rPo732w5jhPe_-1" value="defender" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="554" y="490" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Ev7BsT8rPo732w5jhPe_-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="sMA7Kcr3yu8ZpT_sWzQf-3" target="Ev7BsT8rPo732w5jhPe_-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Ev7BsT8rPo732w5jhPe_-3" value="" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="554" y="630" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Ev7BsT8rPo732w5jhPe_-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="Ev7BsT8rPo732w5jhPe_-1" target="Ev7BsT8rPo732w5jhPe_-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="0QnBaHy54Cvsuz3VFNxn-1" value="kuša dáva väčší dmg proti transformáciam" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-620" y="490" width="160" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="0QnBaHy54Cvsuz3VFNxn-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="9S-Je0oX4O5HoNPuY7d9-1" target="0QnBaHy54Cvsuz3VFNxn-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="0QnBaHy54Cvsuz3VFNxn-3" value="ochrana seba" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="14" y="505" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="0QnBaHy54Cvsuz3VFNxn-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="sMA7Kcr3yu8ZpT_sWzQf-7" target="0QnBaHy54Cvsuz3VFNxn-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="0QnBaHy54Cvsuz3VFNxn-5" value="ochrana okolia" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="414" y="505" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="0QnBaHy54Cvsuz3VFNxn-6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="Ev7BsT8rPo732w5jhPe_-1" target="0QnBaHy54Cvsuz3VFNxn-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Cw7dSEHrA6_gJ2o3xcOt-1" value="Kontaktná malá explózia" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-1040" y="1130" width="100" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="Cw7dSEHrA6_gJ2o3xcOt-2" value="" style="endArrow=classic;html=1;rounded=0;entryX=0;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" edge="1" parent="1" source="Cw7dSEHrA6_gJ2o3xcOt-1" target="Cw7dSEHrA6_gJ2o3xcOt-3">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="-841.88" y="1450" as="sourcePoint" />
+            <mxPoint x="-829.9999999999999" y="1458.0800000000004" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Cw7dSEHrA6_gJ2o3xcOt-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="Cw7dSEHrA6_gJ2o3xcOt-3" target="3HfqpSWG_F8qLDZQUnMC-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Cw7dSEHrA6_gJ2o3xcOt-3" value="Bombahawk" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-950" y="1190" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="Cw7dSEHrA6_gJ2o3xcOt-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="PD2NkfaOypEeF62wVO-O-2" target="Cw7dSEHrA6_gJ2o3xcOt-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ewXPutc4P_g6pq7oRHI1-1" value="" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1121" y="350" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ewXPutc4P_g6pq7oRHI1-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="sMA7Kcr3yu8ZpT_sWzQf-9" target="ewXPutc4P_g6pq7oRHI1-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ewXPutc4P_g6pq7oRHI1-3" value="" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1121" y="210" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ewXPutc4P_g6pq7oRHI1-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="ewXPutc4P_g6pq7oRHI1-1" target="ewXPutc4P_g6pq7oRHI1-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ewXPutc4P_g6pq7oRHI1-5" value="Support?" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1121" y="70" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ewXPutc4P_g6pq7oRHI1-6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="ewXPutc4P_g6pq7oRHI1-3" target="ewXPutc4P_g6pq7oRHI1-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ewXPutc4P_g6pq7oRHI1-7" value="Potioneer?" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1310" y="490" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ewXPutc4P_g6pq7oRHI1-8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="ewXPutc4P_g6pq7oRHI1-1" target="ewXPutc4P_g6pq7oRHI1-7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1180" y="520" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l9kGYz_pVQiKzJvC_CWE-1" value="Míny" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="920" y="770" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="l9kGYz_pVQiKzJvC_CWE-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="ZGFl75WHplX_ZfRnSavf-1" target="l9kGYz_pVQiKzJvC_CWE-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l9kGYz_pVQiKzJvC_CWE-3" value="camouflage block" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="920" y="910" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="l9kGYz_pVQiKzJvC_CWE-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="l9kGYz_pVQiKzJvC_CWE-1" target="l9kGYz_pVQiKzJvC_CWE-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Z_z4aaGm-PdcMb76dx33-1" value="odomknutie bounty" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="-250" width="120" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="0rAH75czqWcac384KWtV" name=":)">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-3" target="erdd_VE_bK0VKk2C5hCT-10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-3" value="Attack" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;fixedSize=1;" vertex="1" parent="1">
+          <mxGeometry x="-590" y="40" width="120" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-5" target="erdd_VE_bK0VKk2C5hCT-26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-5" value="Defense" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;fixedSize=1;" vertex="1" parent="1">
+          <mxGeometry x="354" y="40" width="120" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-7" target="erdd_VE_bK0VKk2C5hCT-43">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-7" value="Support" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;fixedSize=1;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="40" width="120" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-10" target="erdd_VE_bK0VKk2C5hCT-12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-10" target="erdd_VE_bK0VKk2C5hCT-65">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-10" value="Strenght I" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-590" y="180" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-12" target="erdd_VE_bK0VKk2C5hCT-15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-12" value="Dire Form" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-590" y="310" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-15" target="erdd_VE_bK0VKk2C5hCT-17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-15" target="erdd_VE_bK0VKk2C5hCT-19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-15" value="Strenght II" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-590" y="450" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-17" target="erdd_VE_bK0VKk2C5hCT-21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-17" value="Strenght III" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-710" y="600" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-19" target="erdd_VE_bK0VKk2C5hCT-23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-19" value="Rending Slashes" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-470" y="600" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-21" target="erdd_VE_bK0VKk2C5hCT-24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-21" value="Bleeding" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-710" y="720" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-23" target="erdd_VE_bK0VKk2C5hCT-24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-23" value="Bloodlust" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-470" y="720" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-24" value="Bestial Rage" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-590" y="840" width="120" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-26" target="erdd_VE_bK0VKk2C5hCT-28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-26" value="Faster Regeneration" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="354" y="180" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-28" target="erdd_VE_bK0VKk2C5hCT-31">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-28" value="Survival Instinct" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="354" y="310" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-31" target="erdd_VE_bK0VKk2C5hCT-33">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-30" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-31" target="erdd_VE_bK0VKk2C5hCT-35">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-31" value="Armor I" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="354" y="450" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-32" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-33" target="erdd_VE_bK0VKk2C5hCT-37">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-33" value="Armor II" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="234" y="600" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-35" target="erdd_VE_bK0VKk2C5hCT-39">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-35" value="Poison Reduction II" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="474" y="600" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-36" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-37" target="erdd_VE_bK0VKk2C5hCT-41">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-37" value="Armor III" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="234" y="720" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-38" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-39" target="erdd_VE_bK0VKk2C5hCT-41">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-39" value="Wither Reduction" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="474" y="720" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-40" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-41" target="erdd_VE_bK0VKk2C5hCT-117">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-41" value="Hyper Armor" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="354" y="840" width="120" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-42" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-43" target="erdd_VE_bK0VKk2C5hCT-45">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-43" value="Night Prowler" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="180" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-44" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-45" target="erdd_VE_bK0VKk2C5hCT-49">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-45" value="Pack Spirit" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="310" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-46" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-49" target="erdd_VE_bK0VKk2C5hCT-51">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-47" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-49" target="erdd_VE_bK0VKk2C5hCT-53">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-48" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-49" target="erdd_VE_bK0VKk2C5hCT-55">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-49" value="Unpleasant Presence" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="450" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-50" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-51" target="erdd_VE_bK0VKk2C5hCT-59">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-51" value="Bestial Instincts" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="600" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-52" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-53" target="erdd_VE_bK0VKk2C5hCT-57">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-53" value="Born Leader" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="600" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-54" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-55" target="erdd_VE_bK0VKk2C5hCT-61">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-55" value="Human Metabolism" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1720" y="600" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-56" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-57" target="erdd_VE_bK0VKk2C5hCT-62">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-57" value="Wolf Master" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="720" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-58" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-59" target="erdd_VE_bK0VKk2C5hCT-63">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-59" value="Bury" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="720" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-60" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-61" target="erdd_VE_bK0VKk2C5hCT-64">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-61" value="Moon Servant" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1720" y="720" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-62" value="Alpha Strike" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="840" width="120" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-63" value="Tracking" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="840" width="120" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-64" value="Voluntary Shapeshifter" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1720" y="840" width="120" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-65" value="Adds +2 atc damage attribute" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-755" y="195" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-66" value="Unlocks new powerfull beast form." style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-755" y="325" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-67" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-12" target="erdd_VE_bK0VKk2C5hCT-66">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-68" value="Health: 35&lt;br&gt;Armor Toughness: +5&lt;br&gt;Armor: +8&lt;br&gt;Strenght: +5&lt;br&gt;Speed: base * -0.1%(walk), * 0.2%(sprint)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;glass=0;sketch=0;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="-1050" y="302.5" width="240" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-69" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-66" target="erdd_VE_bK0VKk2C5hCT-68">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-70" value="Adds +1 atc damage attribute" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-770" y="465" width="100" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-71" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-15" target="erdd_VE_bK0VKk2C5hCT-70">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-72" value="Adds +2 atc damage attribute" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-890" y="615" width="100" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-73" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-17" target="erdd_VE_bK0VKk2C5hCT-72">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-74" value="20 % chance to inflict bleeding effect on target" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-930" y="735" width="140" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-75" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-21" target="erdd_VE_bK0VKk2C5hCT-74">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-76" value="Higher damage to armor &amp;amp; 5% chance to drop targets armor" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-270" y="612.5" width="120" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-77" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-19" target="erdd_VE_bK0VKk2C5hCT-76">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-78" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-79" target="erdd_VE_bK0VKk2C5hCT-99">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-79" value="15% chance to add 1-3 hunger if damage was done to target" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-270" y="727.5" width="110" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-80" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-23" target="erdd_VE_bK0VKk2C5hCT-79">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-81" value="Cooldown: 24 000 ticks&lt;br&gt;Duration: 60 secs" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-627.5" y="980" width="195" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-82" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-24" target="erdd_VE_bK0VKk2C5hCT-81">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-83" value="Dire Form" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-767.5" y="1005" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-84" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-81" target="erdd_VE_bK0VKk2C5hCT-83">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-85" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-83" target="erdd_VE_bK0VKk2C5hCT-86">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-847.5" y="1020" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-86" value="deal bonus 1-5 dmg to bleeding targets" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-970" y="1005" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-87" value="Wolf form" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-352.5" y="1005" width="142.5" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-88" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-81" target="erdd_VE_bK0VKk2C5hCT-87">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-89" value="atc &amp;amp; mvm speed by 10%" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-130" y="1005" width="90" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-90" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-87" target="erdd_VE_bK0VKk2C5hCT-89">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-91" value="Human form" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-560" y="1140" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-92" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-81" target="erdd_VE_bK0VKk2C5hCT-91">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-93" value="Greatly increases battle endurance&lt;br&gt;like applying GA + 10% atc dmg" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-625" y="1250" width="190" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-94" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-91" target="erdd_VE_bK0VKk2C5hCT-93">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-95" value="Not in Human Form" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-1090" y="735" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-96" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-74" target="erdd_VE_bK0VKk2C5hCT-95">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-97" value="Not in Human Form" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-257.5" y="502.5" width="95" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-98" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-76" target="erdd_VE_bK0VKk2C5hCT-97">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-99" value="Not in Human Form" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-257.5" y="850" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-100" value="Applies Regeneration II" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="550" y="197.5" width="140" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-101" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-26" target="erdd_VE_bK0VKk2C5hCT-100">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-102" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-103" target="erdd_VE_bK0VKk2C5hCT-105">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-103" value="Turns you into Wolf Form if your health drops below 15%" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="554" y="325" width="166" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-104" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-28" target="erdd_VE_bK0VKk2C5hCT-103">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-105" value="Only in Human Form" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="520" y="378" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-106" value="Adds +2 armor toughness attribute" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="554" y="465" width="96" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-107" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-31" target="erdd_VE_bK0VKk2C5hCT-106">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-108" value="Adds +1 armor toughness attribute" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="617.5" width="104" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-109" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-33" target="erdd_VE_bK0VKk2C5hCT-108">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-110" value="Adds +2 armor toughness attribute" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="735" width="104" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-111" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-37" target="erdd_VE_bK0VKk2C5hCT-110">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-112" value="Decreases poison effect by amplifier 3" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="674" y="615" width="106" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-113" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-35" target="erdd_VE_bK0VKk2C5hCT-112">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-114" value="Decreases wither effect by amplifier 1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="674" y="735" width="106" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-115" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-39" target="erdd_VE_bK0VKk2C5hCT-114">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-116" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-117" target="erdd_VE_bK0VKk2C5hCT-118">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-117" value="Cooldown: 24 000 ticks&lt;br&gt;Duration: 30 secs" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="316" y="980" width="195" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-118" value="Gets reduced dmg by 25% &amp;amp; get absorpion V" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="369" y="1100" width="90" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-119" value="Adds ability to enable/disable night vision" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1575" y="197.5" width="130" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-120" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-43" target="erdd_VE_bK0VKk2C5hCT-119">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-121" value="Increases stats if certain amount of tamed wolf are nearby" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1580" y="325" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-122" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-45" target="erdd_VE_bK0VKk2C5hCT-121">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-123" value="Amount" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1770" y="280" width="140" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-124" value="1-2: * 1%" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="erdd_VE_bK0VKk2C5hCT-123">
+          <mxGeometry y="30" width="140" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-125" value="3-5: * 5%" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="erdd_VE_bK0VKk2C5hCT-123">
+          <mxGeometry y="60" width="140" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-126" value="5-10: * 10%" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="erdd_VE_bK0VKk2C5hCT-123">
+          <mxGeometry y="90" width="140" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-127" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-121" target="erdd_VE_bK0VKk2C5hCT-123">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-128" value="Some entites fear you" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1800" y="465" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-129" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-49" target="erdd_VE_bK0VKk2C5hCT-128">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-130" value="Entity List" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1940" y="435" width="140" height="90" as="geometry">
+            <mxRectangle x="1900" y="420" width="80" height="30" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-131" value="Skeleton" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="erdd_VE_bK0VKk2C5hCT-130">
+          <mxGeometry y="30" width="140" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-132" value="Animals" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="erdd_VE_bK0VKk2C5hCT-130">
+          <mxGeometry y="60" width="140" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-133" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-128" target="erdd_VE_bK0VKk2C5hCT-130">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-134" value="Increases stats of tamed wolfs" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="860" y="612.5" width="120" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-135" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-53" target="erdd_VE_bK0VKk2C5hCT-134">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-136" value="Health: +5hearts&lt;br&gt;Atc Dmg: * 15%&lt;br&gt;Mvm Spd: * 10%&lt;br&gt;Armor Toughness: + 5" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="855" y="450" width="130" height="82.5" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-137" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-134" target="erdd_VE_bK0VKk2C5hCT-136">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-138" value="Can tame wolfs without bones" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="880" y="727.5" width="100" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-139" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-57" target="erdd_VE_bK0VKk2C5hCT-138">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-140" value="Summon all tamed wolfs to your position" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="870" y="865" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-141" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-62" target="erdd_VE_bK0VKk2C5hCT-140">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-142" value="Increases mvm speed by 10% in human form" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1220" y="597.5" width="90" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-143" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-51" target="erdd_VE_bK0VKk2C5hCT-142">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-144" value="Can create &quot;treasures&quot; that hides as nearby blocks(grass, stone, etc.), only owner will see beacon beam from that place" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1210" y="712.5" width="110" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-145" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-59" target="erdd_VE_bK0VKk2C5hCT-144">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-146" value="Can track mobs(by entity type) in small distance(radius 25 blocks)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1205" y="857.5" width="120" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-147" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-63" target="erdd_VE_bK0VKk2C5hCT-146">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-148" value="Normal food gives half of hunger amount" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1920" y="615" width="90" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-149" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-55" target="erdd_VE_bK0VKk2C5hCT-148">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-150" value="Can voluntary transform on every night" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1920" y="735" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-151" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-61" target="erdd_VE_bK0VKk2C5hCT-150">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-152" value="Can transform any time" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1920" y="865" width="100" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-153" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-64" target="erdd_VE_bK0VKk2C5hCT-152">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-154" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-159" target="erdd_VE_bK0VKk2C5hCT-161">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-155" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-159" target="erdd_VE_bK0VKk2C5hCT-162">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-156" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-159" target="erdd_VE_bK0VKk2C5hCT-166">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-157" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-159" target="erdd_VE_bK0VKk2C5hCT-163">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-158" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-159" target="erdd_VE_bK0VKk2C5hCT-164">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-159" value="Starter" style="rhombus;whiteSpace=wrap;html=1;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="373" y="1390" width="80" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-160" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-161" target="erdd_VE_bK0VKk2C5hCT-176">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-161" value="Regeneration" style="whiteSpace=wrap;html=1;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="353" y="1530" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-162" value="Beast inside" style="whiteSpace=wrap;html=1;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="154" y="1530" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-163" value="Impure Essence" style="whiteSpace=wrap;html=1;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="554" y="1530" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-164" value="Natural Grace" style="whiteSpace=wrap;html=1;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="754" y="1530" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-165" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-166" target="erdd_VE_bK0VKk2C5hCT-167">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-166" value="Force transform" style="whiteSpace=wrap;html=1;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-46" y="1530" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-167" value="Voluntary Fullmoon transform" style="whiteSpace=wrap;html=1;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-46" y="1670" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-168" value="Unlocks by lvl 5" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-186" y="1685" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-169" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-167" target="erdd_VE_bK0VKk2C5hCT-168">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-170" value="Transform into Wolf Form every fullmoon" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-230" y="1545" width="104" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-171" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-166" target="erdd_VE_bK0VKk2C5hCT-170">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-172" value="Can only eat meat" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="184" y="1670" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-173" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-162" target="erdd_VE_bK0VKk2C5hCT-172">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-174" value="Raw meat gives *2 amount" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="184" y="1780" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-175" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-172">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="214" y="1770" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-176" value="Applies constant regeneration I" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="361" y="1665" width="104" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-177" value="*2 dmg from silver" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="562" y="1670" width="104" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-178" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-163" target="erdd_VE_bK0VKk2C5hCT-177">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-179" value="Decreases poison effect by amplifier 3" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="746" y="1670" width="136" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-180" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-164" target="erdd_VE_bK0VKk2C5hCT-179">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-181" value="Only 1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1580" y="735" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-182" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-59" target="erdd_VE_bK0VKk2C5hCT-181">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-183" value="Hiden&lt;br&gt;(Good story line)" style="shape=trapezoid;perimeter=trapezoidPerimeter;whiteSpace=wrap;html=1;fixedSize=1;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-590" y="1410" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-184" value="" style="shape=xor;whiteSpace=wrap;html=1;rounded=0;shadow=0;glass=0;sketch=0;rotation=90;" vertex="1" parent="1">
+          <mxGeometry x="-552.5" y="1525" width="45" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-185" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.25;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-183" target="erdd_VE_bK0VKk2C5hCT-184">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-186" value="Beastless" style="rounded=1;whiteSpace=wrap;html=1;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-710" y="1650" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-187" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-184" target="erdd_VE_bK0VKk2C5hCT-186">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-188" value="No longer can transform physicaly, but you will still get all bonuses of Forms" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-725" y="1790" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-189" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-186" target="erdd_VE_bK0VKk2C5hCT-188">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-650" y="1780" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-190" value="Camuflage" style="rounded=1;whiteSpace=wrap;html=1;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-450" y="1650" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-191" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-184" target="erdd_VE_bK0VKk2C5hCT-190">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-192" value="hunters don&#39;t attack you unless they see you transformed or you attack them" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="-505" y="1790" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-193" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-190" target="erdd_VE_bK0VKk2C5hCT-192">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-194" value="Hiden&lt;br&gt;(Evil story line)" style="shape=trapezoid;perimeter=trapezoidPerimeter;whiteSpace=wrap;html=1;fixedSize=1;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1175" y="1390" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-195" value="" style="shape=xor;whiteSpace=wrap;html=1;rounded=0;shadow=0;glass=0;sketch=0;rotation=90;" vertex="1" parent="1">
+          <mxGeometry x="1212.5" y="1505" width="45" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-196" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.25;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-194" target="erdd_VE_bK0VKk2C5hCT-195">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-197" value="Carnage" style="rounded=1;whiteSpace=wrap;html=1;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1055" y="1630" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-198" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-195" target="erdd_VE_bK0VKk2C5hCT-197">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-199" value="Bloodpact" style="rounded=1;whiteSpace=wrap;html=1;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1375" y="1630" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-200" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-195" target="erdd_VE_bK0VKk2C5hCT-199">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-201" value="For every lycan killed during moon cycle&amp;nbsp;your attributes will be raised forever" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="1770" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-202" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-199" target="erdd_VE_bK0VKk2C5hCT-201">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-203" value="Dire Form" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1085" y="1770" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-204" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-197" target="erdd_VE_bK0VKk2C5hCT-203">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-205" value="Killed Amount" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1012.5" y="1880" width="205" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-206" value="1-10: * 10% for every increased stat" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="erdd_VE_bK0VKk2C5hCT-205">
+          <mxGeometry y="30" width="205" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-207" value="11-25: * 15% for every increased stat" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="erdd_VE_bK0VKk2C5hCT-205">
+          <mxGeometry y="60" width="205" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-208" value="26-x: * 25% for every increased stat" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="erdd_VE_bK0VKk2C5hCT-205">
+          <mxGeometry y="90" width="205" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-209" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-203" target="erdd_VE_bK0VKk2C5hCT-205">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-210" value="Killed Amount" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1277.9199999999998" y="1880" width="314.17" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-211" value="10-25: * 2.5%" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="erdd_VE_bK0VKk2C5hCT-210">
+          <mxGeometry y="30" width="314.17" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-212" value="26-100: * 5%" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="erdd_VE_bK0VKk2C5hCT-210">
+          <mxGeometry y="60" width="314.17" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-213" value="101-x: * 7.5%" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="erdd_VE_bK0VKk2C5hCT-210">
+          <mxGeometry y="90" width="314.17" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-214" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-201" target="erdd_VE_bK0VKk2C5hCT-210">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-215" value="Strenght&lt;br&gt;Mvm Speed&lt;br&gt;Armor Toughness" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;shadow=0;glass=0;sketch=0;" vertex="1" parent="1">
+          <mxGeometry x="1630" y="1780" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-216" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-201" target="erdd_VE_bK0VKk2C5hCT-215">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-217" value="This will earn every werewolf" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="358" y="1280" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-218" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-159" target="erdd_VE_bK0VKk2C5hCT-217">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-219" value="Turns back into human if hp &amp;gt; 50%&amp;nbsp;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="690" y="378" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erdd_VE_bK0VKk2C5hCT-220" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="erdd_VE_bK0VKk2C5hCT-103" target="erdd_VE_bK0VKk2C5hCT-219">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
