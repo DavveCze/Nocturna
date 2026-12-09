@@ -543,6 +543,16 @@ public final class SkillService {
     public static final float IRON_WILL_DAMAGE_MULTIPLIER = 0.65F; // 35% reduction, not invulnerability
     public static final double IRON_WILL_KNOCKBACK_BONUS = 0.50D;
 
+    public static final int ANTIDOTES_BASE_COOLDOWN_TICKS = 400; // 20 seconds
+    public static final int FIELD_TRIAGE_BASE_COOLDOWN_TICKS = 500; // 25 seconds
+    public static final float FIELD_TRIAGE_BASE_HEAL = 4.0F;
+    public static final float FIELD_TRIAGE_FIELD_PREP_BONUS = 2.0F;
+    public static final float FIELD_TRIAGE_HEAL_CAP = 6.0F;
+    public static final int MASTER_BREW_BASE_COOLDOWN_TICKS = 1200; // 60 seconds
+    public static final double MASTER_BREW_RADIUS = 8.0D;
+    public static final int MASTER_BREW_MAX_TARGETS = 4;
+    public static final int MASTER_BREW_BUFF_DURATION_TICKS = 160; // 8 seconds
+
     /**
      * Applies or removes hunter-owned passive attribute modifiers for a player.
      */
@@ -695,6 +705,100 @@ public final class SkillService {
         if (kb != null) {
             kb.removeModifier(MODIFIER_IRON_WILL_KNOCKBACK);
         }
+    }
+
+    public static int computeAlchemistCooldown(int baseCooldownTicks, boolean hasEfficientBrewing) {
+        if (!hasEfficientBrewing) {
+            return baseCooldownTicks;
+        }
+        return Math.max(20, (int) Math.round(baseCooldownTicks * 0.80D));
+    }
+
+    public static float computeFieldTriageHeal(boolean hasFieldPreparation) {
+        float heal = FIELD_TRIAGE_BASE_HEAL + (hasFieldPreparation ? FIELD_TRIAGE_FIELD_PREP_BONUS : 0.0F);
+        return Math.min(FIELD_TRIAGE_HEAL_CAP, heal);
+    }
+
+    /**
+     * Antidotes (S08): cleanses targeted negative status effects from self.
+     */
+    public static void applyAntidotes(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        player.removeEffect(MobEffects.POISON);
+        player.removeEffect(MobEffects.WITHER);
+        player.removeEffect(MobEffects.NAUSEA);
+        player.removeEffect(MobEffects.WEAKNESS);
+
+        int cd = computeAlchemistCooldown(ANTIDOTES_BASE_COOLDOWN_TICKS, prog.hasAbility(HunterSkills.EFFICIENT_BREWING));
+        player.setData(ModAttachments.PROGRESSION, prog.setCooldown(HunterSkills.ANTIDOTES, cd));
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.antidotes_activated"), true);
+    }
+
+    /**
+     * Field Triage (S09): bounded emergency heal + bleeding cure, synergizing with Field Preparation.
+     */
+    public static void applyFieldTriage(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        float heal = computeFieldTriageHeal(prog.hasAbility(HunterSkills.FIELD_PREPARATION));
+        player.heal(heal);
+        player.removeEffect(cz.wolfyr.nocturna.core.effect.ModMobEffects.BLEEDING);
+
+        int cd = computeAlchemistCooldown(FIELD_TRIAGE_BASE_COOLDOWN_TICKS, prog.hasAbility(HunterSkills.EFFICIENT_BREWING));
+        player.setData(ModAttachments.PROGRESSION, prog.setCooldown(HunterSkills.FIELD_TRIAGE, cd));
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.field_triage_activated"), true);
+    }
+
+    /**
+     * Master Brew (S10): Alchemist capstone applying bounded restorative/supportive buffs
+     * to self and eligible nearby allies (same scoreboard team or owned tamed entities).
+     */
+    public static void applyMasterBrew(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+
+        applyMasterBrewToEntity(player);
+
+        AABB box = player.getBoundingBox().inflate(MASTER_BREW_RADIUS);
+        List<LivingEntity> candidates = serverLevel.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator() && isEligibleMasterBrewAlly(player, e));
+        candidates.sort(Comparator.comparingDouble(player::distanceToSqr));
+
+        int count = 0;
+        for (LivingEntity ally : candidates) {
+            if (count >= MASTER_BREW_MAX_TARGETS) {
+                break;
+            }
+            if (player.distanceToSqr(ally) <= MASTER_BREW_RADIUS * MASTER_BREW_RADIUS) {
+                applyMasterBrewToEntity(ally);
+                count++;
+            }
+        }
+
+        int cd = computeAlchemistCooldown(MASTER_BREW_BASE_COOLDOWN_TICKS, prog.hasAbility(HunterSkills.EFFICIENT_BREWING));
+        player.setData(ModAttachments.PROGRESSION, prog.setCooldown(HunterSkills.MASTER_BREW, cd));
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.master_brew_activated"), true);
+    }
+
+    private static void applyMasterBrewToEntity(LivingEntity entity) {
+        entity.removeEffect(MobEffects.POISON);
+        entity.removeEffect(MobEffects.WITHER);
+        entity.addEffect(new MobEffectInstance(MobEffects.REGENERATION, MASTER_BREW_BUFF_DURATION_TICKS, 0, false, true, true));
+        entity.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, MASTER_BREW_BUFF_DURATION_TICKS, 0, false, true, true));
+    }
+
+    private static boolean isEligibleMasterBrewAlly(ServerPlayer caster, LivingEntity candidate) {
+        if (caster.getTeam() != null && caster.getTeam().equals(candidate.getTeam())) {
+            return true;
+        }
+        if (candidate instanceof TamableAnimal tamable && tamable.isTame()) {
+            return caster.getUUID().equals(tamable.getOwnerReference() != null ? tamable.getOwnerReference().getUUID() : null);
+        }
+        return false;
     }
 
     /**

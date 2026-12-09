@@ -55,6 +55,15 @@ public final class HunterSkills {
     public static final Identifier FIELD_PREPARATION = id("field_preparation");
     public static final Identifier EFFICIENT_SUPPLIES = id("efficient_supplies");
 
+    // --- Support / Alchemist Specialization (Tier 3-6) ---
+    public static final String GROUP_SUPPORT_ALCHEMIST = "support_alchemist";
+    public static final String GROUP_SUPPORT_TRAPPER = "support_trapper";
+
+    public static final Identifier EFFICIENT_BREWING = id("efficient_brewing");
+    public static final Identifier ANTIDOTES = id("antidotes");
+    public static final Identifier FIELD_TRIAGE = id("field_triage");
+    public static final Identifier MASTER_BREW = id("master_brew");
+
     private static final Map<Identifier, AbilityDefinition> SKILLS = new LinkedHashMap<>();
 
     private static void registerAbility(AbilityDefinition def) {
@@ -107,17 +116,35 @@ public final class HunterSkills {
                 FIELD_PREPARATION, AbilityBranch.SUPPORT, AbilityType.PASSIVE, 1, List.of(), 2, 1));
         registerAbility(new AbilityDefinition(
                 EFFICIENT_SUPPLIES, AbilityBranch.SUPPORT, AbilityType.PASSIVE, 2, List.of(FIELD_PREPARATION), 2, 2));
+
+        // Support / Alchemist Specialization (T3 = 2 SP, T4 = 3 SP, T5 = 3 SP, T6 = 5 SP)
+        registerAbility(new AbilityDefinition(
+                EFFICIENT_BREWING, AbilityBranch.SUPPORT, AbilityType.PASSIVE, 2, List.of(EFFICIENT_SUPPLIES), 1, 3,
+                Optional.of(GROUP_SUPPORT_ALCHEMIST), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                ANTIDOTES, AbilityBranch.SUPPORT, AbilityType.ACTIVE, 3, List.of(EFFICIENT_BREWING), 1, 4,
+                Optional.of(GROUP_SUPPORT_ALCHEMIST), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                FIELD_TRIAGE, AbilityBranch.SUPPORT, AbilityType.ACTIVE, 3, List.of(ANTIDOTES), 1, 5,
+                Optional.of(GROUP_SUPPORT_ALCHEMIST), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                MASTER_BREW, AbilityBranch.SUPPORT, AbilityType.ACTIVE, 5, List.of(FIELD_TRIAGE), 1, 6,
+                Optional.of(GROUP_SUPPORT_ALCHEMIST), ParentRequirement.ALL));
     }
 
     public static final List<Identifier> CYCLABLE_ACTIVE_ABILITIES = List.of(
             BOMBAHAWK,
             BERSERK,
-            IRON_WILL
+            IRON_WILL,
+            ANTIDOTES,
+            FIELD_TRIAGE,
+            MASTER_BREW
     );
 
     public static final Set<Set<String>> MUTUALLY_EXCLUSIVE_GROUP_SETS = Set.of(
             Set.of(GROUP_ATTACK_HEAVY, GROUP_ATTACK_LIGHT, GROUP_ATTACK_MARKSMAN),
-            Set.of(GROUP_DEFENSE_TANK, GROUP_DEFENSE_DEFENDER)
+            Set.of(GROUP_DEFENSE_TANK, GROUP_DEFENSE_DEFENDER),
+            Set.of(GROUP_SUPPORT_ALCHEMIST, GROUP_SUPPORT_TRAPPER)
     );
 
     private static final ArchetypeSkillTree TREE = ArchetypeSkillTree.builder(NocturnaConstants.ARCHETYPE_HUNTER)
@@ -128,6 +155,9 @@ public final class HunterSkills {
             .activeHandler(BOMBAHAWK, SkillService::applyBombahawk)
             .activeHandler(BERSERK, SkillService::applyBerserk)
             .activeHandler(IRON_WILL, SkillService::applyIronWill)
+            .activeHandler(ANTIDOTES, SkillService::applyAntidotes)
+            .activeHandler(FIELD_TRIAGE, SkillService::applyFieldTriage)
+            .activeHandler(MASTER_BREW, SkillService::applyMasterBrew)
             .passiveModifierHandler(SkillService::applyHunterPassiveModifiers)
             .clearModifiersHandler(SkillService::clearHunterPassiveModifiers)
             .passiveTickHandler(SkillService::tickHunterPassiveEffects)

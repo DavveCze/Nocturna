@@ -13,9 +13,9 @@ class HunterIdentityTest {
     void hunterSkillTreeIsRegisteredWithCoreSkills() {
         assertTrue(SkillRegistry.isRegistered(NocturnaConstants.ARCHETYPE_HUNTER));
         ArchetypeSkillTree tree = SkillRegistry.getTree(NocturnaConstants.ARCHETYPE_HUNTER).orElseThrow();
-        assertEquals(14, tree.getAllSkills().size());
+        assertEquals(18, tree.getAllSkills().size());
         assertTrue(tree.getInnateCoreSkills().isEmpty());
-        assertEquals(3, tree.getCyclableActiveAbilities().size());
+        assertEquals(6, tree.getCyclableActiveAbilities().size());
     }
 
     @Test
