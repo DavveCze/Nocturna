@@ -55,6 +55,8 @@ public final class TransformationManager {
         PlayerTransformation current = player.getData(ModAttachments.TRANSFORMATION);
         if (current.hasArchetype() && !current.isArchetype(archetypeId)) {
             revertToHuman(player);
+            current.getArchetypeId().ifPresent(oldId ->
+                    cz.wolfyr.nocturna.core.skill.SkillService.clearArchetypeState(player, oldId));
             player.setData(ModAttachments.TRANSFORMATION, PlayerTransformation.DEFAULT.withArchetype(archetypeId));
             player.setData(ModAttachments.PROGRESSION, PlayerProgression.DEFAULT);
         } else {
@@ -92,7 +94,7 @@ public final class TransformationManager {
         revertToHuman(player);
         player.setData(ModAttachments.TRANSFORMATION, PlayerTransformation.DEFAULT);
         player.setData(ModAttachments.PROGRESSION, PlayerProgression.DEFAULT);
-        cz.wolfyr.nocturna.core.skill.SkillService.applyPassiveModifiers(player);
+        cz.wolfyr.nocturna.core.skill.SkillService.clearAllArchetypeState(player);
     }
 
     public static boolean isWolfFormArmor(ItemStack stack) {

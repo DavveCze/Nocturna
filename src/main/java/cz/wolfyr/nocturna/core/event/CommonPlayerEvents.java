@@ -113,11 +113,7 @@ public final class CommonPlayerEvents {
             TransformationManager.removeDireFormModifiers(player);
             TransformationManager.removeLunarModifiers(player);
             TransformationManager.clearPlayerTransientData(player);
-            SkillService.removeBestialRageModifiers(player);
-            SkillService.removeHyperArmorModifiers(player);
-            SkillService.removeSurvivalInstinctModifiers(player);
-            SkillService.removePackSpiritModifiers(player);
-            SkillService.clearHunterPassiveModifiers(player);
+            SkillService.clearAllArchetypeState(player);
 
             // Keep the last active form across death/respawn and re-apply its modifiers
             PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
@@ -185,12 +181,7 @@ public final class CommonPlayerEvents {
             TransformationManager.removeDireFormModifiers(player);
             TransformationManager.removeLunarModifiers(player);
             TransformationManager.clearPlayerTransientData(player);
-            SkillService.removeBestialRageModifiers(player);
-            SkillService.removeHyperArmorModifiers(player);
-            SkillService.removeSurvivalInstinctModifiers(player);
-            SkillService.removePackSpiritModifiers(player);
-            SkillService.clearHunterPassiveModifiers(player);
-            SkillService.resetCarnageStacks(player);
+            SkillService.clearAllArchetypeState(player);
             PENDANT_RECHARGE_TRACKER.reset(player.getUUID());
             cz.wolfyr.nocturna.core.network.SaveWerewolfAppearancePayload.clearRateLimit(player.getUUID());
         }
@@ -639,7 +630,7 @@ public final class CommonPlayerEvents {
     public static void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer dyingPlayer
                 && dyingPlayer.level() instanceof ServerLevel dyingLevel) {
-            SkillService.resetCarnageStacks(dyingPlayer);
+            SkillService.clearAllArchetypeState(dyingPlayer);
             PENDANT_RECHARGE_TRACKER.reset(dyingPlayer.getUUID());
             PlayerTransformation trans = dyingPlayer.getData(ModAttachments.TRANSFORMATION);
             PlayerProgression prog = dyingPlayer.getData(ModAttachments.PROGRESSION);
@@ -657,8 +648,7 @@ public final class CommonPlayerEvents {
                     isNight,
                     isFullMoon)) {
                 dyingPlayer.removeEffect(ModMobEffects.WOLF_GIFT);
-                dyingPlayer.setData(ModAttachments.TRANSFORMATION, PlayerTransformation.DEFAULT);
-                dyingPlayer.setData(ModAttachments.PROGRESSION, PlayerProgression.DEFAULT);
+                TransformationManager.clearArchetype(dyingPlayer);
                 dyingPlayer.syncData(ModAttachments.TRANSFORMATION);
                 dyingPlayer.syncData(ModAttachments.PROGRESSION);
                 NOT_WORTHY_RESPAWN_PLAYERS.add(dyingPlayer.getUUID());

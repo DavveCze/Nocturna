@@ -2,6 +2,7 @@ package cz.wolfyr.nocturna.core.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import cz.wolfyr.nocturna.Nocturna;
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
@@ -11,6 +12,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class NocturnaCommand {
@@ -22,48 +24,40 @@ public final class NocturnaCommand {
                         .then(Commands.literal("set")
                                 .then(Commands.argument("target", EntityArgument.player())
                                         .then(Commands.literal("werewolf")
-                                                .executes(ctx -> {
-                                                    ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
-                                                    TransformationManager.setArchetype(target, NocturnaConstants.ARCHETYPE_WEREWOLF);
-                                                    ctx.getSource().sendSuccess(() -> Component.literal(
-                                                            "Archetyp hráče " + target.getName().getString() + " nastaven na werewolf."
-                                                    ), true);
-                                                    return 1;
-                                                })
+                                                .executes(ctx -> setArchetypeWithFeedback(
+                                                        ctx.getSource(),
+                                                        EntityArgument.getPlayer(ctx, "target"),
+                                                        NocturnaConstants.ARCHETYPE_WEREWOLF,
+                                                        "werewolf"
+                                                ))
                                         )
                                         .then(Commands.literal("hunter")
-                                                .executes(ctx -> {
-                                                    ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
-                                                    TransformationManager.setArchetype(target, NocturnaConstants.ARCHETYPE_HUNTER);
-                                                    ctx.getSource().sendSuccess(() -> Component.literal(
-                                                            "Archetyp hráče " + target.getName().getString() + " nastaven na hunter."
-                                                    ), true);
-                                                    return 1;
-                                                })
+                                                .executes(ctx -> setArchetypeWithFeedback(
+                                                        ctx.getSource(),
+                                                        EntityArgument.getPlayer(ctx, "target"),
+                                                        NocturnaConstants.ARCHETYPE_HUNTER,
+                                                        "hunter"
+                                                ))
                                         )
                                 )
                         )
                         .then(Commands.literal("archetype")
                                 .then(Commands.argument("target", EntityArgument.player())
                                         .then(Commands.literal("werewolf")
-                                                .executes(ctx -> {
-                                                    ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
-                                                    TransformationManager.setArchetype(target, NocturnaConstants.ARCHETYPE_WEREWOLF);
-                                                    ctx.getSource().sendSuccess(() -> Component.literal(
-                                                            "Archetyp hráče " + target.getName().getString() + " nastaven na werewolf."
-                                                    ), true);
-                                                    return 1;
-                                                })
+                                                .executes(ctx -> setArchetypeWithFeedback(
+                                                        ctx.getSource(),
+                                                        EntityArgument.getPlayer(ctx, "target"),
+                                                        NocturnaConstants.ARCHETYPE_WEREWOLF,
+                                                        "werewolf"
+                                                ))
                                         )
                                         .then(Commands.literal("hunter")
-                                                .executes(ctx -> {
-                                                    ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
-                                                    TransformationManager.setArchetype(target, NocturnaConstants.ARCHETYPE_HUNTER);
-                                                    ctx.getSource().sendSuccess(() -> Component.literal(
-                                                            "Archetyp hráče " + target.getName().getString() + " nastaven na hunter."
-                                                    ), true);
-                                                    return 1;
-                                                })
+                                                .executes(ctx -> setArchetypeWithFeedback(
+                                                        ctx.getSource(),
+                                                        EntityArgument.getPlayer(ctx, "target"),
+                                                        NocturnaConstants.ARCHETYPE_HUNTER,
+                                                        "hunter"
+                                                ))
                                         )
                                 )
                         )
@@ -193,6 +187,33 @@ public final class NocturnaCommand {
                                 )
                         )
         );
+    }
+
+    private static int setArchetypeWithFeedback(
+            CommandSourceStack source,
+            ServerPlayer target,
+            Identifier archetypeId,
+            String label
+    ) {
+        PlayerTransformation before = target.getData(ModAttachments.TRANSFORMATION);
+        boolean forcedSwitch = before.hasArchetype() && !before.isArchetype(archetypeId);
+        String previousArchetype = before.getArchetypeId().map(Object::toString).orElse("none");
+
+        TransformationManager.setArchetype(target, archetypeId);
+
+        if (forcedSwitch) {
+            Nocturna.LOGGER.info("Forced archetype switch for {} from {} to {} via command.",
+                    target.getName().getString(), previousArchetype, archetypeId);
+            source.sendSuccess(() -> Component.literal(
+                    "Archetyp hráče " + target.getName().getString() + " nastaven na " + label
+                            + " (vynucené přepnutí z " + previousArchetype + ", předchozí postup resetován)."
+            ), true);
+        } else {
+            source.sendSuccess(() -> Component.literal(
+                    "Archetyp hráče " + target.getName().getString() + " nastaven na " + label + "."
+            ), true);
+        }
+        return 1;
     }
 
     private NocturnaCommand() {}

@@ -434,6 +434,25 @@ public final class SkillService {
     }
 
     /**
+     * Clears archetype-owned modifiers and transient per-player state for a specific archetype tree.
+     */
+    public static void clearArchetypeState(ServerPlayer player, Identifier archetypeId) {
+        if (archetypeId == null) {
+            return;
+        }
+        SkillRegistry.getTree(archetypeId).ifPresent(tree -> tree.clearPassiveModifiers(player));
+    }
+
+    /**
+     * Clears archetype-owned modifiers and transient per-player state for all registered archetype trees.
+     */
+    public static void clearAllArchetypeState(ServerPlayer player) {
+        for (ArchetypeSkillTree tree : SkillRegistry.getAllTrees()) {
+            tree.clearPassiveModifiers(player);
+        }
+    }
+
+    /**
      * Applies/refreshes form-scaled passive attribute modifiers for a werewolf
      * (strength, armor, armor toughness, and Beastless bonuses in human form).
      */
@@ -480,6 +499,10 @@ public final class SkillService {
         applyOrRemoveModifier(player.getAttribute(Attributes.STEP_HEIGHT), MODIFIER_BESTIAL_INSTINCTS_STEP, 0.0D);
         applyTempMultipliedModifier(player.getAttribute(Attributes.JUMP_STRENGTH), MODIFIER_BESTIAL_INSTINCTS_JUMP, 0.0D);
         applyOrRemoveModifier(player.getAttribute(Attributes.SAFE_FALL_DISTANCE), MODIFIER_BESTIAL_INSTINCTS_FALL, 0.0D);
+        removeBestialRageModifiers(player);
+        removeHyperArmorModifiers(player);
+        removeSurvivalInstinctModifiers(player);
+        removePackSpiritModifiers(player);
     }
 
     /**
