@@ -815,11 +815,13 @@ public final class CommonPlayerEvents {
         int hyperBefore = prog.getCooldown(WerewolfSkills.HYPER_ARMOR_TIMER);
         int survivalSpeedBefore = prog.getCooldown(WerewolfSkills.SURVIVAL_INSTINCT_SPEED_TIMER);
         int berserkBefore = prog.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.BERSERK_TIMER);
+        int ironWillBefore = prog.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.IRON_WILL_TIMER);
         PlayerProgression ticked = prog.tickCooldowns();
         int activeTimerAfter = ticked.getCooldown(WerewolfSkills.BESTIAL_RAGE_TIMER);
         int hyperAfter = ticked.getCooldown(WerewolfSkills.HYPER_ARMOR_TIMER);
         int survivalSpeedAfter = ticked.getCooldown(WerewolfSkills.SURVIVAL_INSTINCT_SPEED_TIMER);
         int berserkAfter = ticked.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.BERSERK_TIMER);
+        int ironWillAfter = ticked.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.IRON_WILL_TIMER);
 
         // Remove transient modifiers when active duration expires
         if (activeTimerBefore > 0 && activeTimerAfter == 0) {
@@ -833,6 +835,9 @@ public final class CommonPlayerEvents {
         }
         if (berserkBefore > 0 && berserkAfter == 0) {
             SkillService.removeBerserkModifiers(player);
+        }
+        if (ironWillBefore > 0 && ironWillAfter == 0) {
+            SkillService.removeIronWillModifiers(player);
         }
 
         player.setData(ModAttachments.PROGRESSION, ticked);
@@ -912,6 +917,13 @@ public final class CommonPlayerEvents {
                     && target.hasEffect(MobEffects.POISON);
             if (isPoison && prog.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.POISON_TOLERANCE)) {
                 event.setAmount(SkillService.applyHunterPoisonTolerance(event.getAmount(), true));
+            }
+            if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)
+                    && prog.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.BLAST_PADDING)) {
+                event.setAmount(SkillService.applyHunterBlastPadding(event.getAmount(), true));
+            }
+            if (prog.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.IRON_WILL_TIMER) > 0) {
+                event.setAmount(SkillService.applyIronWillDamageReduction(event.getAmount(), true));
             }
             return;
         }

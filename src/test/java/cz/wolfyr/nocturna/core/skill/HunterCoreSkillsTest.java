@@ -25,7 +25,7 @@ class HunterCoreSkillsTest {
 
     @Test
     void registersSixCoreTier1And2AbilitiesWithCorrectCostsAndParents() {
-        assertEquals(10, HunterSkills.getAll().size());
+        assertEquals(14, HunterSkills.getAll().size());
 
         AbilityDefinition a01 = HunterSkills.get(HunterSkills.WEAPON_COATINGS).orElseThrow();
         assertEquals(AbilityBranch.ATTACK, a01.branch());

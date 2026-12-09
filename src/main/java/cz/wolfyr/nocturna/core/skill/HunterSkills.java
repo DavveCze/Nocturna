@@ -40,6 +40,17 @@ public final class HunterSkills {
     public static final Identifier CONDITIONING = id("conditioning");
     public static final Identifier POISON_TOLERANCE = id("poison_tolerance");
 
+    // --- Defense / Tank Specialization (Tier 3-6) ---
+    public static final String GROUP_DEFENSE_TANK = "defense_tank";
+    public static final String GROUP_DEFENSE_DEFENDER = "defense_defender";
+
+    public static final Identifier TOUGH = id("tough");
+    public static final Identifier BLAST_PADDING = id("blast_padding");
+    public static final Identifier BRACED_STANCE = id("braced_stance");
+    public static final Identifier IRON_WILL = id("iron_will");
+    /** Internal timer ID for Iron Will active buff duration (not a purchasable skill). */
+    public static final Identifier IRON_WILL_TIMER = id("iron_will_timer");
+
     // --- Support Branch (Tier 1-2) ---
     public static final Identifier FIELD_PREPARATION = id("field_preparation");
     public static final Identifier EFFICIENT_SUPPLIES = id("efficient_supplies");
@@ -77,6 +88,20 @@ public final class HunterSkills {
         registerAbility(new AbilityDefinition(
                 POISON_TOLERANCE, AbilityBranch.DEFENSE, AbilityType.PASSIVE, 2, List.of(CONDITIONING), 1, 2));
 
+        // Defense / Tank Specialization (T3 = 2 SP, T4 = 3 SP, T5 = 3 SP, T6 = 5 SP)
+        registerAbility(new AbilityDefinition(
+                TOUGH, AbilityBranch.DEFENSE, AbilityType.PASSIVE, 2, List.of(POISON_TOLERANCE), -1, 3,
+                Optional.of(GROUP_DEFENSE_TANK), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                BLAST_PADDING, AbilityBranch.DEFENSE, AbilityType.PASSIVE, 3, List.of(TOUGH), -1, 4,
+                Optional.of(GROUP_DEFENSE_TANK), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                BRACED_STANCE, AbilityBranch.DEFENSE, AbilityType.PASSIVE, 3, List.of(BLAST_PADDING), -1, 5,
+                Optional.of(GROUP_DEFENSE_TANK), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                IRON_WILL, AbilityBranch.DEFENSE, AbilityType.ACTIVE, 5, List.of(BRACED_STANCE), -1, 6,
+                Optional.of(GROUP_DEFENSE_TANK), ParentRequirement.ALL));
+
         // Support (T1 = 1 SP, T2 = 2 SP)
         registerAbility(new AbilityDefinition(
                 FIELD_PREPARATION, AbilityBranch.SUPPORT, AbilityType.PASSIVE, 1, List.of(), 2, 1));
@@ -86,11 +111,13 @@ public final class HunterSkills {
 
     public static final List<Identifier> CYCLABLE_ACTIVE_ABILITIES = List.of(
             BOMBAHAWK,
-            BERSERK
+            BERSERK,
+            IRON_WILL
     );
 
     public static final Set<Set<String>> MUTUALLY_EXCLUSIVE_GROUP_SETS = Set.of(
-            Set.of(GROUP_ATTACK_HEAVY, GROUP_ATTACK_LIGHT, GROUP_ATTACK_MARKSMAN)
+            Set.of(GROUP_ATTACK_HEAVY, GROUP_ATTACK_LIGHT, GROUP_ATTACK_MARKSMAN),
+            Set.of(GROUP_DEFENSE_TANK, GROUP_DEFENSE_DEFENDER)
     );
 
     private static final ArchetypeSkillTree TREE = ArchetypeSkillTree.builder(NocturnaConstants.ARCHETYPE_HUNTER)
@@ -100,9 +127,10 @@ public final class HunterSkills {
             .mutuallyExclusiveGroupSets(MUTUALLY_EXCLUSIVE_GROUP_SETS)
             .activeHandler(BOMBAHAWK, SkillService::applyBombahawk)
             .activeHandler(BERSERK, SkillService::applyBerserk)
+            .activeHandler(IRON_WILL, SkillService::applyIronWill)
             .passiveModifierHandler(SkillService::applyHunterPassiveModifiers)
             .clearModifiersHandler(SkillService::clearHunterPassiveModifiers)
-            .passiveTickHandler(player -> { })
+            .passiveTickHandler(SkillService::tickHunterPassiveEffects)
             .build();
 
     private static volatile boolean registered = false;

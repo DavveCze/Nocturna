@@ -54,11 +54,11 @@ class HunterHeavySpecializationTest {
     @Test
     void attackHeavyGroupIsConfiguredAndMutuallyExclusiveWithLightAndMarksman() {
         var tree = HunterSkills.getTree();
-        assertEquals(Set.of(Set.of(
+        assertTrue(tree.getMutuallyExclusiveGroupSets().contains(Set.of(
                 HunterSkills.GROUP_ATTACK_HEAVY,
                 HunterSkills.GROUP_ATTACK_LIGHT,
                 HunterSkills.GROUP_ATTACK_MARKSMAN
-        )), tree.getMutuallyExclusiveGroupSets());
+        )));
 
         assertTrue(tree.areGroupsConflicting(HunterSkills.GROUP_ATTACK_HEAVY, HunterSkills.GROUP_ATTACK_LIGHT));
         assertTrue(tree.areGroupsConflicting(HunterSkills.GROUP_ATTACK_HEAVY, HunterSkills.GROUP_ATTACK_MARKSMAN));

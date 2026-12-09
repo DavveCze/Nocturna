@@ -522,23 +522,52 @@ public final class SkillService {
     public static final double BOMBAHAWK_RADIUS = 3.0D;
     public static final float BOMBAHAWK_DAMAGE_CAP = 8.0F;
 
+    public static final Identifier MODIFIER_HUNTER_TOUGH_ARMOR =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_tough_armor");
+    public static final double HUNTER_TOUGH_ARMOR_PER_PIECE = 1.0D;
+    public static final double HUNTER_TOUGH_ARMOR_CAP = 4.0D;
+
+    public static final float HUNTER_BLAST_PADDING_MULTIPLIER = 0.60F; // 40% reduction, never 100% immunity
+
+    public static final Identifier MODIFIER_HUNTER_BRACED_KNOCKBACK =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_braced_knockback");
+    public static final Identifier MODIFIER_HUNTER_BRACED_SPEED =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_braced_speed");
+    public static final double HUNTER_BRACED_KNOCKBACK_BONUS = 0.50D;
+    public static final double HUNTER_BRACED_SPEED_PENALTY = -0.15D;
+
+    public static final Identifier MODIFIER_IRON_WILL_KNOCKBACK =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_iron_will_knockback");
+    public static final int IRON_WILL_DURATION_TICKS = 160; // 8 seconds
+    public static final int IRON_WILL_COOLDOWN_TICKS = 1200; // 60 seconds
+    public static final float IRON_WILL_DAMAGE_MULTIPLIER = 0.65F; // 35% reduction, not invulnerability
+    public static final double IRON_WILL_KNOCKBACK_BONUS = 0.50D;
+
     /**
      * Applies or removes hunter-owned passive attribute modifiers for a player.
      */
     public static void applyHunterPassiveModifiers(ServerPlayer player) {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
-        boolean conditioningActive = trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)
-                && prog.hasAbility(HunterSkills.CONDITIONING);
+        boolean isHunter = trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER);
+        boolean conditioningActive = isHunter && prog.hasAbility(HunterSkills.CONDITIONING);
         applyOrRemoveModifier(
                 player.getAttribute(Attributes.MAX_HEALTH),
                 MODIFIER_HUNTER_CONDITIONING_HEALTH,
                 conditioningActive ? HUNTER_CONDITIONING_HEALTH_BONUS : 0.0D
         );
+
+        boolean toughActive = isHunter && prog.hasAbility(HunterSkills.TOUGH);
+        int equippedArmorPieces = countEquippedArmorPieces(player);
+        applyOrRemoveModifier(
+                player.getAttribute(Attributes.ARMOR),
+                MODIFIER_HUNTER_TOUGH_ARMOR,
+                computeToughArmorBonus(equippedArmorPieces, toughActive)
+        );
     }
 
     /**
-     * Clears all hunter-owned passive attribute modifiers from a player.
+     * Clears all hunter-owned passive and active attribute modifiers from a player.
      * Ensures clean removal on exit, respec, logout, respawn, and death.
      */
     public static void clearHunterPassiveModifiers(ServerPlayer player) {
@@ -546,7 +575,126 @@ public final class SkillService {
         if (maxHealth != null) {
             maxHealth.removeModifier(MODIFIER_HUNTER_CONDITIONING_HEALTH);
         }
+        AttributeInstance armor = player.getAttribute(Attributes.ARMOR);
+        if (armor != null) {
+            armor.removeModifier(MODIFIER_HUNTER_TOUGH_ARMOR);
+        }
+        removeBracedStanceModifiers(player);
+        removeIronWillModifiers(player);
         removeBerserkModifiers(player);
+    }
+
+    public static void tickHunterPassiveEffects(ServerPlayer player) {
+        if (player.level().isClientSide()) {
+            return;
+        }
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        boolean isHunter = trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER);
+
+        // Refresh equipment-dependent Tough armor bonus
+        boolean toughActive = isHunter && prog.hasAbility(HunterSkills.TOUGH);
+        applyOrRemoveModifier(
+                player.getAttribute(Attributes.ARMOR),
+                MODIFIER_HUNTER_TOUGH_ARMOR,
+                computeToughArmorBonus(countEquippedArmorPieces(player), toughActive)
+        );
+
+        // Braced Stance (D05): active only while crouching/sneaking and not sprinting
+        boolean braced = isBracedStanceActive(
+                isHunter,
+                prog.hasAbility(HunterSkills.BRACED_STANCE),
+                player.isCrouching(),
+                player.isSprinting()
+        );
+        applyOrRemoveModifier(
+                player.getAttribute(Attributes.KNOCKBACK_RESISTANCE),
+                MODIFIER_HUNTER_BRACED_KNOCKBACK,
+                braced ? HUNTER_BRACED_KNOCKBACK_BONUS : 0.0D
+        );
+        applyTempMultipliedModifier(
+                player.getAttribute(Attributes.MOVEMENT_SPEED),
+                MODIFIER_HUNTER_BRACED_SPEED,
+                braced ? HUNTER_BRACED_SPEED_PENALTY : 0.0D
+        );
+    }
+
+    public static double computeToughArmorBonus(int equippedArmorPieces, boolean hasTough) {
+        if (!hasTough || equippedArmorPieces <= 0) {
+            return 0.0D;
+        }
+        return Math.min(HUNTER_TOUGH_ARMOR_CAP, equippedArmorPieces * HUNTER_TOUGH_ARMOR_PER_PIECE);
+    }
+
+    private static int countEquippedArmorPieces(ServerPlayer player) {
+        int count = 0;
+        for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{
+                net.minecraft.world.entity.EquipmentSlot.HEAD,
+                net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS,
+                net.minecraft.world.entity.EquipmentSlot.FEET
+        }) {
+            if (!player.getItemBySlot(slot).isEmpty()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public static float applyHunterBlastPadding(float damage, boolean hasBlastPadding) {
+        if (damage <= 0.0F || !hasBlastPadding) {
+            return damage;
+        }
+        return damage * HUNTER_BLAST_PADDING_MULTIPLIER;
+    }
+
+    public static boolean isBracedStanceActive(boolean isHunter, boolean hasBracedStance, boolean isCrouching, boolean isSprinting) {
+        return isHunter && hasBracedStance && isCrouching && !isSprinting;
+    }
+
+    public static float applyIronWillDamageReduction(float damage, boolean ironWillActive) {
+        if (damage <= 0.0F || !ironWillActive) {
+            return damage;
+        }
+        return damage * IRON_WILL_DAMAGE_MULTIPLIER;
+    }
+
+    public static void applyIronWill(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        removeIronWillModifiers(player);
+        AttributeInstance kb = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kb != null) {
+            kb.addTransientModifier(new AttributeModifier(
+                    MODIFIER_IRON_WILL_KNOCKBACK,
+                    IRON_WILL_KNOCKBACK_BONUS,
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
+        }
+
+        PlayerProgression updated = prog
+                .setCooldown(HunterSkills.IRON_WILL, IRON_WILL_COOLDOWN_TICKS)
+                .setCooldown(HunterSkills.IRON_WILL_TIMER, IRON_WILL_DURATION_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.iron_will_activated"), true);
+    }
+
+    public static void removeBracedStanceModifiers(LivingEntity entity) {
+        AttributeInstance kb = entity.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kb != null) {
+            kb.removeModifier(MODIFIER_HUNTER_BRACED_KNOCKBACK);
+        }
+        AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.removeModifier(MODIFIER_HUNTER_BRACED_SPEED);
+        }
+    }
+
+    public static void removeIronWillModifiers(LivingEntity entity) {
+        AttributeInstance kb = entity.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kb != null) {
+            kb.removeModifier(MODIFIER_IRON_WILL_KNOCKBACK);
+        }
     }
 
     /**
