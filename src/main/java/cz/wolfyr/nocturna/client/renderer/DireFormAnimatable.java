@@ -11,6 +11,10 @@ import com.geckolib.animation.object.PlayState;
 import com.geckolib.constant.DataTickets;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+
 /**
  * GeckoLib 5 GeoAnimatable for Werewolf Dire Form.
  *
@@ -43,7 +47,13 @@ public class DireFormAnimatable implements GeoAnimatable {
     public static final RawAnimation ATTACK_PAW_ANIM  = RawAnimation.begin().thenPlay("animation.werewolf_beast.attack_paw");
     public static final RawAnimation ATTACK_BITE_ANIM = RawAnimation.begin().thenPlay("animation.werewolf_beast.attack_bite");
 
+    /** Active GeckoLib animation durations in ticks (20 TPS): attack_paw=0.52s (11t), attack_bite=0.50s (10t). */
+    public static final int ATTACK_PAW_DURATION_TICKS = 11;
+    public static final int ATTACK_BITE_DURATION_TICKS = 10;
+
     private final AnimatableInstanceCache cache = new SingletonAnimatableInstanceCache(this);
+    private final Map<AnimationController<?>, Integer> lastAttackTriggerSeq =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
@@ -54,16 +64,7 @@ public class DireFormAnimatable implements GeoAnimatable {
         //   • Smooths the math.sin arm oscillations of idle when switching to
         //     walk/run/sneak which have keyframe-based arm poses.
         controllers.add(
-            new AnimationController<DireFormAnimatable>("movement", 5, state -> {
-                RawAnimation anim = resolveMovementAnimation(
-                        Boolean.TRUE.equals(state.getData(DireFormRenderer.IS_DEAD)),
-                        Boolean.TRUE.equals(state.getData(DataTickets.IS_CROUCHING)),
-                        Boolean.TRUE.equals(state.getData(DataTickets.SPRINTING)),
-                        state.isMoving(),
-                        Boolean.TRUE.equals(state.getData(DireFormRenderer.IS_AWARE))
-                );
-                return anim != null ? state.setAndContinue(anim) : PlayState.STOP;
-            })
+            new AnimationController<DireFormAnimatable>("movement", 5, this::handleMovementState)
             .setOverrideEasingType(EasingType.EASE_OUT_QUAD)
         );
 
@@ -86,19 +87,46 @@ public class DireFormAnimatable implements GeoAnimatable {
         );
 
         // ── Layer 3: Attack (topmost layer) ─────────────────────────────────────
-        // 5 transition ticks: gives enough time to blend away from the idle arm
-        // math.sin oscillation without feeling sluggish during combat.
+        // 2 transition ticks (0.1 s): responds immediately without eating the
+        // wind-up while still smoothing idle's math.sin arm oscillation.
         // Standing → claw swipe (paws); Crouching → biting lunge (jaws).
+        // Driven by DireFormRenderer's per-entity attack timer so the full one-shot
+        // completes even after Vanilla's ~6-tick swing flag drops to false.
         controllers.add(
-            new AnimationController<DireFormAnimatable>("attack", 5, state -> {
-                RawAnimation anim = resolveAttackAnimation(
-                        Boolean.TRUE.equals(state.getData(DireFormRenderer.IS_DEAD)),
-                        Boolean.TRUE.equals(state.getData(DataTickets.SWINGING_ARM)),
-                        Boolean.TRUE.equals(state.getData(DataTickets.IS_CROUCHING))
-                );
-                return anim != null ? state.setAndContinue(anim) : PlayState.STOP;
-            })
+            new AnimationController<DireFormAnimatable>("attack", 2, this::handleAttackState)
         );
+    }
+
+    public PlayState handleMovementState(com.geckolib.animation.state.AnimationTest<DireFormAnimatable> state) {
+        RawAnimation anim = resolveMovementAnimation(
+                Boolean.TRUE.equals(state.getData(DireFormRenderer.IS_DEAD)),
+                Boolean.TRUE.equals(state.getData(DataTickets.IS_CROUCHING)),
+                Boolean.TRUE.equals(state.getData(DataTickets.SPRINTING)),
+                state.isMoving(),
+                Boolean.TRUE.equals(state.getData(DireFormRenderer.IS_AWARE))
+        );
+        return anim != null ? state.setAndContinue(anim) : PlayState.STOP;
+    }
+
+    public PlayState handleAttackState(com.geckolib.animation.state.AnimationTest<DireFormAnimatable> state) {
+        boolean isDead = Boolean.TRUE.equals(state.getData(DireFormRenderer.IS_DEAD));
+        boolean isAttacking = Boolean.TRUE.equals(state.getData(DataTickets.SWINGING_ARM));
+        boolean isBite = state.hasData(DireFormRenderer.ATTACK_IS_BITE)
+                ? Boolean.TRUE.equals(state.getData(DireFormRenderer.ATTACK_IS_BITE))
+                : Boolean.TRUE.equals(state.getData(DataTickets.IS_CROUCHING));
+        RawAnimation anim = resolveAttackAnimation(isDead, isAttacking, isBite);
+        if (anim == null) {
+            this.lastAttackTriggerSeq.remove(state.controller());
+            return PlayState.STOP;
+        }
+        Integer seq = state.getData(DireFormRenderer.ATTACK_TRIGGER_SEQ);
+        if (seq != null) {
+            Integer prevSeq = this.lastAttackTriggerSeq.put(state.controller(), seq);
+            if (prevSeq != null && !prevSeq.equals(seq)) {
+                state.controller().reset();
+            }
+        }
+        return state.setAndContinue(anim);
     }
 
     public static @Nullable RawAnimation resolveMovementAnimation(
@@ -131,6 +159,10 @@ public class DireFormAnimatable implements GeoAnimatable {
             return null;
         }
         return HOWL_ANIM;
+    }
+
+    public static int attackDurationTicks(boolean isCrouching) {
+        return isCrouching ? ATTACK_BITE_DURATION_TICKS : ATTACK_PAW_DURATION_TICKS;
     }
 
     public static @Nullable RawAnimation resolveAttackAnimation(

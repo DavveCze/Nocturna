@@ -1,5 +1,11 @@
 package cz.wolfyr.nocturna;
 
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.constant.DataTickets;
+import com.geckolib.renderer.base.GeoRenderState;
 import cz.wolfyr.nocturna.client.renderer.DireFormAnimatable;
 import cz.wolfyr.nocturna.client.renderer.DireFormRenderer;
 import cz.wolfyr.nocturna.core.entity.WildWerewolfRules;
@@ -103,5 +109,111 @@ class Phase21BWerewolfPolishTest {
         // Living entity still switches normally
         assertFalse(WildWerewolfRules.resolveTickDireForm(true, false, true, true, 6000L, 4, false, false));
         assertTrue(WildWerewolfRules.resolveTickDireForm(true, false, false, true, 18000L, 0, false, false));
+    }
+
+    @Test
+    @DisplayName("DireForm attack state persists for full animation duration after Vanilla swing ends and re-triggers cleanly")
+    void testAttackDurationAndRetrigger() {
+        final int entityId = 9001;
+        DireFormRenderer.clearEntityState(entityId);
+        try {
+            // Standing paw swipe: 11 ticks (0.52s)
+            DireFormRenderer.AttackSnapshot start = DireFormRenderer.updateAttackState(entityId, false, 0.2F, false);
+            assertTrue(start.active());
+            assertFalse(start.bite());
+            assertEquals(1, start.triggerSeq());
+
+            // Simulate Vanilla swing active for 5 more ticks (total 6 ticks)
+            for (int t = 1; t <= 5; t++) {
+                DireFormRenderer.tickActiveAttacks();
+                DireFormRenderer.AttackSnapshot snap = DireFormRenderer.updateAttackState(entityId, false, 0.2F + t * 0.15F, false);
+                assertTrue(snap.active());
+                assertEquals(1, snap.triggerSeq(), "Same swing must not increment trigger sequence");
+            }
+
+            // Vanilla swing drops to 0.0F at tick 6, but attack_paw (11 ticks) must stay active for ticks 6..10
+            for (int t = 6; t < DireFormAnimatable.ATTACK_PAW_DURATION_TICKS; t++) {
+                DireFormRenderer.tickActiveAttacks();
+                DireFormRenderer.AttackSnapshot snap = DireFormRenderer.updateAttackState(entityId, false, 0.0F, false);
+                assertTrue(snap.active(), "Attack must stay active at tick " + t + " after swing flag ends");
+            }
+
+            // After 11th tick, attack finishes
+            DireFormRenderer.tickActiveAttacks();
+            DireFormRenderer.AttackSnapshot finished = DireFormRenderer.updateAttackState(entityId, false, 0.0F, false);
+            assertFalse(finished.active());
+
+            // Rapid re-trigger while crouching (attack_bite: 10 ticks)
+            DireFormRenderer.AttackSnapshot biteStart = DireFormRenderer.updateAttackState(entityId, false, 0.15F, true);
+            assertTrue(biteStart.active());
+            assertTrue(biteStart.bite());
+            assertEquals(1, biteStart.triggerSeq());
+
+            DireFormRenderer.tickActiveAttacks();
+            DireFormRenderer.tickActiveAttacks();
+            // New swing while previous is still running (attackTime drops from 0.45F -> 0.1F)
+            DireFormRenderer.updateAttackState(entityId, false, 0.45F, true);
+            DireFormRenderer.AttackSnapshot retriggered = DireFormRenderer.updateAttackState(entityId, false, 0.10F, true);
+            assertTrue(retriggered.active());
+            assertEquals(2, retriggered.triggerSeq());
+
+            // Full 10 ticks remain after re-trigger
+            for (int t = 1; t < DireFormAnimatable.ATTACK_BITE_DURATION_TICKS; t++) {
+                DireFormRenderer.tickActiveAttacks();
+                assertTrue(DireFormRenderer.updateAttackState(entityId, false, 0.0F, true).active());
+            }
+            DireFormRenderer.tickActiveAttacks();
+            assertFalse(DireFormRenderer.updateAttackState(entityId, false, 0.0F, true).active());
+        } finally {
+            DireFormRenderer.clearEntityState(entityId);
+        }
+    }
+
+    @Test
+    @DisplayName("DireFormAnimatable layers crouch movement (sneak/sneak_walk) with attack_bite simultaneously and uses fast attack transition")
+    @SuppressWarnings("unchecked")
+    void testCrouchAndAttackLayering() {
+        DireFormAnimatable animatable = new DireFormAnimatable();
+        AnimatableManager<DireFormAnimatable> manager = animatable.getAnimatableInstanceCache().getManagerForId(42L);
+        AnimationController<DireFormAnimatable> movement =
+                (AnimationController<DireFormAnimatable>) manager.getAnimationControllers().get("movement");
+        AnimationController<DireFormAnimatable> attack =
+                (AnimationController<DireFormAnimatable>) manager.getAnimationControllers().get("attack");
+
+        assertTrue(attack.getTransitionTicks() <= 2, "Attack controller transitionTicks must be <= 2 for immediate wind-up");
+
+        GeoRenderState.Impl renderState = new GeoRenderState.Impl();
+        renderState.addGeckolibData(DireFormRenderer.IS_DEAD, false);
+        renderState.addGeckolibData(DataTickets.IS_CROUCHING, true);
+        renderState.addGeckolibData(DataTickets.SPRINTING, false);
+        renderState.addGeckolibData(DataTickets.IS_MOVING, false);
+        renderState.addGeckolibData(DireFormRenderer.IS_AWARE, false);
+        renderState.addGeckolibData(DataTickets.SWINGING_ARM, true);
+        renderState.addGeckolibData(DireFormRenderer.ATTACK_IS_BITE, true);
+        renderState.addGeckolibData(DireFormRenderer.ATTACK_TRIGGER_SEQ, 1);
+
+        // Stationary crouch + bite
+        assertEquals(PlayState.CONTINUE, animatable.handleMovementState(new AnimationTest<>(animatable, renderState, manager, movement)));
+        assertEquals(DireFormAnimatable.SNEAK_ANIM, movement.getCurrentRawAnimation());
+        assertEquals(PlayState.CONTINUE, animatable.handleAttackState(new AnimationTest<>(animatable, renderState, manager, attack)));
+        assertEquals(DireFormAnimatable.ATTACK_BITE_ANIM, attack.getCurrentRawAnimation());
+
+        // Moving crouch + bite
+        renderState.addGeckolibData(DataTickets.IS_MOVING, true);
+        assertEquals(PlayState.CONTINUE, animatable.handleMovementState(new AnimationTest<>(animatable, renderState, manager, movement)));
+        assertEquals(DireFormAnimatable.SNEAK_WALK_ANIM, movement.getCurrentRawAnimation());
+        assertEquals(PlayState.CONTINUE, animatable.handleAttackState(new AnimationTest<>(animatable, renderState, manager, attack)));
+        assertEquals(DireFormAnimatable.ATTACK_BITE_ANIM, attack.getCurrentRawAnimation());
+
+        // Re-triggering attack resets controller cleanly while keeping ATTACK_BITE_ANIM
+        renderState.addGeckolibData(DireFormRenderer.ATTACK_TRIGGER_SEQ, 2);
+        assertEquals(PlayState.CONTINUE, animatable.handleAttackState(new AnimationTest<>(animatable, renderState, manager, attack)));
+        assertEquals(DireFormAnimatable.ATTACK_BITE_ANIM, attack.getCurrentRawAnimation());
+
+        // Ending attack stops attack layer without stopping crouch movement layer
+        renderState.addGeckolibData(DataTickets.SWINGING_ARM, false);
+        assertEquals(PlayState.STOP, animatable.handleAttackState(new AnimationTest<>(animatable, renderState, manager, attack)));
+        assertEquals(PlayState.CONTINUE, animatable.handleMovementState(new AnimationTest<>(animatable, renderState, manager, movement)));
+        assertEquals(DireFormAnimatable.SNEAK_WALK_ANIM, movement.getCurrentRawAnimation());
     }
 }

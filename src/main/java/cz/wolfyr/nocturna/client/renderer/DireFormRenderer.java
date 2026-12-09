@@ -39,6 +39,8 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
     public static final DataTicket<Boolean> IS_AWARE = DataTicket.create("is_aware", Boolean.class);
     public static final DataTicket<Boolean> IS_HOWLING = DataTicket.create("is_howling", Boolean.class);
     public static final DataTicket<Boolean> IS_DEAD = DataTicket.create("dire_is_dead", Boolean.class);
+    public static final DataTicket<Boolean> ATTACK_IS_BITE = DataTicket.create("dire_attack_is_bite", Boolean.class);
+    public static final DataTicket<Integer> ATTACK_TRIGGER_SEQ = DataTicket.create("dire_attack_trigger_seq", Integer.class);
     public static final DataTicket<Identifier> PATTERN_TEXTURE = DataTicket.create("dire_pattern_texture", Identifier.class);
     public static final DataTicket<Identifier> EYES_TEXTURE = DataTicket.create("dire_eyes_texture", Identifier.class);
     public static final DataTicket<Integer> PATTERN_TINT = DataTicket.create("dire_pattern_tint", Integer.class);
@@ -102,6 +104,19 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
 
     private static final Map<Integer, Integer> activeHowls = new ConcurrentHashMap<>();
     private static final Map<Integer, Integer> activeAware = new ConcurrentHashMap<>();
+    private static final Map<Integer, AttackState> activeAttacks = new ConcurrentHashMap<>();
+
+    public record AttackSnapshot(boolean active, boolean bite, int triggerSeq) {
+        public static final AttackSnapshot INACTIVE = new AttackSnapshot(false, false, 0);
+    }
+
+    private static final class AttackState {
+        int remainingTicks;
+        boolean bite;
+        boolean wasSwinging;
+        float lastAttackTime;
+        int triggerSeq;
+    }
     private static final ThreadLocal<@Nullable Identifier> FUR_OVERRIDE = new ThreadLocal<>();
     private static final ThreadLocal<WildWerewolfRules.@Nullable WerewolfVariant> VARIANT_OVERRIDE = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> PALE_TONED_OVERRIDE = new ThreadLocal<>();
@@ -135,9 +150,61 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
         activeAware.values().removeIf(ticks -> ticks <= 0);
     }
 
+    public static AttackSnapshot updateAttackState(int entityId, boolean isDead, float attackTime, boolean isCrouching) {
+        if (isDead) {
+            activeAttacks.remove(entityId);
+            return AttackSnapshot.INACTIVE;
+        }
+        boolean swingingNow = Float.isFinite(attackTime) && attackTime > 0.0F;
+        AttackState updated = activeAttacks.compute(entityId, (id, current) -> {
+            if (!swingingNow) {
+                if (current == null) {
+                    return null;
+                }
+                current.wasSwinging = false;
+                current.lastAttackTime = 0.0F;
+                return current.remainingTicks <= 0 ? null : current;
+            }
+            if (current == null) {
+                AttackState next = new AttackState();
+                next.remainingTicks = DireFormAnimatable.attackDurationTicks(isCrouching);
+                next.bite = isCrouching;
+                next.wasSwinging = true;
+                next.lastAttackTime = attackTime;
+                next.triggerSeq = 1;
+                return next;
+            }
+            boolean risingEdge = !current.wasSwinging || attackTime < current.lastAttackTime;
+            if (risingEdge) {
+                current.remainingTicks = DireFormAnimatable.attackDurationTicks(isCrouching);
+                current.bite = isCrouching;
+                current.triggerSeq++;
+            }
+            current.wasSwinging = true;
+            current.lastAttackTime = attackTime;
+            return current;
+        });
+        if (updated != null && updated.remainingTicks > 0) {
+            return new AttackSnapshot(true, updated.bite, updated.triggerSeq);
+        }
+        return AttackSnapshot.INACTIVE;
+    }
+
+    public static void tickActiveAttacks() {
+        for (Integer entityId : activeAttacks.keySet()) {
+            activeAttacks.computeIfPresent(entityId, (id, state) -> {
+                if (state.remainingTicks > 0) {
+                    state.remainingTicks--;
+                }
+                return (state.remainingTicks <= 0 && !state.wasSwinging) ? null : state;
+            });
+        }
+    }
+
     public static void clearEntityState(int entityId) {
         activeHowls.remove(entityId);
         activeAware.remove(entityId);
+        activeAttacks.remove(entityId);
     }
 
     public static Identifier furTextureForVariant(WildWerewolfRules.WerewolfVariant variant) {
@@ -245,12 +312,14 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
         withRenderLayer(new TextureLayerGeoLayer<>(this, TEETH_TEXTURE, RenderTypes::entityCutout) {
             @Override
             public void submitRenderTask(RenderPassInfo<GeoRenderState.Impl> renderPassInfo, SubmitNodeCollector submitNodeCollector) {
-                int previousColor = renderPassInfo.renderColor();
-                renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, 0xFFFFFFFF);
-                try {
-                    super.submitRenderTask(renderPassInfo, submitNodeCollector);
-                } finally {
-                    renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, previousColor);
+                if (Minecraft.getInstance().getResourceManager().getResource(TEETH_TEXTURE).isPresent()) {
+                    int previousColor = renderPassInfo.renderColor();
+                    renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, 0xFFFFFFFF);
+                    try {
+                        super.submitRenderTask(renderPassInfo, submitNodeCollector);
+                    } finally {
+                        renderPassInfo.renderState().addGeckolibData(DataTickets.RENDER_COLOR, previousColor);
+                    }
                 }
             }
         });
@@ -335,7 +404,10 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
             boolean isDead = !isPreview && isDeadState(state.deathTime);
             boolean isMoving = !isPreview && !isDead && state.walkAnimationSpeed > 0.05F;
             boolean isCrouching = !isPreview && !isDead && state.hasPose(Pose.CROUCHING);
-            boolean isAttacking = !isPreview && !isDead && state.attackTime > 0.0F;
+            AttackSnapshot attackSnapshot = isPreview
+                    ? AttackSnapshot.INACTIVE
+                    : updateAttackState((int) state.id, isDead, state.attackTime, isCrouching);
+            boolean isAttacking = attackSnapshot.active();
             boolean isHowling = !isPreview && !isDead && activeHowls.getOrDefault((int) state.id, 0) > 0;
             boolean isAware = !isPreview && !isDead && activeAware.getOrDefault((int) state.id, 0) > 0;
             boolean isSprinting = false;
@@ -354,6 +426,8 @@ public class DireFormRenderer extends GeoObjectRenderer<DireFormAnimatable, Avat
             renderState.addGeckolibData(DataTickets.SPRINTING, isSprinting);
             renderState.addGeckolibData(DataTickets.IS_CROUCHING, isCrouching);
             renderState.addGeckolibData(DataTickets.SWINGING_ARM, isAttacking);
+            renderState.addGeckolibData(ATTACK_IS_BITE, attackSnapshot.bite());
+            renderState.addGeckolibData(ATTACK_TRIGGER_SEQ, attackSnapshot.triggerSeq());
             renderState.addGeckolibData(DataTickets.ENTITY_BODY_YAW, state.bodyRot);
             renderState.addGeckolibData(DataTickets.ENTITY_YAW, state.yRot);
             renderState.addGeckolibData(DataTickets.ENTITY_PITCH, state.xRot);

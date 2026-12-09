@@ -84,6 +84,7 @@ public final class ClientForgeEvents {
     public static void onClientTick(ClientTickEvent.Post event) {
         DireFormRenderer.tickActiveHowls();
         DireFormRenderer.tickActiveAware();
+        DireFormRenderer.tickActiveAttacks();
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
