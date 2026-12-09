@@ -814,10 +814,12 @@ public final class CommonPlayerEvents {
         int activeTimerBefore = prog.getCooldown(WerewolfSkills.BESTIAL_RAGE_TIMER);
         int hyperBefore = prog.getCooldown(WerewolfSkills.HYPER_ARMOR_TIMER);
         int survivalSpeedBefore = prog.getCooldown(WerewolfSkills.SURVIVAL_INSTINCT_SPEED_TIMER);
+        int berserkBefore = prog.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.BERSERK_TIMER);
         PlayerProgression ticked = prog.tickCooldowns();
         int activeTimerAfter = ticked.getCooldown(WerewolfSkills.BESTIAL_RAGE_TIMER);
         int hyperAfter = ticked.getCooldown(WerewolfSkills.HYPER_ARMOR_TIMER);
         int survivalSpeedAfter = ticked.getCooldown(WerewolfSkills.SURVIVAL_INSTINCT_SPEED_TIMER);
+        int berserkAfter = ticked.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.BERSERK_TIMER);
 
         // Remove transient modifiers when active duration expires
         if (activeTimerBefore > 0 && activeTimerAfter == 0) {
@@ -828,6 +830,9 @@ public final class CommonPlayerEvents {
         }
         if (survivalSpeedBefore > 0 && survivalSpeedAfter == 0) {
             SkillService.removeSurvivalInstinctModifiers(player);
+        }
+        if (berserkBefore > 0 && berserkAfter == 0) {
+            SkillService.removeBerserkModifiers(player);
         }
 
         player.setData(ModAttachments.PROGRESSION, ticked);
@@ -853,14 +858,19 @@ public final class CommonPlayerEvents {
                 : attackingWeapon.get(cz.wolfyr.nocturna.core.item.ModDataComponents.WEAPON_COATING.get());
 
         boolean hasHunterArms = false;
+        boolean hasWeightedStrike = false;
         boolean isHunterWeapon = !attackingWeapon.isEmpty()
                 && (attackingWeapon.getItem() instanceof cz.wolfyr.nocturna.core.item.DaggerItem
                 || attackingWeapon.getItem() instanceof net.minecraft.world.item.CrossbowItem);
+        boolean isHeavyWeapon = isHeavyHunterWeapon(attackingWeapon);
+        float attackStrengthScale = 0.0F;
         if (source.getEntity() instanceof ServerPlayer attacker) {
+            attackStrengthScale = attacker.getAttackStrengthScale(0.5F);
             PlayerTransformation attackerTrans = attacker.getData(ModAttachments.TRANSFORMATION);
             if (attackerTrans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)) {
-                hasHunterArms = attacker.getData(ModAttachments.PROGRESSION)
-                        .hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.HUNTER_ARMS);
+                PlayerProgression attackerProg = attacker.getData(ModAttachments.PROGRESSION);
+                hasHunterArms = attackerProg.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.HUNTER_ARMS);
+                hasWeightedStrike = attackerProg.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.WEIGHTED_STRIKE);
             }
         }
 
@@ -871,7 +881,10 @@ public final class CommonPlayerEvents {
                     weaponIsSilver,
                     coating,
                     hasHunterArms,
-                    isHunterWeapon
+                    isHunterWeapon,
+                    hasWeightedStrike,
+                    isHeavyWeapon,
+                    attackStrengthScale
             );
             if (resolved != event.getAmount()) {
                 event.setAmount(resolved);
@@ -1020,5 +1033,22 @@ public final class CommonPlayerEvents {
             }
             event.setCanceled(true);
         }
+    }
+
+    private static boolean isHeavyHunterWeapon(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        var item = stack.getItem();
+        return item == cz.wolfyr.nocturna.core.item.ModItems.IRON_TWO_HANDED_SWORD.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.SILVER_TWO_HANDED_SWORD.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.IRON_WIDE_SWORD.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.SILVER_WIDE_SWORD.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.IRON_NODACHI.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.SILVER_NODACHI.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.IRON_DOUBLE_AXE.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.SILVER_DOUBLE_AXE.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.IRON_WAR_HAMMER.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.SILVER_WAR_HAMMER.get();
     }
 }

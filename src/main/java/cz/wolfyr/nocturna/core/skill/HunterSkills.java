@@ -4,11 +4,11 @@ import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.resources.Identifier;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Skill tree definition for the Hunter archetype.
@@ -23,6 +23,18 @@ public final class HunterSkills {
     // --- Attack Branch (Tier 1-2) ---
     public static final Identifier WEAPON_COATINGS = id("weapon_coatings");
     public static final Identifier HUNTER_ARMS = id("hunter_arms");
+
+    // --- Attack / Heavy Specialization (Tier 3-6) ---
+    public static final String GROUP_ATTACK_HEAVY = "attack_heavy";
+    public static final String GROUP_ATTACK_LIGHT = "attack_light";
+    public static final String GROUP_ATTACK_MARKSMAN = "attack_marksman";
+
+    public static final Identifier HEAVY_WEAPONS = id("heavy_weapons");
+    public static final Identifier WEIGHTED_STRIKE = id("weighted_strike");
+    public static final Identifier BOMBAHAWK = id("bombahawk");
+    public static final Identifier BERSERK = id("berserk");
+    /** Internal timer ID for Berserk active buff duration (not a purchasable skill). */
+    public static final Identifier BERSERK_TIMER = id("berserk_timer");
 
     // --- Defense Branch (Tier 1-2) ---
     public static final Identifier CONDITIONING = id("conditioning");
@@ -45,6 +57,20 @@ public final class HunterSkills {
         registerAbility(new AbilityDefinition(
                 HUNTER_ARMS, AbilityBranch.ATTACK, AbilityType.PASSIVE, 2, List.of(WEAPON_COATINGS), 0, 2));
 
+        // Attack / Heavy Specialization (T3 = 2 SP, T4 = 3 SP, T5 = 3 SP, T6 = 5 SP)
+        registerAbility(new AbilityDefinition(
+                HEAVY_WEAPONS, AbilityBranch.ATTACK, AbilityType.PASSIVE, 2, List.of(HUNTER_ARMS), -1, 3,
+                Optional.of(GROUP_ATTACK_HEAVY), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                WEIGHTED_STRIKE, AbilityBranch.ATTACK, AbilityType.PASSIVE, 3, List.of(HEAVY_WEAPONS), -1, 4,
+                Optional.of(GROUP_ATTACK_HEAVY), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                BOMBAHAWK, AbilityBranch.ATTACK, AbilityType.ACTIVE, 3, List.of(WEIGHTED_STRIKE), -1, 5,
+                Optional.of(GROUP_ATTACK_HEAVY), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                BERSERK, AbilityBranch.ATTACK, AbilityType.ACTIVE, 5, List.of(BOMBAHAWK), -1, 6,
+                Optional.of(GROUP_ATTACK_HEAVY), ParentRequirement.ALL));
+
         // Defense (T1 = 1 SP, T2 = 2 SP)
         registerAbility(new AbilityDefinition(
                 CONDITIONING, AbilityBranch.DEFENSE, AbilityType.PASSIVE, 1, List.of(), 1, 1));
@@ -58,11 +84,22 @@ public final class HunterSkills {
                 EFFICIENT_SUPPLIES, AbilityBranch.SUPPORT, AbilityType.PASSIVE, 2, List.of(FIELD_PREPARATION), 2, 2));
     }
 
+    public static final List<Identifier> CYCLABLE_ACTIVE_ABILITIES = List.of(
+            BOMBAHAWK,
+            BERSERK
+    );
+
+    public static final Set<Set<String>> MUTUALLY_EXCLUSIVE_GROUP_SETS = Set.of(
+            Set.of(GROUP_ATTACK_HEAVY, GROUP_ATTACK_LIGHT, GROUP_ATTACK_MARKSMAN)
+    );
+
     private static final ArchetypeSkillTree TREE = ArchetypeSkillTree.builder(NocturnaConstants.ARCHETYPE_HUNTER)
             .addSkills(SKILLS.values())
             .innateCoreSkills(List.of())
-            .cyclableActiveAbilities(List.of())
-            .mutuallyExclusiveGroupSets(Collections.emptySet())
+            .cyclableActiveAbilities(CYCLABLE_ACTIVE_ABILITIES)
+            .mutuallyExclusiveGroupSets(MUTUALLY_EXCLUSIVE_GROUP_SETS)
+            .activeHandler(BOMBAHAWK, SkillService::applyBombahawk)
+            .activeHandler(BERSERK, SkillService::applyBerserk)
             .passiveModifierHandler(SkillService::applyHunterPassiveModifiers)
             .clearModifiersHandler(SkillService::clearHunterPassiveModifiers)
             .passiveTickHandler(player -> { })

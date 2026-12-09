@@ -510,6 +510,18 @@ public final class SkillService {
     public static final double HUNTER_CONDITIONING_HEALTH_BONUS = 2.0D;
     public static final float HUNTER_POISON_TOLERANCE_MULTIPLIER = 0.5F;
 
+    public static final Identifier MODIFIER_BERSERK_ATTACK_DAMAGE =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_berserk_attack_damage");
+    public static final int BERSERK_DURATION_TICKS = 200; // 10 seconds
+    public static final int BERSERK_COOLDOWN_TICKS = 1200; // 60 seconds
+    public static final double BERSERK_ATTACK_BONUS = 0.25D; // +25% capped offensive window
+    public static final float BERSERK_EXHAUSTION_COST = 4.0F;
+
+    public static final int BOMBAHAWK_COOLDOWN_TICKS = 300; // 15 seconds
+    public static final double BOMBAHAWK_RANGE = 16.0D;
+    public static final double BOMBAHAWK_RADIUS = 3.0D;
+    public static final float BOMBAHAWK_DAMAGE_CAP = 8.0F;
+
     /**
      * Applies or removes hunter-owned passive attribute modifiers for a player.
      */
@@ -533,6 +545,112 @@ public final class SkillService {
         AttributeInstance maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
         if (maxHealth != null) {
             maxHealth.removeModifier(MODIFIER_HUNTER_CONDITIONING_HEALTH);
+        }
+        removeBerserkModifiers(player);
+    }
+
+    /**
+     * Bombahawk (A05): server-authoritative short-range contact-explosive impact.
+     * Terrain/block damage is OFF by default; AoE damage is capped.
+     */
+    public static void applyBombahawk(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        Vec3 eyePos = player.getEyePosition();
+        Vec3 look = player.getLookAngle().normalize();
+        Vec3 maxEnd = eyePos.add(look.scale(BOMBAHAWK_RANGE));
+
+        BlockHitResult blockHit = serverLevel.clip(new ClipContext(
+                eyePos,
+                maxEnd,
+                ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,
+                player
+        ));
+        Vec3 impactPos = blockHit.getType() != HitResult.Type.MISS ? blockHit.getLocation() : maxEnd;
+
+        // Check for closer living entity along the ray
+        AABB rayBox = player.getBoundingBox().expandTowards(look.scale(BOMBAHAWK_RANGE)).inflate(1.0D);
+        double closestDistSq = eyePos.distanceToSqr(impactPos);
+        for (LivingEntity candidate : serverLevel.getEntitiesOfClass(LivingEntity.class, rayBox,
+                e -> e != player && e.isAlive() && !e.isSpectator())) {
+            var hit = candidate.getBoundingBox().inflate(0.3D).clip(eyePos, impactPos);
+            if (hit.isPresent()) {
+                double distSq = eyePos.distanceToSqr(hit.get());
+                if (distSq < closestDistSq) {
+                    closestDistSq = distSq;
+                    impactPos = hit.get();
+                }
+            }
+        }
+
+        // Visual/audio explosion with terrain damage OFF
+        serverLevel.explode(
+                player,
+                impactPos.x,
+                impactPos.y,
+                impactPos.z,
+                0.0F,
+                false,
+                net.minecraft.world.level.Level.ExplosionInteraction.NONE
+        );
+        serverLevel.sendParticles(ParticleTypes.EXPLOSION, impactPos.x, impactPos.y, impactPos.z, 3, 0.25D, 0.25D, 0.25D, 0.0D);
+        serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.9F, 1.1F);
+
+        AABB aoeBox = new AABB(impactPos, impactPos).inflate(BOMBAHAWK_RADIUS);
+        for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, aoeBox,
+                e -> e != player && e.isAlive() && !e.isSpectator())) {
+            double dist = Math.sqrt(target.distanceToSqr(impactPos));
+            if (dist <= BOMBAHAWK_RADIUS) {
+                float falloff = (float) Math.max(0.25D, 1.0D - (dist / (BOMBAHAWK_RADIUS + 0.5D)));
+                float damage = Math.min(BOMBAHAWK_DAMAGE_CAP, BOMBAHAWK_DAMAGE_CAP * falloff);
+                target.hurtServer(serverLevel, player.damageSources().playerAttack(player), damage);
+            }
+        }
+
+        PlayerProgression updated = prog.setCooldown(HunterSkills.BOMBAHAWK, BOMBAHAWK_COOLDOWN_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.bombahawk_activated"), true);
+    }
+
+    /**
+     * Berserk (A06): Heavy capstone offensive window with explicit hunger/exhaustion tradeoff.
+     */
+    public static void applyBerserk(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        applyBerserkModifiers(player);
+
+        player.causeFoodExhaustion(BERSERK_EXHAUSTION_COST);
+        player.addEffect(new MobEffectInstance(MobEffects.HUNGER, BERSERK_DURATION_TICKS, 1, false, true, true));
+
+        PlayerProgression updated = prog
+                .setCooldown(HunterSkills.BERSERK, BERSERK_COOLDOWN_TICKS)
+                .setCooldown(HunterSkills.BERSERK_TIMER, BERSERK_DURATION_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+
+        player.sendSystemMessage(Component.translatable("message.nocturna.berserk_activated"), true);
+    }
+
+    public static void applyBerserkModifiers(LivingEntity entity) {
+        removeBerserkModifiers(entity);
+        AttributeInstance attack = entity.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack != null) {
+            attack.addTransientModifier(new AttributeModifier(
+                    MODIFIER_BERSERK_ATTACK_DAMAGE,
+                    BERSERK_ATTACK_BONUS,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+            ));
+        }
+    }
+
+    public static void removeBerserkModifiers(LivingEntity entity) {
+        AttributeInstance attack = entity.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack != null) {
+            attack.removeModifier(MODIFIER_BERSERK_ATTACK_DAMAGE);
         }
     }
 

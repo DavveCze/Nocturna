@@ -66,6 +66,10 @@ public final class SilverCombatRules {
                 && coating.coatingType() == WeaponCoatingData.CoatingType.SILVER;
     }
 
+    public static final float WEIGHTED_STRIKE_MIN_CHARGE = 0.9F;
+    public static final float WEIGHTED_STRIKE_DAMAGE_MULTIPLIER = 0.20F;
+    public static final float WEIGHTED_STRIKE_DAMAGE_CAP = 4.0F;
+
     /**
      * Single capped resolution order for silver / coated weapon damage and Hunter Arms bonus.
      * Silver weakness is applied at most once (no double-dipping between innate silver and silver coating).
@@ -79,6 +83,34 @@ public final class SilverCombatRules {
             boolean hasHunterArms,
             boolean isHunterWeapon
     ) {
+        return resolveHunterCombatDamage(
+                incomingDamage,
+                targetIsSilverSensitive,
+                weaponIsSilver,
+                coating,
+                hasHunterArms,
+                isHunterWeapon,
+                false,
+                false,
+                0.0F
+        );
+    }
+
+    /**
+     * Single capped resolution order for silver / coated weapon damage, Hunter Arms,
+     * and Weighted Strike (A04) on fully charged heavy-weapon attacks.
+     */
+    public static float resolveHunterCombatDamage(
+            float incomingDamage,
+            boolean targetIsSilverSensitive,
+            boolean weaponIsSilver,
+            @Nullable WeaponCoatingData coating,
+            boolean hasHunterArms,
+            boolean isHunterWeapon,
+            boolean hasWeightedStrike,
+            boolean isHeavyWeapon,
+            float attackStrengthScale
+    ) {
         if (incomingDamage <= 0.0F) {
             return incomingDamage;
         }
@@ -87,6 +119,10 @@ public final class SilverCombatRules {
         if (hasHunterArms && isHunterWeapon) {
             float bonus = Math.min(3.0F, result * 0.10F);
             result += bonus;
+        }
+        if (hasWeightedStrike && isHeavyWeapon && attackStrengthScale >= WEIGHTED_STRIKE_MIN_CHARGE) {
+            float weightedBonus = Math.min(WEIGHTED_STRIKE_DAMAGE_CAP, result * WEIGHTED_STRIKE_DAMAGE_MULTIPLIER);
+            result += weightedBonus;
         }
         return result;
     }
