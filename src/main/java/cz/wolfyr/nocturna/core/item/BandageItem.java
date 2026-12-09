@@ -55,6 +55,8 @@ public class BandageItem extends Item {
                             && entity.getRandom().nextFloat() < 0.25F) {
                         consumeBandage = false;
                     }
+                    cz.wolfyr.nocturna.core.quest.QuestService.incrementProgress(
+                            player, cz.wolfyr.nocturna.hunters.quest.HunterQuests.FIELD_MEDIC, 1);
                 }
             }
             entity.heal(healAmount);

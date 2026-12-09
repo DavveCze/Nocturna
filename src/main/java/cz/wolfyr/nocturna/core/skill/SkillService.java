@@ -747,6 +747,8 @@ public final class SkillService {
         int cd = computeAlchemistCooldown(FIELD_TRIAGE_BASE_COOLDOWN_TICKS, prog.hasAbility(HunterSkills.EFFICIENT_BREWING));
         player.setData(ModAttachments.PROGRESSION, prog.setCooldown(HunterSkills.FIELD_TRIAGE, cd));
         player.syncData(ModAttachments.PROGRESSION);
+        cz.wolfyr.nocturna.core.quest.QuestService.incrementProgress(
+                player, cz.wolfyr.nocturna.hunters.quest.HunterQuests.FIELD_MEDIC, 1);
         player.sendSystemMessage(Component.translatable("message.nocturna.field_triage_activated"), true);
     }
 

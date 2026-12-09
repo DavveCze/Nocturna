@@ -23,11 +23,17 @@ class HunterQuestsTest {
     }
 
     @Test
-    void registersFiveHunterQuestsWithExactSpAndXpTotals() {
-        List<QuestDefinition> quests = QuestService.getQuestsForArchetype(NocturnaConstants.ARCHETYPE_HUNTER);
-        assertEquals(5, quests.size());
-        assertEquals(5, quests.stream().mapToInt(QuestDefinition::skillPointReward).sum());
-        assertEquals(350, quests.stream().mapToInt(QuestDefinition::xpReward).sum());
+    void registersFiveCoreAndBecomingQuestsWithExactSpAndXpTotals() {
+        List<QuestDefinition> coreAndBecoming = List.of(
+                HunterQuests.CALL_OF_THE_ORDER,
+                HunterQuests.HUNTERS_OATH,
+                HunterQuests.SILVER_AND_STEEL,
+                HunterQuests.VILLAGE_WATCH,
+                HunterQuests.FIRST_CONTRACT
+        ).stream().map(id -> QuestService.getQuest(id).orElseThrow()).toList();
+        assertEquals(5, coreAndBecoming.size());
+        assertEquals(5, coreAndBecoming.stream().mapToInt(QuestDefinition::skillPointReward).sum());
+        assertEquals(350, coreAndBecoming.stream().mapToInt(QuestDefinition::xpReward).sum());
     }
 
     @Test
@@ -80,5 +86,84 @@ class HunterQuestsTest {
 
         PlayerQuests afterAll = afterWatch.withCompletedQuest(HunterQuests.FIRST_CONTRACT);
         assertFalse(QuestService.canProgressQuest(firstContract, afterAll, hunter, HunterQuests.ALL));
+    }
+
+    @Test
+    void registersAll19HunterQuestsWith15SpSinglePlaythroughBudget() {
+        assertEquals(19, HunterQuests.ALL.size());
+        assertEquals(19, QuestService.getQuestsForArchetype(NocturnaConstants.ARCHETYPE_HUNTER).size());
+
+        int becomingSp = List.of(
+                HunterQuests.CALL_OF_THE_ORDER,
+                HunterQuests.HUNTERS_OATH
+        ).stream().mapToInt(id -> QuestService.getQuest(id).orElseThrow().skillPointReward()).sum();
+        assertEquals(2, becomingSp);
+
+        int coreSp = List.of(
+                HunterQuests.SILVER_AND_STEEL,
+                HunterQuests.VILLAGE_WATCH,
+                HunterQuests.FIRST_CONTRACT
+        ).stream().mapToInt(id -> QuestService.getQuest(id).orElseThrow().skillPointReward()).sum();
+        assertEquals(3, coreSp);
+
+        int protectorSp = List.of(
+                HunterQuests.SHIELD_OF_THE_VILLAGE,
+                HunterQuests.FIELD_MEDIC,
+                HunterQuests.SWORN_GUARDIAN
+        ).stream().mapToInt(id -> QuestService.getQuest(id).orElseThrow().skillPointReward()).sum();
+        assertEquals(3, protectorSp);
+
+        int endgameSp = List.of(
+                HunterQuests.HEAVY_ARMAMENT,
+                HunterQuests.SHADOW_STALKER,
+                HunterQuests.ELITE_CONTRACT,
+                HunterQuests.MASTER_OF_THE_ORDER,
+                HunterQuests.BULWARK_AGAINST_THE_NIGHT
+        ).stream().mapToInt(id -> QuestService.getQuest(id).orElseThrow().skillPointReward()).sum();
+        assertEquals(7, endgameSp);
+
+        assertEquals(15, becomingSp + coreSp + protectorSp + endgameSp);
+    }
+
+    @Test
+    void karmaGatingAndAnyPrerequisiteEndgameUnlockWork() {
+        PlayerTransformation hunter = PlayerTransformation.DEFAULT.withArchetype(NocturnaConstants.ARCHETYPE_HUNTER);
+        PlayerQuests afterCore = PlayerQuests.DEFAULT
+                .withCompletedQuest(HunterQuests.CALL_OF_THE_ORDER)
+                .withCompletedQuest(HunterQuests.HUNTERS_OATH)
+                .withCompletedQuest(HunterQuests.SILVER_AND_STEEL)
+                .withCompletedQuest(HunterQuests.VILLAGE_WATCH)
+                .withCompletedQuest(HunterQuests.FIRST_CONTRACT);
+
+        QuestDefinition shield = QuestService.getQuest(HunterQuests.SHIELD_OF_THE_VILLAGE).orElseThrow();
+        QuestDefinition coin = QuestService.getQuest(HunterQuests.COIN_AND_STEEL).orElseThrow();
+        QuestDefinition noMercy = QuestService.getQuest(HunterQuests.NO_MERCY).orElseThrow();
+
+        assertEquals(cz.wolfyr.nocturna.core.karma.KarmaAlignment.GOOD, shield.requiredAlignment().orElseThrow());
+        assertEquals(cz.wolfyr.nocturna.core.karma.KarmaAlignment.NEUTRAL, coin.requiredAlignment().orElseThrow());
+        assertEquals(cz.wolfyr.nocturna.core.karma.KarmaAlignment.EVIL, noMercy.requiredAlignment().orElseThrow());
+
+        QuestDefinition heavyArmament = QuestService.getQuest(HunterQuests.HEAVY_ARMAMENT).orElseThrow();
+        assertEquals(QuestDefinition.PrerequisiteMode.ANY, heavyArmament.prerequisiteMode());
+        assertFalse(QuestService.canProgressQuest(heavyArmament, afterCore, hunter, HunterQuests.ALL));
+
+        PlayerQuests afterProtectorCapstone = afterCore.withCompletedQuest(HunterQuests.SWORN_GUARDIAN);
+        assertTrue(QuestService.canProgressQuest(heavyArmament, afterProtectorCapstone, hunter, HunterQuests.ALL));
+
+        // Repeat completion never awards duplicate SP
+        assertFalse(QuestService.canProgressQuest(
+                QuestService.getQuest(HunterQuests.FIRST_CONTRACT).orElseThrow(),
+                afterCore,
+                hunter,
+                HunterQuests.ALL
+        ));
+    }
+
+    @Test
+    void hunterCodexPagesAreRegisteredAndResolvable() {
+        cz.wolfyr.nocturna.hunters.codex.HunterCodexPages.register();
+        var pages = cz.wolfyr.nocturna.core.codex.CodexPageRegistry.getPagesForArchetype(NocturnaConstants.ARCHETYPE_HUNTER);
+        assertEquals(4, pages.size());
+        assertEquals(cz.wolfyr.nocturna.hunters.codex.HunterCodexPages.HUNTER_ORDER, pages.get(0).id());
     }
 }

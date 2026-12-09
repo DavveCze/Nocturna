@@ -52,6 +52,8 @@ public final class HunterQuestEvents {
             QuestService.completeQuest(player, HunterQuests.CALL_OF_THE_ORDER);
         } else if (event.getTarget() instanceof MasterHunterEntity && trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)) {
             QuestService.completeQuest(player, HunterQuests.FIRST_CONTRACT);
+            QuestService.completeQuest(player, HunterQuests.COIN_AND_STEEL);
+            QuestService.incrementProgress(player, HunterQuests.MASTER_OF_THE_ORDER, 1);
         }
     }
 
@@ -120,7 +122,50 @@ public final class HunterQuestEvents {
 
         if (isNight && isHostile) {
             QuestService.incrementProgress(player, HunterQuests.VILLAGE_WATCH, 1);
+            QuestService.incrementProgress(player, HunterQuests.SHIELD_OF_THE_VILLAGE, 1);
+            QuestService.incrementProgress(player, HunterQuests.NO_MERCY, 1);
+            QuestService.incrementProgress(player, HunterQuests.SHADOW_STALKER, 1);
         }
+
+        boolean hasCoating = !weapon.isEmpty()
+                && weapon.get(cz.wolfyr.nocturna.core.item.ModDataComponents.WEAPON_COATING.get()) != null;
+        if ((isHostile || isSupernaturalPlayer) && (isSilverOrDagger(weapon) || hasCoating)) {
+            QuestService.incrementProgress(player, HunterQuests.TOOLS_OF_THE_TRADE, 1);
+            QuestService.incrementProgress(player, HunterQuests.SEASONED_BLADE, 1);
+        }
+
+        if ((isHostile || isSupernaturalPlayer) && weapon.is(ModItems.SILVER_WEAPONS)) {
+            QuestService.incrementProgress(player, HunterQuests.SILVER_PURGE, 1);
+        }
+
+        if ((isHostile || isSupernaturalPlayer) && isSpecialistHeavyWeapon(weapon)) {
+            QuestService.completeQuest(player, HunterQuests.HEAVY_ARMAMENT);
+        }
+
+        boolean isEliteSupernatural = victim instanceof cz.wolfyr.nocturna.core.entity.WildWerewolfEntity || isSupernaturalPlayer;
+        if (isEliteSupernatural) {
+            QuestService.completeQuest(player, HunterQuests.BANE_OF_THE_NIGHT);
+            QuestService.completeQuest(player, HunterQuests.SWORN_GUARDIAN);
+            QuestService.completeQuest(player, HunterQuests.ELITE_CONTRACT);
+            QuestService.completeQuest(player, HunterQuests.BULWARK_AGAINST_THE_NIGHT);
+        }
+    }
+
+    private static boolean isSpecialistHeavyWeapon(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        var item = stack.getItem();
+        return item == ModItems.IRON_TWO_HANDED_SWORD.get()
+                || item == ModItems.SILVER_TWO_HANDED_SWORD.get()
+                || item == ModItems.IRON_WIDE_SWORD.get()
+                || item == ModItems.SILVER_WIDE_SWORD.get()
+                || item == ModItems.IRON_NODACHI.get()
+                || item == ModItems.SILVER_NODACHI.get()
+                || item == ModItems.IRON_DOUBLE_AXE.get()
+                || item == ModItems.SILVER_DOUBLE_AXE.get()
+                || item == ModItems.IRON_WAR_HAMMER.get()
+                || item == ModItems.SILVER_WAR_HAMMER.get();
     }
 
     private static boolean isInitiationWeapon(ItemStack stack) {

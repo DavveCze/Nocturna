@@ -50,6 +50,7 @@ public final class Nocturna {
         cz.wolfyr.nocturna.werewolves.quest.WerewolfQuests.register();
         cz.wolfyr.nocturna.hunters.quest.HunterQuests.register();
         cz.wolfyr.nocturna.werewolves.codex.WerewolfCodexPages.register();
+        cz.wolfyr.nocturna.hunters.codex.HunterCodexPages.register();
         NeoForge.EVENT_BUS.register(CommonPlayerEvents.class);
         NeoForge.EVENT_BUS.register(cz.wolfyr.nocturna.core.karma.KarmaEvents.class);
         NeoForge.EVENT_BUS.register(cz.wolfyr.nocturna.werewolves.quest.WerewolfQuestEvents.class);
