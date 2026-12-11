@@ -2,15 +2,16 @@
   "name": "Silvercraft & Coatings",
   "icon": "nocturna:silver_ingot",
   "category": "nocturna:items",
+  "sortnum": 0,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Silver is lethal to supernatural creatures. Mine $(item)Silver Ore$() underground and smelt $(item)Raw Silver$() into $(item)Silver Ingots$() and $(item)Silver Nuggets$()."
+      "text": "$(italic)\"A werewolf laughs at iron. Show it pure silver—even a thin coat—and watch it flinch.\"$(br)— Alchemist's Margin Note$()$(br2)Mine $(item)Silver Ore$() and $(item)Deepslate Silver Ore$() underground. Smelt or blast $(item)Raw Silver$() into $(item)Silver Ingots$() and craft $(item)Silver Nuggets$()."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "nocturna:silver_sword",
-      "text": "$(bold)Silver Coatings:$() Hunters with $(thing)Weapon Coatings$() can coat melee weapons with a $(item)Silver Nugget$() (4 hits) or a $(item)Silver Ingot$() (24 hits)."
+      "text": "$(bold)Silver Coatings:$() Hunters with $(thing)Weapon Coatings$() can coat melee weapons with a $(item)Silver Nugget$() (4 hits) or a $(item)Silver Ingot$() (24 hits) for bonus anti-supernatural damage."
     }
   ]
 }

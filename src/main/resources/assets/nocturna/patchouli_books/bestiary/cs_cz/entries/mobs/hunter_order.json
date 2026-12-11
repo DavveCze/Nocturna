@@ -1,25 +1,11 @@
 {
-  "name": "Řád lovců",
-  "icon": "nocturna:iron_war_hammer",
+  "name": "Lovecký řád",
+  "icon": "nocturna:silver_war_hammer",
   "category": "nocturna:mobs",
   "pages": [
     {
-      "type": "patchouli:entity",
-      "entity": "nocturna:camp_leader",
-      "scale": 0.9,
-      "text": "$(bold)Velitel tábora:$() Velí loveckým táborům a přijímá nováčky do Řádu."
-    },
-    {
-      "type": "patchouli:entity",
-      "entity": "nocturna:master_hunter",
-      "scale": 0.9,
-      "text": "$(bold)Mistr lovec:$() Zadává lovecké zakázky a odměny v loveckých vesnicích."
-    },
-    {
-      "type": "patchouli:entity",
-      "entity": "nocturna:hunter",
-      "scale": 0.9,
-      "text": "$(bold)Lovci:$() Hlídkují v táborech a vesnicích a brání nevinné před nočními monstry."
+      "type": "patchouli:text",
+      "text": "$(italic)\"Když se blížíš k táboru, nech lucernu rozsvícenou. Hlídky střílejí bez varování, pokud ucítí měsíc.\"$(br)— Varování zvěda$()$(br2)$(bold)Členové řádu:$()$(li)$(thing)Velitel tábora$(): Přijímá $(thing)Vanilla$() hráče do řádu.$(li)$(thing)Mistr lovec$(): Dohlíží na kontrakty a pokročilé zkoušky.$(li)$(thing)Lovečtí vesničané a hlídky$(): Chrání osady před nočními hrozbami."
     }
   ]
 }

@@ -1,17 +1,11 @@
 {
   "name": "Divoký vlkodlak",
-  "icon": "nocturna:wolf_fur",
+  "icon": "nocturna:wolf_heart",
   "category": "nocturna:mobs",
   "pages": [
     {
-      "type": "patchouli:entity",
-      "entity": "nocturna:wild_werewolf",
-      "scale": 0.9,
-      "text": "Zuřivá šelma lovící v noci v lesích a tajze. Zranitelná $(item)stříbrnými$() zbraněmi."
-    },
-    {
       "type": "patchouli:text",
-      "text": "$(bold)Kořist:$() Vlčí kožešina, Vlčí srdce.$(br)$(bold)Varování:$() Jeho kousnutí může nakazit smrtelníka lykantropií."
+      "text": "$(italic)\"Rychlý, teritoriální a smrtící pro nepřipravené. Nikdy ho nezažeň do kouta bez stříbra na ostří.\"$(br)— Polní záznam, Měsíční kotlina$()$(br2)$(bold)Chování a kořist:$()$(li)Slídí v noci a útočí na první pohled.$(li)Kousnutí může nakazit $(thing)Vanilla$() hráče lykantropií.$(li)Upouští $(item)Vlčí kožešinu$() a $(item)Vlčí srdce$()."
     }
   ]
 }

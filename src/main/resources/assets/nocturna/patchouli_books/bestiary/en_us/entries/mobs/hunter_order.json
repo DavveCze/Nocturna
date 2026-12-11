@@ -1,25 +1,11 @@
 {
   "name": "The Hunter Order",
-  "icon": "nocturna:iron_war_hammer",
+  "icon": "nocturna:silver_war_hammer",
   "category": "nocturna:mobs",
   "pages": [
     {
-      "type": "patchouli:entity",
-      "entity": "nocturna:camp_leader",
-      "scale": 0.9,
-      "text": "$(bold)Camp Leader:$() Commands Hunter Camps and initiates newcomers into the Order."
-    },
-    {
-      "type": "patchouli:entity",
-      "entity": "nocturna:master_hunter",
-      "scale": 0.9,
-      "text": "$(bold)Master Hunter:$() Issues hunting contracts and bounty quests in Hunter Villages."
-    },
-    {
-      "type": "patchouli:entity",
-      "entity": "nocturna:hunter",
-      "scale": 0.9,
-      "text": "$(bold)Hunters:$() Patrol camps and villages, defending innocents against nocturnal monsters."
+      "type": "patchouli:text",
+      "text": "$(italic)\"Keep your lantern lit when approaching a Camp. The sentries shoot first if you smell of the moon.\"$(br)— Scout's Field Warning$()$(br2)$(bold)Order Members:$()$(li)$(thing)Camp Leader$(): Initiates $(thing)Vanilla$() players into the Order.$(li)$(thing)Master Hunter$(): Oversees contracts and advanced trials.$(li)$(thing)Hunter Villagers & Patrols$(): Guard settlements against nocturnal threats."
     }
   ]
 }

@@ -1,15 +1,11 @@
 {
-  "name": "Lovecké tábory a vesnice",
-  "icon": "minecraft:campfire",
+  "name": "Lovecké osady",
+  "icon": "nocturna:silver_block",
   "category": "nocturna:structures",
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "$(bold)Lovecký tábor:$() Menší opevněná stanoviště v pláních a lesích pod vedením $(thing)Velitele tábora$()."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(bold)Lovecká vesnice:$() Větší osady s $(thing)Mistry lovci$(), zásobovacími truhlami a hlídkujícími lovci."
+      "text": "$(italic)\"Sleduj strážní ohně mezi borovicemi. Kde je Velitel tábora, tam je práce — a stříbro.\"$(br)— Poznámka u stezky$()$(br2)$(bold)Struktury:$()$(li)$(thing)Lovecký tábor$(): Malá základna s Velitelem tábora a zásobami.$(li)$(thing)Lovecká vesnice$(): Opevněná osada s Mistry lovci a hlídkami řádu."
     }
   ]
 }

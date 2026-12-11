@@ -1,0 +1,17 @@
+{
+  "name": "První noc a polní příručka",
+  "icon": "nocturna:codex_lycanis",
+  "category": "nocturna:archetypes",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"U pasu nos dvě knihy: Bestiář na to, co krvácí ve tmě, a Kodex na to, čím se stáváš.\"$(br)— Poznámka na okraji, Táborový deník$()$(br2)$(bold)Dvě knihy:$()$(li)$(item)Bestiář$(): Příručka tvorů, práce se stříbrem a receptů.$(li)$(item)Codex Lycanis$(): Otevírá tvůj živý $(thing)Postup, Úkoly a Strom dovedností$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:codex_lycanis",
+      "text": "$(bold)Začátky:$()$(li)Zůstaň $(thing)Vanilla$() nebo zvol cestu: $(thing)Lovec$() (najdi Tábor/Vesnici, ulov noční hrozbu dýkou či kuší) nebo $(thing)Vlkodlak$() (přežij kousnutí Divokého vlkodlaka nebo vypij Elixir de Lycanis).$(li)$(bold)Nátěry:$() Nanes $(item)Stříbrný nuget$() (4 zásahy) nebo $(item)Stříbrný ingot$() (24 zásahů) na zbraň.$(li)$(bold)Karma:$() Činy posouvají přesvědčení mezi Dobrem, Neutralitou a Zlem."
+    }
+  ]
+}

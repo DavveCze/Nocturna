@@ -54,8 +54,6 @@ public final class HunterQuestEvents {
             }
         } else if (event.getTarget() instanceof MasterHunterEntity && trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)) {
             QuestService.completeQuest(player, HunterQuests.FIRST_CONTRACT);
-            QuestService.completeQuest(player, HunterQuests.COIN_AND_STEEL);
-            QuestService.incrementProgress(player, HunterQuests.MASTER_OF_THE_ORDER, 1);
         }
     }
 
@@ -123,7 +121,7 @@ public final class HunterQuestEvents {
                         .isPresent();
 
         if ((isHostile || isSupernaturalPlayer) && isSilverOrDagger(weapon)) {
-            QuestService.completeQuest(player, HunterQuests.SILVER_AND_STEEL);
+            QuestService.incrementProgress(player, HunterQuests.SILVER_AND_STEEL, 1);
         }
 
         if (isNight && isHostile) {
@@ -135,8 +133,14 @@ public final class HunterQuestEvents {
 
         boolean hasCoating = !weapon.isEmpty()
                 && weapon.get(cz.wolfyr.nocturna.core.item.ModDataComponents.WEAPON_COATING.get()) != null;
-        if ((isHostile || isSupernaturalPlayer) && (isSilverOrDagger(weapon) || hasCoating)) {
+        if ((isHostile || isSupernaturalPlayer) && (isNight || hasCoating || weapon.is(ModItems.SILVER_WEAPONS))) {
+            QuestService.incrementProgress(player, HunterQuests.COIN_AND_STEEL, 1);
+            QuestService.incrementProgress(player, HunterQuests.MASTER_OF_THE_ORDER, 1);
+        }
+        if ((isHostile || isSupernaturalPlayer) && hasCoating) {
             QuestService.incrementProgress(player, HunterQuests.TOOLS_OF_THE_TRADE, 1);
+        }
+        if ((isHostile || isSupernaturalPlayer) && (weapon.is(ModItems.SILVER_WEAPONS) || isSpecialistHeavyWeapon(weapon))) {
             QuestService.incrementProgress(player, HunterQuests.SEASONED_BLADE, 1);
         }
 
@@ -145,7 +149,7 @@ public final class HunterQuestEvents {
         }
 
         if ((isHostile || isSupernaturalPlayer) && isSpecialistHeavyWeapon(weapon)) {
-            QuestService.completeQuest(player, HunterQuests.HEAVY_ARMAMENT);
+            QuestService.incrementProgress(player, HunterQuests.HEAVY_ARMAMENT, 1);
         }
 
         boolean isEliteSupernatural = victim instanceof cz.wolfyr.nocturna.core.entity.WildWerewolfEntity || isSupernaturalPlayer;

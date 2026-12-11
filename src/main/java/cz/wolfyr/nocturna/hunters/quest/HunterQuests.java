@@ -50,30 +50,30 @@ public final class HunterQuests {
     public static final List<QuestDefinition> ALL = List.of(
             becomingQuest(CALL_OF_THE_ORDER, Set.of(), PrerequisiteMode.ALL, 1, 25, 1, Optional.empty()),
             becomingQuest(HUNTERS_OATH, Set.of(CALL_OF_THE_ORDER), PrerequisiteMode.ALL, 1, 50, 1, Optional.empty()),
-            quest(SILVER_AND_STEEL, Set.of(HUNTERS_OATH), PrerequisiteMode.ALL, Optional.empty(), 1, 75, 1, List.of()),
-            quest(VILLAGE_WATCH, Set.of(SILVER_AND_STEEL), PrerequisiteMode.ALL, Optional.empty(), 5, 100, 1, List.of()),
+            quest(SILVER_AND_STEEL, Set.of(HUNTERS_OATH), PrerequisiteMode.ALL, Optional.empty(), 3, 75, 1, List.of()),
+            quest(VILLAGE_WATCH, Set.of(SILVER_AND_STEEL), PrerequisiteMode.ALL, Optional.empty(), 8, 100, 1, List.of()),
             quest(FIRST_CONTRACT, Set.of(VILLAGE_WATCH), PrerequisiteMode.ALL, Optional.empty(), 1, 100, 1, List.of()),
 
             // Protector (GOOD)
-            quest(SHIELD_OF_THE_VILLAGE, Set.of(FIRST_CONTRACT), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.GOOD), 3, 150, 1, List.of()),
-            quest(FIELD_MEDIC, Set.of(SHIELD_OF_THE_VILLAGE), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.GOOD), 2, 150, 1, List.of()),
+            quest(SHIELD_OF_THE_VILLAGE, Set.of(FIRST_CONTRACT), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.GOOD), 6, 150, 1, List.of()),
+            quest(FIELD_MEDIC, Set.of(SHIELD_OF_THE_VILLAGE), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.GOOD), 4, 150, 1, List.of()),
             quest(SWORN_GUARDIAN, Set.of(FIELD_MEDIC), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.GOOD), 1, 200, 1, List.of()),
 
             // Mercenary (NEUTRAL)
-            quest(COIN_AND_STEEL, Set.of(FIRST_CONTRACT), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.NEUTRAL), 1, 120, 1, List.of()),
-            quest(TOOLS_OF_THE_TRADE, Set.of(COIN_AND_STEEL), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.NEUTRAL), 3, 150, 1, List.of()),
-            quest(SEASONED_BLADE, Set.of(TOOLS_OF_THE_TRADE), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.NEUTRAL), 3, 200, 1, List.of()),
+            quest(COIN_AND_STEEL, Set.of(FIRST_CONTRACT), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.NEUTRAL), 5, 120, 1, List.of()),
+            quest(TOOLS_OF_THE_TRADE, Set.of(COIN_AND_STEEL), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.NEUTRAL), 5, 150, 1, List.of()),
+            quest(SEASONED_BLADE, Set.of(TOOLS_OF_THE_TRADE), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.NEUTRAL), 6, 200, 1, List.of()),
 
             // Inquisitor (EVIL)
-            quest(NO_MERCY, Set.of(FIRST_CONTRACT), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.EVIL), 3, 150, 1, List.of()),
-            quest(SILVER_PURGE, Set.of(NO_MERCY), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.EVIL), 3, 150, 1, List.of()),
+            quest(NO_MERCY, Set.of(FIRST_CONTRACT), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.EVIL), 6, 150, 1, List.of()),
+            quest(SILVER_PURGE, Set.of(NO_MERCY), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.EVIL), 6, 150, 1, List.of()),
             quest(BANE_OF_THE_NIGHT, Set.of(SILVER_PURGE), PrerequisiteMode.ALL, Optional.of(KarmaAlignment.EVIL), 1, 200, 1, List.of()),
 
             // Endgame
-            quest(HEAVY_ARMAMENT, Set.of(SWORN_GUARDIAN, SEASONED_BLADE, BANE_OF_THE_NIGHT), PrerequisiteMode.ANY, Optional.empty(), 1, 200, 1, List.of()),
-            quest(SHADOW_STALKER, Set.of(HEAVY_ARMAMENT), PrerequisiteMode.ALL, Optional.empty(), 5, 200, 1, List.of()),
+            quest(HEAVY_ARMAMENT, Set.of(SWORN_GUARDIAN, SEASONED_BLADE, BANE_OF_THE_NIGHT), PrerequisiteMode.ANY, Optional.empty(), 3, 200, 1, List.of()),
+            quest(SHADOW_STALKER, Set.of(HEAVY_ARMAMENT), PrerequisiteMode.ALL, Optional.empty(), 10, 200, 1, List.of()),
             quest(ELITE_CONTRACT, Set.of(SHADOW_STALKER), PrerequisiteMode.ALL, Optional.empty(), 1, 250, 1, List.of()),
-            quest(MASTER_OF_THE_ORDER, Set.of(ELITE_CONTRACT), PrerequisiteMode.ALL, Optional.empty(), 3, 300, 2, List.of()),
+            quest(MASTER_OF_THE_ORDER, Set.of(ELITE_CONTRACT), PrerequisiteMode.ALL, Optional.empty(), 8, 300, 2, List.of()),
             quest(BULWARK_AGAINST_THE_NIGHT, Set.of(MASTER_OF_THE_ORDER), PrerequisiteMode.ALL, Optional.empty(), 1, 400, 2, List.of())
     );
 

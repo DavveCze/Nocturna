@@ -1,15 +1,11 @@
 {
-  "name": "Hunter Camps & Villages",
-  "icon": "minecraft:campfire",
+  "name": "Hunter Settlements",
+  "icon": "nocturna:silver_block",
   "category": "nocturna:structures",
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "$(bold)Hunter Camp:$() Small fortified outposts found in plains and forests, led by a $(thing)Camp Leader$()."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(bold)Hunter Village:$() Larger settlements housing $(thing)Master Hunters$(), supply chests, and patrolling Hunters."
+      "text": "$(italic)\"Follow the watchfires through the pines. Where there's a Camp Leader, there's work—and silver.\"$(br)— Trail Marker Note$()$(br2)$(bold)Structures:$()$(li)$(thing)Hunter Camp$(): Small outpost with a Camp Leader and supplies.$(li)$(thing)Hunter Village$(): Fortified settlement housing Master Hunters and Order patrols."
     }
   ]
 }

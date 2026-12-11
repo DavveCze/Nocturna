@@ -5,11 +5,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Tvá $(thing)Karma$() sleduje tvůj morální postoj mezi $(bold)Dobrem$(), $(bold)Neutralitou$() a $(bold)Zlem$().$(br)$(bold)Zvyšuje karmu:$() Lov nepřátelských monster a plnění ochranných zakázek.$(br)$(bold)Snižuje karmu:$() Ubližování vesničanům, golemům, ochočeným mazlíčkům či přátelským NPC."
+      "text": "$(italic)\"Každý lov zanechá stopu — ne na čepeli, ale v tom, jak svět odpovídá na tvé jméno.\"$(br)— Záznam kronikáře řádu$()$(br2)Tvé činy posouvají $(thing)Karmu$() mezi $(thing)Dobrem$(), $(thing)Neutralitou$() a $(thing)Zlem$(). Své přesvědčení a větev sleduj v $(item)Codex Lycanis$()."
     },
     {
       "type": "patchouli:text",
-      "text": "Přesvědčení odemyká exkluzivní $(thing)Dobré$(), $(thing)Neutrální$() nebo $(thing)Zlé$() větve úkolů v $(item)Codexu Lycanis$()."
+      "text": "$(bold)Karmické větve Lovce:$()$(li)$(thing)Ochránce (Dobro)$(): Braň vesnice a používej polní medicínu.$(li)$(thing)Žoldák (Neutralita)$(): Plň kontrakty s nátěry a specializovanými čepelemi.$(li)$(thing)Inkvizitor (Zlo)$(): Neúprosné noční čistky čistým stříbrem."
     }
   ]
 }

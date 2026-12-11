@@ -2,15 +2,16 @@
   "name": "The Werewolf",
   "icon": "nocturna:elixir_de_lycanis",
   "category": "nocturna:archetypes",
+  "sortnum": 2,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Werewolves are apex nocturnal predators bound to the phases of the moon. To become one, craft and drink the $(item)Elixir de Lycanis$() or survive a bite from a $(thing)Wild Werewolf$()."
+      "text": "$(italic)\"The first full moon tears the choice from you. Only discipline—or a Moon Pendant—gives it back.\"$(br)— Field Observation, Blackwood Ridge$()$(br2)$(bold)Becoming a Werewolf:$()$(li)Survive a bite from a $(thing)Wild Werewolf$() and endure the infection.$(li)Or brew and drink $(item)Elixir de Lycanis$()."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "nocturna:elixir_de_lycanis",
-      "text": "Unlock the Wolf and Dire forms, howl to rally packs, and spend Skill Points in the Skill Tree to master Attack, Defense, or Support."
+      "text": "$(bold)Forms & Control:$()$(li)$(thing)Beast Form$(): High speed, leap, and claw damage; vulnerable to $(item)Silver$().$(li)$(thing)Full Moon$(): Forces transformation unless controlled.$(li)$(item)Moon Pendant$(): Grants voluntary transformation from inventory or Curios Necklace slot."
     }
   ]
 }

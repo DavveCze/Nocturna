@@ -78,8 +78,9 @@ class HunterQuestsTest {
         assertFalse(QuestService.canProgressQuest(villageWatch, afterBecoming, hunter, HunterQuests.ALL));
 
         PlayerQuests afterSilver = afterBecoming.withCompletedQuest(HunterQuests.SILVER_AND_STEEL);
+        assertEquals(3, silverAndSteel.targetCount());
         assertTrue(QuestService.canProgressQuest(villageWatch, afterSilver, hunter, HunterQuests.ALL));
-        assertEquals(5, villageWatch.targetCount());
+        assertEquals(8, villageWatch.targetCount());
 
         PlayerQuests afterWatch = afterSilver.withCompletedQuest(HunterQuests.VILLAGE_WATCH);
         assertTrue(QuestService.canProgressQuest(firstContract, afterWatch, hunter, HunterQuests.ALL));
@@ -149,6 +150,18 @@ class HunterQuestsTest {
 
         PlayerQuests afterProtectorCapstone = afterCore.withCompletedQuest(HunterQuests.SWORN_GUARDIAN);
         assertTrue(QuestService.canProgressQuest(heavyArmament, afterProtectorCapstone, hunter, HunterQuests.ALL));
+        assertEquals(3, heavyArmament.targetCount());
+
+        // Verify deepened mid/late-game target counts
+        assertEquals(6, shield.targetCount());
+        assertEquals(4, QuestService.getQuest(HunterQuests.FIELD_MEDIC).orElseThrow().targetCount());
+        assertEquals(5, coin.targetCount());
+        assertEquals(5, QuestService.getQuest(HunterQuests.TOOLS_OF_THE_TRADE).orElseThrow().targetCount());
+        assertEquals(6, QuestService.getQuest(HunterQuests.SEASONED_BLADE).orElseThrow().targetCount());
+        assertEquals(6, noMercy.targetCount());
+        assertEquals(6, QuestService.getQuest(HunterQuests.SILVER_PURGE).orElseThrow().targetCount());
+        assertEquals(10, QuestService.getQuest(HunterQuests.SHADOW_STALKER).orElseThrow().targetCount());
+        assertEquals(8, QuestService.getQuest(HunterQuests.MASTER_OF_THE_ORDER).orElseThrow().targetCount());
 
         // Repeat completion never awards duplicate SP
         assertFalse(QuestService.canProgressQuest(

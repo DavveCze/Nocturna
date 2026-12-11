@@ -2,14 +2,15 @@
   "name": "Lovec",
   "icon": "nocturna:silver_dagger",
   "category": "nocturna:archetypes",
+  "sortnum": 1,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Lovci jsou vycvičení smrtelníci bojující proti nadpřirozeným hrozbám. Najdi $(thing)Lovecký tábor$() nebo $(thing)Loveckou vesnici$(), promluv s $(thing)Velitelem tábora$() a poraz noční hrozbu dýkou či kuší, abys složil $(thing)Přísahu lovce$()."
+      "text": "$(italic)\"Žádné tesáky, žádné měsíční šílenství — jen ocel, stříbro a pevná ruka, když zhasnou lucerny.\"$(br)— Poznámka veterána řádu$()$(br2)$(bold)Jak se stát Lovcem:$()$(li)Zůstaň $(thing)Vanilla$() člověkem.$(li)Objev $(thing)Lovecký tábor$() nebo $(thing)Loveckou vesnici$() a promluv s $(thing)Velitelem tábora$().$(li)Zabij v noci nepřátelské monstrum pomocí $(item)Dýky$() nebo $(item)Kuše$()."
     },
     {
       "type": "patchouli:text",
-      "text": "Lovci spoléhají na $(item)Stříbrné zbraně$(), $(item)Stříbrné nátěry$(), těžkou výzbroj, polní ošetření a alchymii."
+      "text": "$(bold)Specializace:$()$(li)$(thing)Zbraně a nátěry$(): Stříbrné zbraně a nátěry ze $(item)Stříbra$() či $(item)Česneku$() s omezeným počtem zásahů.$(li)$(thing)Polní podpora$(): $(item)Obvazy$() a $(thing)Polní ošetření$() tě udrží naživu při dlouhých lovech.$(li)$(thing)Karmické větve$(): Ochránce (Dobro), Žoldák (Neutralita) nebo Inkvizitor (Zlo)."
     }
   ]
 }

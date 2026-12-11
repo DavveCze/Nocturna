@@ -2,14 +2,15 @@
   "name": "The Hunter",
   "icon": "nocturna:silver_dagger",
   "category": "nocturna:archetypes",
+  "sortnum": 1,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Hunters are disciplined mortals trained to track and slay supernatural threats. Seek a $(thing)Hunter Camp$() or $(thing)Hunter Village$(), speak with the $(thing)Camp Leader$(), and defeat a night threat with a dagger or crossbow to take the $(thing)Hunter's Oath$()."
+      "text": "$(italic)\"No fangs, no moon-madness—just steel, silver, and a steady hand when the lanterns go out.\"$(br)— Veteran Hunter's Margin Note$()$(br2)$(bold)Becoming a Hunter:$()$(li)Remain a $(thing)Vanilla$() human.$(li)Discover a $(thing)Hunter Camp$() or $(thing)Hunter Village$() and speak with a $(thing)Camp Leader$().$(li)Slay a hostile mob at night using a $(item)Dagger$() or $(item)Crossbow$()."
     },
     {
       "type": "patchouli:text",
-      "text": "Hunters rely on $(item)Silver Weapons$(), $(item)Silver Coatings$(), heavy armaments, field triage, and alchemy. Open the Skill Tree to specialize in Attack, Defense, or Support."
+      "text": "$(bold)Specializations:$()$(li)$(thing)Weapons & Coatings$(): Silver weaponry and finite-hit $(item)Silver$() or $(item)Garlic$() coatings.$(li)$(thing)Field Support$(): $(item)Bandages$() and $(thing)Field Triage$() keep you alive in prolonged hunts.$(li)$(thing)Karma Branches$(): Protector (Good), Mercenary (Neutral), or Inquisitor (Evil)."
     }
   ]
 }
