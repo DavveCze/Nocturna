@@ -10,7 +10,19 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(bold)Specializace:$()$(li)$(thing)Zbraně a nátěry$(): Stříbrné zbraně a nátěry ze $(item)Stříbra$() či $(item)Česneku$() s omezeným počtem zásahů.$(li)$(thing)Polní podpora$(): $(item)Obvazy$() a $(thing)Polní ošetření$() tě udrží naživu při dlouhých lovech.$(li)$(thing)Karmické větve$(): Ochránce (Dobro), Žoldák (Neutralita) nebo Inkvizitor (Zlo)."
+      "text": "$(bold)Výcvik a větve:$()$(br)Každá ze tří větví začíná dvěma základními dovednostmi a poté se dělí na vzájemně výlučné $(thing)Specializace$() (16 SP za plnou 6úrovňovou cestu).$(br2)$(bold)Základy větví:$()$(li)$(thing)Útok$(): Nátěry zbraní a Lovecké zbraně.$(li)$(thing)Obrana$(): Kondice a Tolerance jedů.$(li)$(thing)Podpora$(): Polní příprava a Úsporné zásoby.$(br2)$(bold)Karmické větve:$() Ochránce (Dobro), Žoldák (Neutralita) nebo Inkvizitor (Zlo)."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Útočné specializace (vyber 1):$()$(li)$(thing)Těžká$(): Těžké zbraně, Těžký úder (bonus při nabitém zásahu), $(item)Bombahawk$() (výbuch bez ničení bloků) a $(item)Berserk$() (omezený bonus k útoku za cenu vyčerpání).$(li)$(thing)Lehká$(): Lehké zbraně (+rychlost útoku a pohybu s dýkami/boxery), Bodnutí do zad (+35 % zezadu, max. +6), $(item)Lovecký plášť$() (neviditelnost a rychlost, ruší se útokem) a $(item)Návnada$() (dýmový záblesk + úhyb vzad).$(li)$(thing)Ostrostřelec$(): Ovládání kuše, Odměřený výstřel (>=12 bloků), $(item)Značkovač$() (Glowing +15 % dmg) a $(item)Průrazná střela$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Obranné specializace (vyber 1):$()$(li)$(thing)Tank$(): Odolnost (zbroj za nasazené kusy brnění), Protivýbušné polstrování (-40 % dmg od výbuchů), Pevný postoj (odolnost proti odhození při přikrčení) a $(item)Železná vůle$() (krátké snížení poškození + odolnost proti odhození).$(li)$(thing)Obránce$(): Bdělá stráž (+0,25 odolnost proti odhození, -10 % dmg projektily se štítem/brněním), $(item)Krycí stráž$() (štít až pro 4 spojence), $(item)Zásah$() (vyprovokování nepřátel + obranné okno) a $(item)Svatyně$() (8s ochranná aura posilující spojence a zpomalující nepřátele)."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Podpůrné specializace (vyber 1):$()$(li)$(thing)Alchymista$(): Efektivní vaření (kratší cooldowny), $(item)Protijedy$() (čistí Otravu, Chřadnutí, Nevolnost a Slabost), $(item)Polní ošetření$() (nouzové léčení + zastavení Krvácení) a $(item)Mistrovský lektvar$() (čistí a posiluje tebe i až 4 spojence).$(li)$(thing)Stopař / Pastičkář$(): Senzor přeměny (detekuje a zvýrazní blízké nadpřirozené bytosti), $(item)Miny$() (odpal bez ničení bloků), $(item)Plynová past$() (oblak Slabosti/Zpomalení/Otravy jen pro nepřátele) a $(item)Zhoubná past$() (Zpomalení IV + stříbrný bonusový výbuch)."
     }
   ]
 }

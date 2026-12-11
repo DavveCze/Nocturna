@@ -10,7 +10,19 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(bold)Specializations:$()$(li)$(thing)Weapons & Coatings$(): Silver weaponry and finite-hit $(item)Silver$() or $(item)Garlic$() coatings.$(li)$(thing)Field Support$(): $(item)Bandages$() and $(thing)Field Triage$() keep you alive in prolonged hunts.$(li)$(thing)Karma Branches$(): Protector (Good), Mercenary (Neutral), or Inquisitor (Evil)."
+      "text": "$(bold)Training & Branches:$()$(br)Each of the three branches begins with two core skills, then splits into mutually exclusive $(thing)Specializations$() (16 SP per full 6-tier path).$(br2)$(bold)Core Foundations:$()$(li)$(thing)Attack$(): Weapon Coatings & Hunter Arms.$(li)$(thing)Defense$(): Conditioning & Poison Tolerance.$(li)$(thing)Support$(): Field Preparation & Efficient Supplies.$(br2)$(bold)Karma Branches:$() Protector (Good), Mercenary (Neutral), or Inquisitor (Evil)."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Attack Specializations (Pick 1):$()$(li)$(thing)Heavy$(): Heavy Weapons, Weighted Strike (charged heavy bonus), $(item)Bombahawk$() (non-griefing explosive), and $(item)Berserk$() (capped damage burst at exhaustion cost).$(li)$(thing)Light$(): Light Weapons (+attack/move speed with Daggers/Boxers), Backstab (+35% behind target, cap +6), $(item)Hunter Cloak$() (invisibility/speed, breaks on attack), and $(item)Decoy$() (smoke blind/slow + backdash).$(li)$(thing)Marksman$(): Crossbow Handling, Measured Shot (>=12 blocks), $(item)Marker$() (Glowing +15% dmg), and $(item)Piercing Shot$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Defense Specializations (Pick 1):$()$(li)$(thing)Tank$(): Tough (capped armor per equipped piece), Blast Padding (-40% explosion dmg), Braced Stance (crouch knockback resist with speed tradeoff), and $(item)Iron Will$() (short personal damage reduction + knockback resist).$(li)$(thing)Defender$(): Watchful Guard (+0.25 knockback resist, -10% projectile dmg with shield/armor), $(item)Covering Guard$() (shields up to 4 nearby allies), $(item)Interpose$() (taunts nearby hostiles + guard buff), and $(item)Sanctuary$() (8s consecrated aura buffing allies and slowing foes)."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Support Specializations (Pick 1):$()$(li)$(thing)Alchemist$(): Efficient Brewing (shorter cooldowns), $(item)Antidotes$() (cleanses Poison, Wither, Nausea, Weakness), $(item)Field Triage$() (bounded heal + cures Bleeding), and $(item)Master Brew$() (cleanses & buffs self and up to 4 allies).$(li)$(thing)Trapper$(): Transformation Sensor (detects & pulses Glowing on nearby supernatural entities), $(item)Mines$() (non-griefing knockup blast), $(item)Gas Trap$() (hostile-only Weakness/Slowness/Poison cloud), and $(item)Bane Trap$() (Slowness IV + capped silver-sensitive burst)."
     }
   ]
 }

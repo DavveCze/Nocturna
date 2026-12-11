@@ -4,6 +4,9 @@ import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerQuests;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
+import cz.wolfyr.nocturna.core.combat.HunterEquipmentRules;
+import cz.wolfyr.nocturna.core.combat.HunterEquipmentService;
+import cz.wolfyr.nocturna.core.combat.HunterSpecializationRules;
 import cz.wolfyr.nocturna.core.combat.SilverCombatRules;
 import cz.wolfyr.nocturna.core.effect.ModMobEffects;
 import cz.wolfyr.nocturna.core.effect.WolfGiftEffect;
@@ -114,6 +117,7 @@ public final class CommonPlayerEvents {
             TransformationManager.removeLunarModifiers(player);
             TransformationManager.clearPlayerTransientData(player);
             SkillService.clearAllArchetypeState(player);
+            HunterEquipmentService.removeAllSetBonusModifiers(player);
 
             // Keep the last active form across death/respawn and re-apply its modifiers
             PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
@@ -124,8 +128,9 @@ public final class CommonPlayerEvents {
             }
             TransformationManager.syncLunarModifiers(player);
 
-            // Re-apply passive skill modifiers
+            // Re-apply passive skill modifiers and Hunter armor set bonuses
             SkillService.applyPassiveModifiers(player);
+            HunterEquipmentService.syncSetBonusModifiers(player);
 
             // Sync attachments to client
             player.refreshDimensions();
@@ -156,9 +161,10 @@ public final class CommonPlayerEvents {
                 TransformationManager.removeDireFormModifiers(player);
             }
 
-            // Restore passive skill bonuses and lunar/daylight modifiers
+            // Restore passive skill bonuses, lunar/daylight modifiers, and Hunter armor set bonuses
             SkillService.applyPassiveModifiers(player);
             TransformationManager.syncLunarModifiers(player);
+            HunterEquipmentService.syncSetBonusModifiers(player);
 
             // Migrate legacy werewolf state without origin and re-evaluate achieved milestones
             cz.wolfyr.nocturna.core.quest.QuestService.migrateLegacyWerewolfState(player);
@@ -182,6 +188,7 @@ public final class CommonPlayerEvents {
             TransformationManager.removeLunarModifiers(player);
             TransformationManager.clearPlayerTransientData(player);
             SkillService.clearAllArchetypeState(player);
+            HunterEquipmentService.removeAllSetBonusModifiers(player);
             PENDANT_RECHARGE_TRACKER.reset(player.getUUID());
             cz.wolfyr.nocturna.core.network.SaveWerewolfAppearancePayload.clearRateLimit(player.getUUID());
         }
@@ -189,8 +196,35 @@ public final class CommonPlayerEvents {
 
     @SubscribeEvent
     public static void onWolfJoinLevel(EntityJoinLevelEvent event) {
-        if (!event.getLevel().isClientSide() && event.getEntity() instanceof Wolf wolf) {
+        if (event.getLevel().isClientSide()) {
+            return;
+        }
+        if (event.getEntity() instanceof Wolf wolf) {
             SkillService.reconcileWolfPackBuffs(wolf);
+        } else if (event.getEntity() instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow
+                && arrow.getOwner() instanceof ServerPlayer shooter) {
+            // Record launch coordinates for Measured Shot distance checks
+            var arrowData = arrow.getPersistentData();
+            arrowData.putDouble(SkillService.KEY_SHOT_ORIGIN_X, shooter.getX());
+            arrowData.putDouble(SkillService.KEY_SHOT_ORIGIN_Y, shooter.getY());
+            arrowData.putDouble(SkillService.KEY_SHOT_ORIGIN_Z, shooter.getZ());
+
+            // Piercing Shot (T6 Marksman): empower next ranged arrow shot within the active window
+            PlayerTransformation trans = shooter.getData(ModAttachments.TRANSFORMATION);
+            if (trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)) {
+                PlayerProgression prog = shooter.getData(ModAttachments.PROGRESSION);
+                if (prog.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.PIERCING_SHOT_TIMER) > 0) {
+                    arrow.setDeltaMovement(arrow.getDeltaMovement().scale(1.45D));
+                    arrow.setCritArrow(true);
+                    arrowData.putBoolean(SkillService.KEY_PIERCING_SHOT_ARROW, true);
+                    shooter.setData(
+                            ModAttachments.PROGRESSION,
+                            prog.setCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.PIERCING_SHOT_TIMER, 0)
+                    );
+                    shooter.syncData(ModAttachments.PROGRESSION);
+                    shooter.level().playSound(null, shooter.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.0F, 1.35F);
+                }
+            }
         }
     }
 
@@ -202,6 +236,11 @@ public final class CommonPlayerEvents {
                     || data.contains(SkillService.KEY_ALPHA_STRIKE_UNTIL)) {
                 SkillService.reconcileWolfPackBuffs(wolf);
             }
+        } else if (event.getEntity() instanceof net.minecraft.world.entity.AreaEffectCloud cloud
+                && !cloud.level().isClientSide()
+                && cloud.tickCount % 10 == 0
+                && cloud.getPersistentData().contains(SkillService.KEY_GAS_TRAP_OWNER_UUID)) {
+            SkillService.tickGasTrapCloud(cloud);
         }
     }
 
@@ -543,14 +582,20 @@ public final class CommonPlayerEvents {
 
     @SubscribeEvent
     public static void onLivingEquipmentChange(LivingEquipmentChangeEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative()) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        EquipmentSlot slot = event.getSlot();
+        if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
+            HunterEquipmentService.syncSetBonusModifiers(player);
+        }
+        if (player.isCreative()) {
             return;
         }
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF) || trans.isHuman()) {
             return;
         }
-        EquipmentSlot slot = event.getSlot();
         ItemStack newStack = event.getTo();
         if (slot == EquipmentSlot.CHEST) {
             TransformationManager.syncWolfArmorAttribute(player);
@@ -667,6 +712,7 @@ public final class CommonPlayerEvents {
         if (event.getEntity() instanceof ServerPlayer dyingPlayer
                 && dyingPlayer.level() instanceof ServerLevel dyingLevel) {
             SkillService.clearAllArchetypeState(dyingPlayer);
+            HunterEquipmentService.removeAllSetBonusModifiers(dyingPlayer);
             PENDANT_RECHARGE_TRACKER.reset(dyingPlayer.getUUID());
             PlayerTransformation trans = dyingPlayer.getData(ModAttachments.TRANSFORMATION);
             PlayerProgression prog = dyingPlayer.getData(ModAttachments.PROGRESSION);
@@ -932,6 +978,83 @@ public final class CommonPlayerEvents {
             }
         }
 
+        // Hunter's Signet ring: +10% melee damage vs. silver-sensitive targets (capped at +2.5F, single-resolution)
+        if (source.getEntity() instanceof ServerPlayer attacker) {
+            boolean signetActive = HunterEquipmentService.hasActiveRing(attacker, ModItems.HUNTERS_SIGNET.get());
+            float withSignet = HunterEquipmentRules.applyHuntersSignetMeleeBonus(
+                    event.getAmount(),
+                    signetActive,
+                    source.isDirect(),
+                    SilverCombatRules.isSilverSensitive(entity)
+            );
+            if (withSignet != event.getAmount()) {
+                event.setAmount(withSignet);
+            }
+
+            // Hunter Attack Light & Marksman specialization combat hooks
+            PlayerTransformation attackerTrans = attacker.getData(ModAttachments.TRANSFORMATION);
+            if (attackerTrans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)) {
+                PlayerProgression attackerProg = attacker.getData(ModAttachments.PROGRESSION);
+
+                // Hunter Cloak breaks immediately when the Hunter attacks
+                if (attackerProg.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.HUNTER_CLOAK_TIMER) > 0) {
+                    SkillService.breakHunterCloak(attacker);
+                }
+
+                // Backstab (T4 Light): melee attack from behind target (+35%, capped at +6.0F)
+                if (source.isDirect() && attackerProg.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.BACKSTAB)) {
+                    var targetLook = entity.getLookAngle();
+                    boolean fromBehind = HunterSpecializationRules.isBackstabPosition(
+                            attacker.getX(), attacker.getZ(),
+                            entity.getX(), entity.getZ(),
+                            targetLook.x, targetLook.z
+                    );
+                    float afterBackstab = HunterSpecializationRules.applyBackstabBonus(
+                            event.getAmount(), true, true, fromBehind
+                    );
+                    if (afterBackstab != event.getAmount()) {
+                        event.setAmount(afterBackstab);
+                    }
+                }
+
+                // Marksman ranged bonuses (Crossbow Handling, Measured Shot, Piercing Shot)
+                if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow) {
+                    if (attackerProg.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.CROSSBOW_HANDLING)) {
+                        event.setAmount(HunterSpecializationRules.applyCrossbowHandlingBonus(event.getAmount(), true, true));
+                    }
+                    if (attackerProg.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.MEASURED_SHOT)) {
+                        var arrowData = arrow.getPersistentData();
+                        double dist;
+                        if (arrowData.contains(SkillService.KEY_SHOT_ORIGIN_X)) {
+                            double ox = arrowData.getDoubleOr(SkillService.KEY_SHOT_ORIGIN_X, attacker.getX());
+                            double oy = arrowData.getDoubleOr(SkillService.KEY_SHOT_ORIGIN_Y, attacker.getY());
+                            double oz = arrowData.getDoubleOr(SkillService.KEY_SHOT_ORIGIN_Z, attacker.getZ());
+                            double dx = entity.getX() - ox;
+                            double dy = entity.getY() - oy;
+                            double dz = entity.getZ() - oz;
+                            dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                        } else {
+                            dist = attacker.distanceTo(entity);
+                        }
+                        event.setAmount(HunterSpecializationRules.applyMeasuredShotBonus(event.getAmount(), true, true, dist));
+                    }
+                    if (arrow.getPersistentData().getBooleanOr(SkillService.KEY_PIERCING_SHOT_ARROW, false)) {
+                        event.setAmount(HunterSpecializationRules.applyPiercingShotBonus(event.getAmount(), true));
+                    }
+                }
+
+                // Marker (T5 Marksman): +15% bonus damage against targets marked by this Hunter
+                if (entity.level() instanceof ServerLevel serverLevel) {
+                    var targetData = entity.getPersistentData();
+                    long markedUntil = targetData.getLongOr(SkillService.KEY_MARKED_UNTIL, 0L);
+                    if (markedUntil > serverLevel.getGameTime()
+                            && attacker.getUUID().toString().equals(targetData.getStringOr(SkillService.KEY_MARKED_BY_UUID, ""))) {
+                        event.setAmount(HunterSpecializationRules.applyMarkerBonus(event.getAmount(), true));
+                    }
+                }
+            }
+        }
+
         // Decrement finite-hit weapon coating on valid hits
         if (coating != null && coating.isActive() && event.getAmount() > 0.0F && !attackingWeapon.isEmpty()) {
             var nextCoating = coating.consumeHit();
@@ -945,6 +1068,30 @@ public final class CommonPlayerEvents {
         if (!(entity instanceof ServerPlayer target)) {
             return;
         }
+
+        // Silver Vanguard full-set defense: -15% incoming damage from silver-sensitive supernatural foes
+        float afterVanguard = HunterEquipmentRules.applySilverVanguardDefense(
+                event.getAmount(),
+                HunterEquipmentService.isWearingFullSilverVanguard(target),
+                SilverCombatRules.isSilverSensitive(source.getEntity())
+        );
+        if (afterVanguard != event.getAmount()) {
+            event.setAmount(afterVanguard);
+        }
+
+        // Silver Ward Ring: -15% incoming Poison or Wither damage (single-resolution)
+        boolean incomingPoison = source.is(net.minecraft.world.damagesource.DamageTypes.MAGIC)
+                && target.hasEffect(MobEffects.POISON);
+        boolean incomingWither = source.is(net.minecraft.world.damagesource.DamageTypes.WITHER);
+        float afterWardRing = HunterEquipmentRules.applySilverWardRingReduction(
+                event.getAmount(),
+                HunterEquipmentService.hasActiveRing(target, ModItems.SILVER_WARD_RING.get()),
+                incomingPoison || incomingWither
+        );
+        if (afterWardRing != event.getAmount()) {
+            event.setAmount(afterWardRing);
+        }
+
         PlayerTransformation trans = target.getData(ModAttachments.TRANSFORMATION);
         PlayerProgression prog = target.getData(ModAttachments.PROGRESSION);
         boolean targetIsHunter = trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER);
@@ -957,6 +1104,15 @@ public final class CommonPlayerEvents {
             if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)
                     && prog.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.BLAST_PADDING)) {
                 event.setAmount(SkillService.applyHunterBlastPadding(event.getAmount(), true));
+            }
+            if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)
+                    && prog.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.WATCHFUL_GUARD)) {
+                event.setAmount(HunterSpecializationRules.applyWatchfulGuardProjectileReduction(
+                        event.getAmount(),
+                        true,
+                        true,
+                        SkillService.hasShieldOrArmor(target)
+                ));
             }
             if (prog.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.IRON_WILL_TIMER) > 0) {
                 event.setAmount(SkillService.applyIronWillDamageReduction(event.getAmount(), true));
@@ -1022,6 +1178,13 @@ public final class CommonPlayerEvents {
     private static boolean isSilverAttack(net.minecraft.world.damagesource.DamageSource source) {
         if (source.getDirectEntity() instanceof cz.wolfyr.nocturna.core.entity.ThrownDaggerEntity thrownDagger) {
             return thrownDagger.getDaggerStack().is(ModItems.SILVER_WEAPONS);
+        }
+        if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow) {
+            var data = arrow.getPersistentData();
+            if (data.getBooleanOr(cz.wolfyr.nocturna.core.item.SilverArrowItem.KEY_SILVER_ARROW, false)
+                    || data.getBooleanOr(SkillService.KEY_PIERCING_SHOT_ARROW, false)) {
+                return true;
+            }
         }
         if (source.getEntity() instanceof LivingEntity attacker) {
             var ctx = cz.wolfyr.nocturna.core.combat.CombatAttackContext.currentFor(attacker);

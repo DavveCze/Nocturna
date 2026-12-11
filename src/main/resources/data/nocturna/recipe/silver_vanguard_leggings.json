@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "nocturna:silver_ingot",
+    "B": "nocturna:silver_binding",
+    "L": "minecraft:iron_leggings",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "SBS",
+    "ILI",
+    "S S"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nocturna:silver_vanguard_leggings"
+  }
+}

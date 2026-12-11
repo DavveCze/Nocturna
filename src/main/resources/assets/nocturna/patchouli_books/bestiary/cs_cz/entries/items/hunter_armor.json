@@ -1,0 +1,32 @@
+{
+  "name": "Lovecké sady zbroje",
+  "icon": "nocturna:silver_vanguard_chestplate",
+  "category": "nocturna:items",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"Na stopu vyraz nalehko; stříbrnou plátovku si připni, až tě smečka zažene do kouta.\"$(br)— Záznam proviantního mistra$()$(br2)$(bold)Sada Loveckého průzkumníka (4/4):$()$(li)Poskytuje $(thing)+8 % rychlosti pohybu$() při nošení všech čtyř kusů.$(br2)$(bold)Sada Stříbrného předvoje (4/4):$()$(li)Poskytuje $(thing)+20 % odolnosti proti odhození$() a $(thing)-15 % příchozího poškození$() od nadpřirozených nepřátel citlivých na stříbro."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:hunter_scout_helmet",
+      "recipe2": "nocturna:hunter_scout_chestplate"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:hunter_scout_leggings",
+      "recipe2": "nocturna:hunter_scout_boots"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_vanguard_helmet",
+      "recipe2": "nocturna:silver_vanguard_chestplate"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_vanguard_leggings",
+      "recipe2": "nocturna:silver_vanguard_boots"
+    }
+  ]
+}

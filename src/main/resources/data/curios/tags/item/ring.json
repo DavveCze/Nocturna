@@ -1,4 +1,7 @@
 {
   "replace": false,
-  "values": []
+  "values": [
+    "nocturna:silver_ward_ring",
+    "nocturna:hunters_signet"
+  ]
 }

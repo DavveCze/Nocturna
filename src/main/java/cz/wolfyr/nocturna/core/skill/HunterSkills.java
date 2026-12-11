@@ -36,6 +36,22 @@ public final class HunterSkills {
     /** Internal timer ID for Berserk active buff duration (not a purchasable skill). */
     public static final Identifier BERSERK_TIMER = id("berserk_timer");
 
+    // --- Attack / Light Specialization (Tier 3-6) ---
+    public static final Identifier LIGHT_WEAPONS = id("light_weapons");
+    public static final Identifier BACKSTAB = id("backstab");
+    public static final Identifier HUNTER_CLOAK = id("hunter_cloak");
+    public static final Identifier DECOY = id("decoy");
+    /** Internal timer ID for Hunter Cloak active duration (not a purchasable skill). */
+    public static final Identifier HUNTER_CLOAK_TIMER = id("hunter_cloak_timer");
+
+    // --- Attack / Marksman Specialization (Tier 3-6) ---
+    public static final Identifier CROSSBOW_HANDLING = id("crossbow_handling");
+    public static final Identifier MEASURED_SHOT = id("measured_shot");
+    public static final Identifier MARKER = id("marker");
+    public static final Identifier PIERCING_SHOT = id("piercing_shot");
+    /** Internal timer ID for Piercing Shot empowered-shot window (not a purchasable skill). */
+    public static final Identifier PIERCING_SHOT_TIMER = id("piercing_shot_timer");
+
     // --- Defense Branch (Tier 1-2) ---
     public static final Identifier CONDITIONING = id("conditioning");
     public static final Identifier POISON_TOLERANCE = id("poison_tolerance");
@@ -51,6 +67,14 @@ public final class HunterSkills {
     /** Internal timer ID for Iron Will active buff duration (not a purchasable skill). */
     public static final Identifier IRON_WILL_TIMER = id("iron_will_timer");
 
+    // --- Defense / Defender Specialization (Tier 3-6) ---
+    public static final Identifier WATCHFUL_GUARD = id("watchful_guard");
+    public static final Identifier COVERING_GUARD = id("covering_guard");
+    public static final Identifier INTERPOSE = id("interpose");
+    public static final Identifier SANCTUARY = id("sanctuary");
+    /** Internal timer ID for Sanctuary active ward aura duration (not a purchasable skill). */
+    public static final Identifier SANCTUARY_TIMER = id("sanctuary_timer");
+
     // --- Support Branch (Tier 1-2) ---
     public static final Identifier FIELD_PREPARATION = id("field_preparation");
     public static final Identifier EFFICIENT_SUPPLIES = id("efficient_supplies");
@@ -63,6 +87,12 @@ public final class HunterSkills {
     public static final Identifier ANTIDOTES = id("antidotes");
     public static final Identifier FIELD_TRIAGE = id("field_triage");
     public static final Identifier MASTER_BREW = id("master_brew");
+
+    // --- Support / Trapper Specialization (Tier 3-6) ---
+    public static final Identifier TRANSFORMATION_SENSOR = id("transformation_sensor");
+    public static final Identifier MINES = id("mines");
+    public static final Identifier GAS_TRAP = id("gas_trap");
+    public static final Identifier BANE_TRAP = id("bane_trap");
 
     private static final Map<Identifier, AbilityDefinition> SKILLS = new LinkedHashMap<>();
 
@@ -91,6 +121,34 @@ public final class HunterSkills {
                 BERSERK, AbilityBranch.ATTACK, AbilityType.ACTIVE, 5, List.of(BOMBAHAWK), -1, 6,
                 Optional.of(GROUP_ATTACK_HEAVY), ParentRequirement.ALL));
 
+        // Attack / Light Specialization (T3 = 2 SP, T4 = 3 SP, T5 = 3 SP, T6 = 5 SP)
+        registerAbility(new AbilityDefinition(
+                LIGHT_WEAPONS, AbilityBranch.ATTACK, AbilityType.PASSIVE, 2, List.of(HUNTER_ARMS), 0, 3,
+                Optional.of(GROUP_ATTACK_LIGHT), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                BACKSTAB, AbilityBranch.ATTACK, AbilityType.PASSIVE, 3, List.of(LIGHT_WEAPONS), 0, 4,
+                Optional.of(GROUP_ATTACK_LIGHT), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                HUNTER_CLOAK, AbilityBranch.ATTACK, AbilityType.ACTIVE, 3, List.of(BACKSTAB), 0, 5,
+                Optional.of(GROUP_ATTACK_LIGHT), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                DECOY, AbilityBranch.ATTACK, AbilityType.ACTIVE, 5, List.of(HUNTER_CLOAK), 0, 6,
+                Optional.of(GROUP_ATTACK_LIGHT), ParentRequirement.ALL));
+
+        // Attack / Marksman Specialization (T3 = 2 SP, T4 = 3 SP, T5 = 3 SP, T6 = 5 SP)
+        registerAbility(new AbilityDefinition(
+                CROSSBOW_HANDLING, AbilityBranch.ATTACK, AbilityType.PASSIVE, 2, List.of(HUNTER_ARMS), 1, 3,
+                Optional.of(GROUP_ATTACK_MARKSMAN), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                MEASURED_SHOT, AbilityBranch.ATTACK, AbilityType.PASSIVE, 3, List.of(CROSSBOW_HANDLING), 1, 4,
+                Optional.of(GROUP_ATTACK_MARKSMAN), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                MARKER, AbilityBranch.ATTACK, AbilityType.ACTIVE, 3, List.of(MEASURED_SHOT), 1, 5,
+                Optional.of(GROUP_ATTACK_MARKSMAN), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                PIERCING_SHOT, AbilityBranch.ATTACK, AbilityType.ACTIVE, 5, List.of(MARKER), 1, 6,
+                Optional.of(GROUP_ATTACK_MARKSMAN), ParentRequirement.ALL));
+
         // Defense (T1 = 1 SP, T2 = 2 SP)
         registerAbility(new AbilityDefinition(
                 CONDITIONING, AbilityBranch.DEFENSE, AbilityType.PASSIVE, 1, List.of(), 1, 1));
@@ -111,11 +169,39 @@ public final class HunterSkills {
                 IRON_WILL, AbilityBranch.DEFENSE, AbilityType.ACTIVE, 5, List.of(BRACED_STANCE), -1, 6,
                 Optional.of(GROUP_DEFENSE_TANK), ParentRequirement.ALL));
 
+        // Defense / Defender Specialization (T3 = 2 SP, T4 = 3 SP, T5 = 3 SP, T6 = 5 SP)
+        registerAbility(new AbilityDefinition(
+                WATCHFUL_GUARD, AbilityBranch.DEFENSE, AbilityType.PASSIVE, 2, List.of(POISON_TOLERANCE), 1, 3,
+                Optional.of(GROUP_DEFENSE_DEFENDER), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                COVERING_GUARD, AbilityBranch.DEFENSE, AbilityType.ACTIVE, 3, List.of(WATCHFUL_GUARD), 1, 4,
+                Optional.of(GROUP_DEFENSE_DEFENDER), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                INTERPOSE, AbilityBranch.DEFENSE, AbilityType.ACTIVE, 3, List.of(COVERING_GUARD), 1, 5,
+                Optional.of(GROUP_DEFENSE_DEFENDER), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                SANCTUARY, AbilityBranch.DEFENSE, AbilityType.ACTIVE, 5, List.of(INTERPOSE), 1, 6,
+                Optional.of(GROUP_DEFENSE_DEFENDER), ParentRequirement.ALL));
+
         // Support (T1 = 1 SP, T2 = 2 SP)
         registerAbility(new AbilityDefinition(
                 FIELD_PREPARATION, AbilityBranch.SUPPORT, AbilityType.PASSIVE, 1, List.of(), 2, 1));
         registerAbility(new AbilityDefinition(
                 EFFICIENT_SUPPLIES, AbilityBranch.SUPPORT, AbilityType.PASSIVE, 2, List.of(FIELD_PREPARATION), 2, 2));
+
+        // Support / Trapper Specialization (T3 = 2 SP, T4 = 3 SP, T5 = 3 SP, T6 = 5 SP)
+        registerAbility(new AbilityDefinition(
+                TRANSFORMATION_SENSOR, AbilityBranch.SUPPORT, AbilityType.PASSIVE, 2, List.of(EFFICIENT_SUPPLIES), -1, 3,
+                Optional.of(GROUP_SUPPORT_TRAPPER), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                MINES, AbilityBranch.SUPPORT, AbilityType.ACTIVE, 3, List.of(TRANSFORMATION_SENSOR), -1, 4,
+                Optional.of(GROUP_SUPPORT_TRAPPER), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                GAS_TRAP, AbilityBranch.SUPPORT, AbilityType.ACTIVE, 3, List.of(MINES), -1, 5,
+                Optional.of(GROUP_SUPPORT_TRAPPER), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                BANE_TRAP, AbilityBranch.SUPPORT, AbilityType.ACTIVE, 5, List.of(GAS_TRAP), -1, 6,
+                Optional.of(GROUP_SUPPORT_TRAPPER), ParentRequirement.ALL));
 
         // Support / Alchemist Specialization (T3 = 2 SP, T4 = 3 SP, T5 = 3 SP, T6 = 5 SP)
         registerAbility(new AbilityDefinition(
@@ -135,7 +221,17 @@ public final class HunterSkills {
     public static final List<Identifier> CYCLABLE_ACTIVE_ABILITIES = List.of(
             BOMBAHAWK,
             BERSERK,
+            HUNTER_CLOAK,
+            DECOY,
+            MARKER,
+            PIERCING_SHOT,
             IRON_WILL,
+            COVERING_GUARD,
+            INTERPOSE,
+            SANCTUARY,
+            MINES,
+            GAS_TRAP,
+            BANE_TRAP,
             ANTIDOTES,
             FIELD_TRIAGE,
             MASTER_BREW
@@ -154,7 +250,17 @@ public final class HunterSkills {
             .mutuallyExclusiveGroupSets(MUTUALLY_EXCLUSIVE_GROUP_SETS)
             .activeHandler(BOMBAHAWK, SkillService::applyBombahawk)
             .activeHandler(BERSERK, SkillService::applyBerserk)
+            .activeHandler(HUNTER_CLOAK, SkillService::applyHunterCloak)
+            .activeHandler(DECOY, SkillService::applyDecoy)
+            .activeHandler(MARKER, SkillService::applyMarker)
+            .activeHandler(PIERCING_SHOT, SkillService::applyPiercingShot)
             .activeHandler(IRON_WILL, SkillService::applyIronWill)
+            .activeHandler(COVERING_GUARD, SkillService::applyCoveringGuard)
+            .activeHandler(INTERPOSE, SkillService::applyInterpose)
+            .activeHandler(SANCTUARY, SkillService::applySanctuary)
+            .activeHandler(MINES, SkillService::applyMines)
+            .activeHandler(GAS_TRAP, SkillService::applyGasTrap)
+            .activeHandler(BANE_TRAP, SkillService::applyBaneTrap)
             .activeHandler(ANTIDOTES, SkillService::applyAntidotes)
             .activeHandler(FIELD_TRIAGE, SkillService::applyFieldTriage)
             .activeHandler(MASTER_BREW, SkillService::applyMasterBrew)

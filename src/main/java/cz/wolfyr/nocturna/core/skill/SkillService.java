@@ -522,6 +522,31 @@ public final class SkillService {
     public static final double BOMBAHAWK_RADIUS = 3.0D;
     public static final float BOMBAHAWK_DAMAGE_CAP = 8.0F;
 
+    // Attack / Light Specialization constants
+    public static final Identifier MODIFIER_HUNTER_LIGHT_ATTACK_SPEED =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_light_weapons_attack_speed");
+    public static final Identifier MODIFIER_HUNTER_LIGHT_MOVEMENT_SPEED =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_light_weapons_movement_speed");
+    public static final int HUNTER_CLOAK_COOLDOWN_TICKS = 800; // 40 seconds
+    public static final int HUNTER_CLOAK_DURATION_TICKS = 120; // 6 seconds
+    public static final int DECOY_COOLDOWN_TICKS = 1000; // 50 seconds
+    public static final double DECOY_RADIUS = 5.0D;
+    public static final int DECOY_DEBUFF_DURATION_TICKS = 60; // 3 seconds
+
+    // Attack / Marksman Specialization constants
+    public static final int MARKER_COOLDOWN_TICKS = 500; // 25 seconds
+    public static final int MARKER_DURATION_TICKS = 240; // 12 seconds
+    public static final double MARKER_RANGE = 24.0D;
+    public static final String KEY_MARKED_BY_UUID = "nocturna_marked_by_uuid";
+    public static final String KEY_MARKED_UNTIL = "nocturna_marked_until";
+
+    public static final int PIERCING_SHOT_COOLDOWN_TICKS = 900; // 45 seconds
+    public static final int PIERCING_SHOT_WINDOW_TICKS = 200; // 10 seconds
+    public static final String KEY_PIERCING_SHOT_ARROW = "nocturna_piercing_shot_arrow";
+    public static final String KEY_SHOT_ORIGIN_X = "nocturna_shot_origin_x";
+    public static final String KEY_SHOT_ORIGIN_Y = "nocturna_shot_origin_y";
+    public static final String KEY_SHOT_ORIGIN_Z = "nocturna_shot_origin_z";
+
     public static final Identifier MODIFIER_HUNTER_TOUGH_ARMOR =
             Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_tough_armor");
     public static final double HUNTER_TOUGH_ARMOR_PER_PIECE = 1.0D;
@@ -553,6 +578,35 @@ public final class SkillService {
     public static final int MASTER_BREW_MAX_TARGETS = 4;
     public static final int MASTER_BREW_BUFF_DURATION_TICKS = 160; // 8 seconds
 
+    // Support / Trapper Specialization constants
+    public static final int TRANSFORMATION_SENSOR_INTERVAL_TICKS = 40;
+    public static final double TRANSFORMATION_SENSOR_RADIUS = 20.0D;
+    public static final int TRANSFORMATION_SENSOR_GLOW_TICKS = 60; // 3 seconds
+    public static final int MINES_COOLDOWN_TICKS = 600; // 30 seconds
+    public static final int GAS_TRAP_COOLDOWN_TICKS = 800; // 40 seconds
+    public static final int GAS_TRAP_DURATION_TICKS = 120; // 6 seconds
+    public static final float GAS_TRAP_RADIUS = 4.0F;
+    public static final int GAS_TRAP_EFFECT_TICKS = 80; // 4 seconds, refreshed while in cloud
+    public static final String KEY_GAS_TRAP_OWNER_UUID = "nocturna_gas_trap_owner_uuid";
+    public static final int BANE_TRAP_COOLDOWN_TICKS = 1100; // 55 seconds
+    public static final int BANE_TRAP_SLOW_TICKS = 80; // 4 seconds (Slowness IV)
+
+    // Defense / Defender Specialization constants
+    public static final Identifier MODIFIER_HUNTER_WATCHFUL_GUARD_KNOCKBACK =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_watchful_guard_knockback");
+    public static final int COVERING_GUARD_COOLDOWN_TICKS = 600; // 30 seconds
+    public static final int COVERING_GUARD_DURATION_TICKS = 120; // 6 seconds
+    public static final double COVERING_GUARD_RADIUS = 8.0D;
+    public static final int COVERING_GUARD_MAX_TARGETS = 4;
+    public static final int INTERPOSE_COOLDOWN_TICKS = 800; // 40 seconds
+    public static final double INTERPOSE_RADIUS = 8.0D;
+    public static final int INTERPOSE_BUFF_DURATION_TICKS = 100; // 5 seconds
+    public static final int SANCTUARY_COOLDOWN_TICKS = 1200; // 60 seconds
+    public static final int SANCTUARY_DURATION_TICKS = 160; // 8 seconds
+    public static final double SANCTUARY_RADIUS = 6.0D;
+    public static final int SANCTUARY_PULSE_INTERVAL_TICKS = 20; // 1 second
+    public static final int SANCTUARY_AURA_EFFECT_TICKS = 40; // 2 seconds, refreshed each pulse
+
     /**
      * Applies or removes hunter-owned passive attribute modifiers for a player.
      */
@@ -574,6 +628,27 @@ public final class SkillService {
                 MODIFIER_HUNTER_TOUGH_ARMOR,
                 computeToughArmorBonus(equippedArmorPieces, toughActive)
         );
+
+        boolean lightWeaponsActive = isHunter
+                && prog.hasAbility(HunterSkills.LIGHT_WEAPONS)
+                && isHoldingLightHunterWeapon(player);
+        applyTempMultipliedModifier(
+                player.getAttribute(Attributes.ATTACK_SPEED),
+                MODIFIER_HUNTER_LIGHT_ATTACK_SPEED,
+                lightWeaponsActive ? cz.wolfyr.nocturna.core.combat.HunterSpecializationRules.LIGHT_WEAPONS_ATTACK_SPEED_BONUS : 0.0D
+        );
+        applyTempMultipliedModifier(
+                player.getAttribute(Attributes.MOVEMENT_SPEED),
+                MODIFIER_HUNTER_LIGHT_MOVEMENT_SPEED,
+                lightWeaponsActive ? cz.wolfyr.nocturna.core.combat.HunterSpecializationRules.LIGHT_WEAPONS_MOVEMENT_SPEED_BONUS : 0.0D
+        );
+
+        boolean watchfulGuardActive = isHunter && prog.hasAbility(HunterSkills.WATCHFUL_GUARD);
+        applyOrRemoveModifier(
+                player.getAttribute(Attributes.KNOCKBACK_RESISTANCE),
+                MODIFIER_HUNTER_WATCHFUL_GUARD_KNOCKBACK,
+                watchfulGuardActive ? cz.wolfyr.nocturna.core.combat.HunterSpecializationRules.WATCHFUL_GUARD_KNOCKBACK_BONUS : 0.0D
+        );
     }
 
     /**
@@ -589,9 +664,39 @@ public final class SkillService {
         if (armor != null) {
             armor.removeModifier(MODIFIER_HUNTER_TOUGH_ARMOR);
         }
+        AttributeInstance knockback = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (knockback != null) {
+            knockback.removeModifier(MODIFIER_HUNTER_WATCHFUL_GUARD_KNOCKBACK);
+        }
+        removeLightWeaponsModifiers(player);
         removeBracedStanceModifiers(player);
         removeIronWillModifiers(player);
         removeBerserkModifiers(player);
+    }
+
+    public static void removeLightWeaponsModifiers(LivingEntity entity) {
+        AttributeInstance attackSpeed = entity.getAttribute(Attributes.ATTACK_SPEED);
+        if (attackSpeed != null) {
+            attackSpeed.removeModifier(MODIFIER_HUNTER_LIGHT_ATTACK_SPEED);
+        }
+        AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.removeModifier(MODIFIER_HUNTER_LIGHT_MOVEMENT_SPEED);
+        }
+    }
+
+    public static boolean isHoldingLightHunterWeapon(LivingEntity entity) {
+        if (entity == null) {
+            return false;
+        }
+        var stack = entity.getMainHandItem();
+        if (stack.isEmpty()) {
+            return false;
+        }
+        var item = stack.getItem();
+        return item instanceof cz.wolfyr.nocturna.core.item.DaggerItem
+                || item == cz.wolfyr.nocturna.core.item.ModItems.IRON_FIST_BOXER.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.SILVER_FIST_BOXER.get();
     }
 
     public static void tickHunterPassiveEffects(ServerPlayer player) {
@@ -608,6 +713,21 @@ public final class SkillService {
                 player.getAttribute(Attributes.ARMOR),
                 MODIFIER_HUNTER_TOUGH_ARMOR,
                 computeToughArmorBonus(countEquippedArmorPieces(player), toughActive)
+        );
+
+        // Refresh Light Weapons passive bonus while holding DaggerItem or Fist Boxer
+        boolean lightWeaponsActive = isHunter
+                && prog.hasAbility(HunterSkills.LIGHT_WEAPONS)
+                && isHoldingLightHunterWeapon(player);
+        applyTempMultipliedModifier(
+                player.getAttribute(Attributes.ATTACK_SPEED),
+                MODIFIER_HUNTER_LIGHT_ATTACK_SPEED,
+                lightWeaponsActive ? cz.wolfyr.nocturna.core.combat.HunterSpecializationRules.LIGHT_WEAPONS_ATTACK_SPEED_BONUS : 0.0D
+        );
+        applyTempMultipliedModifier(
+                player.getAttribute(Attributes.MOVEMENT_SPEED),
+                MODIFIER_HUNTER_LIGHT_MOVEMENT_SPEED,
+                lightWeaponsActive ? cz.wolfyr.nocturna.core.combat.HunterSpecializationRules.LIGHT_WEAPONS_MOVEMENT_SPEED_BONUS : 0.0D
         );
 
         // Braced Stance (D05): active only while crouching/sneaking and not sprinting
@@ -627,6 +747,336 @@ public final class SkillService {
                 MODIFIER_HUNTER_BRACED_SPEED,
                 braced ? HUNTER_BRACED_SPEED_PENALTY : 0.0D
         );
+
+        // Transformation Sensor (T3 Trapper): rate-limited scan every 40 ticks for nearby supernatural entities
+        if (isHunter
+                && prog.hasAbility(HunterSkills.TRANSFORMATION_SENSOR)
+                && player.tickCount % TRANSFORMATION_SENSOR_INTERVAL_TICKS == 0
+                && player.level() instanceof ServerLevel serverLevel) {
+            tickTransformationSensor(player, serverLevel);
+        }
+
+        // Sanctuary (T6 Defender): consecrated ward aura pulsing every 20 ticks while active
+        if (isHunter
+                && prog.getCooldown(HunterSkills.SANCTUARY_TIMER) > 0
+                && player.tickCount % SANCTUARY_PULSE_INTERVAL_TICKS == 0
+                && player.level() instanceof ServerLevel serverLevel) {
+            pulseSanctuaryAura(player, serverLevel);
+        }
+    }
+
+    public static boolean hasShieldOrArmor(ServerPlayer player) {
+        if (player.getMainHandItem().getItem() instanceof net.minecraft.world.item.ShieldItem
+                || player.getOffhandItem().getItem() instanceof net.minecraft.world.item.ShieldItem) {
+            return true;
+        }
+        return countEquippedArmorPieces(player) > 0;
+    }
+
+    public static boolean isSupernaturalEntity(LivingEntity entity) {
+        return cz.wolfyr.nocturna.core.combat.SilverCombatRules.isSilverSensitive(entity);
+    }
+
+    public static boolean isEligibleDefenderAlly(ServerPlayer caster, LivingEntity candidate) {
+        if (candidate == null || candidate == caster || !candidate.isAlive() || candidate.isSpectator()) {
+            return false;
+        }
+        if (caster.getTeam() != null && caster.getTeam().equals(candidate.getTeam())) {
+            return true;
+        }
+        if (candidate instanceof net.minecraft.world.entity.npc.villager.Villager) {
+            return true;
+        }
+        if (candidate instanceof cz.wolfyr.nocturna.hunters.entity.HunterEntity hunterNpc
+                && hunterNpc.getTarget() != caster) {
+            return true;
+        }
+        if (candidate instanceof TamableAnimal tamable && tamable.isTame()) {
+            return caster.getUUID().equals(tamable.getOwnerReference() != null ? tamable.getOwnerReference().getUUID() : null);
+        }
+        return false;
+    }
+
+    private static void tickTransformationSensor(ServerPlayer player, ServerLevel serverLevel) {
+        AABB box = player.getBoundingBox().inflate(TRANSFORMATION_SENSOR_RADIUS);
+        double maxDistSq = TRANSFORMATION_SENSOR_RADIUS * TRANSFORMATION_SENSOR_RADIUS;
+        List<LivingEntity> detected = serverLevel.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator()
+                        && player.distanceToSqr(e) <= maxDistSq
+                        && isSupernaturalEntity(e));
+        if (detected.isEmpty()) {
+            return;
+        }
+        for (LivingEntity target : detected) {
+            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, TRANSFORMATION_SENSOR_GLOW_TICKS, 0, false, false, true));
+        }
+        player.sendSystemMessage(
+                Component.translatable("message.nocturna.transformation_sensor_detected", detected.size()),
+                true
+        );
+    }
+
+    /**
+     * Mines (T4 Trapper): deploys a non-griefing tactical hunter mine burst/snare at the Hunter's position,
+     * dealing capped damage and knocking up nearby hostile mobs within 4 blocks with zero block destruction.
+     */
+    public static void applyMines(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        double radius = cz.wolfyr.nocturna.core.combat.HunterSpecializationRules.MINES_RADIUS;
+        Vec3 origin = player.position();
+
+        serverLevel.sendParticles(ParticleTypes.EXPLOSION, origin.x, origin.y + 0.3D, origin.z, 4, 0.5D, 0.2D, 0.5D, 0.0D);
+        serverLevel.sendParticles(ParticleTypes.SMOKE, origin.x, origin.y + 0.4D, origin.z, 18, 0.9D, 0.3D, 0.9D, 0.04D);
+        serverLevel.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.85F, 1.2F);
+
+        AABB box = player.getBoundingBox().inflate(radius);
+        for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator()
+                        && e instanceof net.minecraft.world.entity.monster.Enemy
+                        && !isEligibleDefenderAlly(player, e))) {
+            double dist = Math.sqrt(target.distanceToSqr(origin));
+            if (dist <= radius) {
+                float damage = cz.wolfyr.nocturna.core.combat.HunterSpecializationRules.computeMinesDamage(dist);
+                if (damage > 0.0F) {
+                    target.hurtServer(serverLevel, player.damageSources().playerAttack(player), damage);
+                }
+                Vec3 away = target.position().subtract(origin);
+                Vec3 horiz = new Vec3(away.x, 0.0D, away.z);
+                if (horiz.lengthSqr() > 1e-4) {
+                    horiz = horiz.normalize().scale(0.35D);
+                } else {
+                    horiz = Vec3.ZERO;
+                }
+                target.push(horiz.x, cz.wolfyr.nocturna.core.combat.HunterSpecializationRules.MINES_KNOCKUP_Y, horiz.z);
+                target.hurtMarked = true;
+            }
+        }
+
+        PlayerProgression updated = prog.setCooldown(HunterSkills.MINES, MINES_COOLDOWN_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.mines_activated"), true);
+    }
+
+    /**
+     * Gas Trap (T5 Trapper): spawns a lingering alchemical AreaEffectCloud (6s, 4.0-block radius)
+     * that applies Weakness + Slowness + Poison only to hostile mobs entering the cloud.
+     */
+    public static void applyGasTrap(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+
+        net.minecraft.world.entity.AreaEffectCloud cloud = new net.minecraft.world.entity.AreaEffectCloud(
+                serverLevel, player.getX(), player.getY() + 0.1D, player.getZ());
+        cloud.setOwner(player);
+        cloud.setRadius(GAS_TRAP_RADIUS);
+        cloud.setRadiusOnUse(0.0F);
+        cloud.setWaitTime(0);
+        cloud.setDuration(GAS_TRAP_DURATION_TICKS);
+        cloud.setCustomParticle(ParticleTypes.SNEEZE);
+        cloud.getPersistentData().putString(KEY_GAS_TRAP_OWNER_UUID, player.getUUID().toString());
+        serverLevel.addFreshEntity(cloud);
+
+        tickGasTrapCloud(cloud);
+        serverLevel.playSound(null, player.blockPosition(), SoundEvents.SPLASH_POTION_BREAK, SoundSource.PLAYERS, 0.9F, 0.95F);
+
+        PlayerProgression updated = prog.setCooldown(HunterSkills.GAS_TRAP, GAS_TRAP_COOLDOWN_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.gas_trap_activated"), true);
+    }
+
+    /**
+     * Server-authoritative hostile-only effect pulse for a Hunter's Gas Trap AreaEffectCloud.
+     * Never harms the owning Hunter or eligible allies.
+     */
+    public static void tickGasTrapCloud(net.minecraft.world.entity.AreaEffectCloud cloud) {
+        if (!(cloud.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        String ownerStr = cloud.getPersistentData().getStringOr(KEY_GAS_TRAP_OWNER_UUID, "");
+        if (ownerStr.isEmpty()) {
+            return;
+        }
+        ServerPlayer owner = null;
+        try {
+            var ownerEntity = serverLevel.getEntity(java.util.UUID.fromString(ownerStr));
+            if (ownerEntity instanceof ServerPlayer sp) {
+                owner = sp;
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+
+        double radius = Math.max(0.5D, cloud.getRadius());
+        AABB box = cloud.getBoundingBox().inflate(radius, 1.5D, radius);
+        final ServerPlayer finalOwner = owner;
+        for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e.isAlive() && !e.isSpectator()
+                        && e != finalOwner
+                        && e instanceof net.minecraft.world.entity.monster.Enemy
+                        && (finalOwner == null || !isEligibleDefenderAlly(finalOwner, e)))) {
+            double dx = target.getX() - cloud.getX();
+            double dz = target.getZ() - cloud.getZ();
+            if (dx * dx + dz * dz <= radius * radius) {
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, GAS_TRAP_EFFECT_TICKS, 0, false, true, true));
+                target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, GAS_TRAP_EFFECT_TICKS, 1, false, true, true));
+                target.addEffect(new MobEffectInstance(MobEffects.POISON, GAS_TRAP_EFFECT_TICKS, 0, false, true, true));
+            }
+        }
+    }
+
+    /**
+     * Bane Trap (T6 Trapper Capstone): deploys a silver-infused snare burst (5.0-block radius)
+     * that heavily slows (Slowness IV, 4s) and deals capped silver-sensitive bonus damage to hostile/supernatural targets.
+     */
+    public static void applyBaneTrap(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        double radius = cz.wolfyr.nocturna.core.combat.HunterSpecializationRules.BANE_TRAP_RADIUS;
+        Vec3 origin = player.position();
+
+        serverLevel.sendParticles(ParticleTypes.CRIT, origin.x, origin.y + 0.5D, origin.z, 24, 1.4D, 0.4D, 1.4D, 0.1D);
+        serverLevel.sendParticles(ParticleTypes.END_ROD, origin.x, origin.y + 0.4D, origin.z, 18, 1.6D, 0.3D, 1.6D, 0.03D);
+        serverLevel.playSound(null, player.blockPosition(), SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 1.0F, 0.9F);
+
+        AABB box = player.getBoundingBox().inflate(radius);
+        for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator()
+                        && (e instanceof net.minecraft.world.entity.monster.Enemy || isSupernaturalEntity(e))
+                        && !isEligibleDefenderAlly(player, e))) {
+            if (target.distanceToSqr(origin) <= radius * radius) {
+                target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, BANE_TRAP_SLOW_TICKS, 3, false, true, true));
+                float damage = cz.wolfyr.nocturna.core.combat.HunterSpecializationRules.computeBaneTrapDamage(
+                        isSupernaturalEntity(target));
+                target.hurtServer(serverLevel, player.damageSources().playerAttack(player), damage);
+            }
+        }
+
+        PlayerProgression updated = prog.setCooldown(HunterSkills.BANE_TRAP, BANE_TRAP_COOLDOWN_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.bane_trap_activated"), true);
+    }
+
+    /**
+     * Covering Guard (T4 Defender): grants Absorption I + Resistance I (6s) to up to 4 eligible nearby allies within 8 blocks.
+     */
+    public static void applyCoveringGuard(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+
+        AABB box = player.getBoundingBox().inflate(COVERING_GUARD_RADIUS);
+        List<LivingEntity> candidates = serverLevel.getEntitiesOfClass(LivingEntity.class, box,
+                e -> isEligibleDefenderAlly(player, e));
+        candidates.sort(Comparator.comparingDouble(player::distanceToSqr));
+
+        int protectedCount = 0;
+        for (LivingEntity ally : candidates) {
+            if (protectedCount >= COVERING_GUARD_MAX_TARGETS) {
+                break;
+            }
+            if (player.distanceToSqr(ally) <= COVERING_GUARD_RADIUS * COVERING_GUARD_RADIUS) {
+                ally.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, COVERING_GUARD_DURATION_TICKS, 0, false, true, true));
+                ally.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, COVERING_GUARD_DURATION_TICKS, 0, false, true, true));
+                serverLevel.sendParticles(ParticleTypes.END_ROD, ally.getX(), ally.getY() + 1.0D, ally.getZ(), 8, 0.3D, 0.4D, 0.3D, 0.02D);
+                protectedCount++;
+            }
+        }
+
+        serverLevel.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9F, 1.15F);
+
+        PlayerProgression updated = prog.setCooldown(HunterSkills.COVERING_GUARD, COVERING_GUARD_COOLDOWN_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.covering_guard_activated", protectedCount), true);
+    }
+
+    /**
+     * Interpose (T5 Defender): taunts hostile mobs within 8 blocks (setting their target to the Hunter)
+     * and grants the Hunter a 5s Resistance I + Absorption II guard window.
+     */
+    public static void applyInterpose(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+
+        AABB box = player.getBoundingBox().inflate(INTERPOSE_RADIUS);
+        for (net.minecraft.world.entity.Mob mob : serverLevel.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, box,
+                m -> m.isAlive() && !m.isSpectator()
+                        && m instanceof net.minecraft.world.entity.monster.Enemy
+                        && !isEligibleDefenderAlly(player, m))) {
+            if (player.distanceToSqr(mob) <= INTERPOSE_RADIUS * INTERPOSE_RADIUS) {
+                mob.setTarget(player);
+            }
+        }
+
+        player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, INTERPOSE_BUFF_DURATION_TICKS, 0, false, true, true));
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, INTERPOSE_BUFF_DURATION_TICKS, 1, false, true, true));
+        serverLevel.sendParticles(ParticleTypes.CRIT, player.getX(), player.getY() + 1.0D, player.getZ(), 16, 0.6D, 0.5D, 0.6D, 0.05D);
+        serverLevel.playSound(null, player.blockPosition(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, 0.9F, 1.0F);
+
+        PlayerProgression updated = prog.setCooldown(HunterSkills.INTERPOSE, INTERPOSE_COOLDOWN_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.interpose_activated"), true);
+    }
+
+    /**
+     * Sanctuary (T6 Defender Capstone): activates an 8s consecrated ward aura (6.0-block radius)
+     * granting Resistance I + Regeneration I to self and eligible nearby allies while slowing hostile/supernatural foes.
+     */
+    public static void applySanctuary(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+
+        pulseSanctuaryAura(player, serverLevel);
+        serverLevel.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9F, 1.15F);
+
+        PlayerProgression updated = prog
+                .setCooldown(HunterSkills.SANCTUARY, SANCTUARY_COOLDOWN_TICKS)
+                .setCooldown(HunterSkills.SANCTUARY_TIMER, SANCTUARY_DURATION_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.sanctuary_activated"), true);
+    }
+
+    private static void pulseSanctuaryAura(ServerPlayer player, ServerLevel serverLevel) {
+        // Consecrated ward particle ring
+        int points = 24;
+        for (int i = 0; i < points; i++) {
+            double angle = (2.0D * Math.PI * i) / points;
+            double px = player.getX() + Math.cos(angle) * SANCTUARY_RADIUS;
+            double pz = player.getZ() + Math.sin(angle) * SANCTUARY_RADIUS;
+            serverLevel.sendParticles(ParticleTypes.END_ROD, px, player.getY() + 0.2D, pz, 1, 0.02D, 0.05D, 0.02D, 0.0D);
+        }
+
+        // Self buffs
+        player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, SANCTUARY_AURA_EFFECT_TICKS, 0, false, true, true));
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, SANCTUARY_AURA_EFFECT_TICKS, 0, false, true, true));
+
+        AABB box = player.getBoundingBox().inflate(SANCTUARY_RADIUS);
+        double maxDistSq = SANCTUARY_RADIUS * SANCTUARY_RADIUS;
+        for (LivingEntity entity : serverLevel.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator() && player.distanceToSqr(e) <= maxDistSq)) {
+            if (isEligibleDefenderAlly(player, entity)) {
+                entity.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, SANCTUARY_AURA_EFFECT_TICKS, 0, false, true, true));
+                entity.addEffect(new MobEffectInstance(MobEffects.REGENERATION, SANCTUARY_AURA_EFFECT_TICKS, 0, false, true, true));
+            } else if (entity instanceof net.minecraft.world.entity.monster.Enemy || isSupernaturalEntity(entity)) {
+                entity.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, SANCTUARY_AURA_EFFECT_TICKS, 1, false, true, true));
+            }
+        }
     }
 
     public static double computeToughArmorBonus(int equippedArmorPieces, boolean hasTough) {
@@ -906,6 +1356,155 @@ public final class SkillService {
         if (attack != null) {
             attack.removeModifier(MODIFIER_BERSERK_ATTACK_DAMAGE);
         }
+    }
+
+    /**
+     * Hunter Cloak (T5 Light): grants 6s Invisibility + Speed I for ambush/repositioning.
+     * Breaks immediately when the Hunter attacks.
+     */
+    public static void applyHunterCloak(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, HUNTER_CLOAK_DURATION_TICKS, 0, false, false, true));
+        player.addEffect(new MobEffectInstance(MobEffects.SPEED, HUNTER_CLOAK_DURATION_TICKS, 0, false, false, true));
+
+        serverLevel.sendParticles(ParticleTypes.SMOKE, player.getX(), player.getY() + 1.0D, player.getZ(), 14, 0.35D, 0.45D, 0.35D, 0.02D);
+        serverLevel.playSound(null, player.blockPosition(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.8F, 1.2F);
+
+        PlayerProgression updated = prog
+                .setCooldown(HunterSkills.HUNTER_CLOAK, HUNTER_CLOAK_COOLDOWN_TICKS)
+                .setCooldown(HunterSkills.HUNTER_CLOAK_TIMER, HUNTER_CLOAK_DURATION_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.hunter_cloak_activated"), true);
+    }
+
+    /**
+     * Immediately breaks Hunter Cloak when the Hunter attacks.
+     */
+    public static void breakHunterCloak(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        if (prog.getCooldown(HunterSkills.HUNTER_CLOAK_TIMER) <= 0) {
+            return;
+        }
+        player.removeEffect(MobEffects.INVISIBILITY);
+        player.removeEffect(MobEffects.SPEED);
+        player.setData(ModAttachments.PROGRESSION, prog.setCooldown(HunterSkills.HUNTER_CLOAK_TIMER, 0));
+        player.syncData(ModAttachments.PROGRESSION);
+    }
+
+    /**
+     * Decoy (T6 Light Capstone): deploys a tactical smoke/flash burst at the Hunter's position,
+     * briefly blinds/slows nearby hostile mobs within 5 blocks for 3s, and grants a short backward dash.
+     */
+    public static void applyDecoy(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+
+        serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getY() + 0.8D, player.getZ(), 24, 0.9D, 0.5D, 0.9D, 0.03D);
+        serverLevel.sendParticles(ParticleTypes.SMOKE, player.getX(), player.getY() + 1.0D, player.getZ(), 20, 0.8D, 0.5D, 0.8D, 0.05D);
+        serverLevel.playSound(null, player.blockPosition(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 0.9F, 1.3F);
+
+        AABB box = player.getBoundingBox().inflate(DECOY_RADIUS);
+        for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator() && e instanceof net.minecraft.world.entity.monster.Enemy)) {
+            if (player.distanceToSqr(mob) <= DECOY_RADIUS * DECOY_RADIUS) {
+                mob.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, DECOY_DEBUFF_DURATION_TICKS, 0, false, true, true));
+                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, DECOY_DEBUFF_DURATION_TICKS, 1, false, true, true));
+            }
+        }
+
+        // Short backward evasive dash impulse
+        Vec3 look = player.getLookAngle();
+        Vec3 horizBack = new Vec3(-look.x, 0.0D, -look.z);
+        if (horizBack.lengthSqr() > 1e-4) {
+            horizBack = horizBack.normalize().scale(0.85D);
+            player.push(horizBack.x, 0.25D, horizBack.z);
+            player.hurtMarked = true;
+        }
+
+        PlayerProgression updated = prog.setCooldown(HunterSkills.DECOY, DECOY_COOLDOWN_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.decoy_activated"), true);
+    }
+
+    /**
+     * Marker (T5 Marksman): marks the targeted/nearest hostile entity in front (up to 24 blocks)
+     * with Glowing for 12s, causing it to take +15% bonus damage from the Hunter while marked.
+     */
+    public static void applyMarker(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        Vec3 eyePos = player.getEyePosition();
+        Vec3 look = player.getLookAngle().normalize();
+
+        AABB searchBox = player.getBoundingBox().expandTowards(look.scale(MARKER_RANGE)).inflate(4.0D);
+        LivingEntity bestTarget = null;
+        double bestScore = Double.MAX_VALUE;
+
+        for (LivingEntity candidate : serverLevel.getEntitiesOfClass(LivingEntity.class, searchBox,
+                e -> e != player && e.isAlive() && !e.isSpectator() && e instanceof net.minecraft.world.entity.monster.Enemy)) {
+            Vec3 toTarget = candidate.getEyePosition().subtract(eyePos);
+            double dist = toTarget.length();
+            if (dist < 0.1D || dist > MARKER_RANGE) {
+                continue;
+            }
+            double dot = toTarget.scale(1.0D / dist).dot(look);
+            if (dot < 0.70D) {
+                continue;
+            }
+            if (!player.hasLineOfSight(candidate)) {
+                continue;
+            }
+            // Prefer targets closest to crosshair, breaking ties by distance
+            double score = (1.0D - dot) * 20.0D + dist * 0.25D;
+            if (score < bestScore) {
+                bestScore = score;
+                bestTarget = candidate;
+            }
+        }
+
+        if (bestTarget == null) {
+            player.sendSystemMessage(Component.translatable("message.nocturna.marker_no_target"), true);
+            return;
+        }
+
+        bestTarget.addEffect(new MobEffectInstance(MobEffects.GLOWING, MARKER_DURATION_TICKS, 0, false, true, true));
+        bestTarget.getPersistentData().putString(KEY_MARKED_BY_UUID, player.getUUID().toString());
+        bestTarget.getPersistentData().putLong(KEY_MARKED_UNTIL, serverLevel.getGameTime() + MARKER_DURATION_TICKS);
+
+        serverLevel.playSound(null, player.blockPosition(), SoundEvents.ARROW_HIT_PLAYER, SoundSource.PLAYERS, 0.8F, 1.4F);
+
+        PlayerProgression updated = prog.setCooldown(HunterSkills.MARKER, MARKER_COOLDOWN_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.marker_activated"), true);
+    }
+
+    /**
+     * Piercing Shot (T6 Marksman Capstone): empowers the Hunter's next ranged shot within 10s
+     * with high velocity, silver-infused piercing bonus damage (capped at +6.0F), and armor-piercing feel.
+     */
+    public static void applyPiercingShot(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        serverLevel.playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_END.value(), SoundSource.PLAYERS, 0.9F, 1.3F);
+
+        PlayerProgression updated = prog
+                .setCooldown(HunterSkills.PIERCING_SHOT, PIERCING_SHOT_COOLDOWN_TICKS)
+                .setCooldown(HunterSkills.PIERCING_SHOT_TIMER, PIERCING_SHOT_WINDOW_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.piercing_shot_activated"), true);
     }
 
     /**

@@ -1,0 +1,22 @@
+{
+  "name": "Curios prsteny a stříbrné šípy",
+  "icon": "nocturna:hunters_signet",
+  "category": "nocturna:items",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"Stříbrný kroužek na ruce a stříbrný hrot na tětivě — obojí zachránilo víc Lovců než modlitby.\"$(br)— Polní zápisník, Záznam VII$()$(br2)$(bold)Prsten stříbrné ochrany:$() Snižuje příchozí poškození $(thing)Otravou$() a $(thing)Chřadnutím$() o $(thing)15 %$().$(br)$(bold)Lovecký pečetní prsten:$() Poskytuje $(thing)+10 % poškození zblízka$() (max. $(thing)+2,5$()) proti cílům citlivým na stříbro.$(br2)Prsteny nasaď do slotu $(thing)Curios Prsten$() (nebo nos v inventáři, pokud Curios chybí); účinky se nikdy nesčítají dvakrát."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_ward_ring",
+      "recipe2": "nocturna:hunters_signet"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_arrow",
+      "text": "$(bold)Stříbrné šípy:$() Vystřelují se z $(thing)Vanilla$() luků a kuší. Aplikují slabost na stříbro proti nadpřirozeným cílům (bez zdvojení) a skvěle se doplňují se střeleckými schopnostmi $(thing)Ostrostřelce$()."
+    }
+  ]
+}

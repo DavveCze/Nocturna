@@ -1,0 +1,22 @@
+{
+  "name": "Curios Rings & Silver Arrows",
+  "icon": "nocturna:hunters_signet",
+  "category": "nocturna:items",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"A silver band on the hand and a silver tip on the string—both have saved more Hunters than prayers.\"$(br)— Field Notebook, Entry VII$()$(br2)$(bold)Silver Ward Ring:$() Reduces incoming $(thing)Poison$() and $(thing)Wither$() damage by $(thing)15%$().$(br)$(bold)Hunter's Signet:$() Grants $(thing)+10% melee damage$() (capped at $(thing)+2.5$()) vs. silver-sensitive targets.$(br2)Equip rings in the $(thing)Curios Ring$() slot (or carry in inventory if Curios is absent); effects never double-stack."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_ward_ring",
+      "recipe2": "nocturna:hunters_signet"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_arrow",
+      "text": "$(bold)Silver Arrows:$() Fired from $(thing)Vanilla$() Bows and Crossbows. Applies silver weakness once against silver-sensitive supernatural targets (never double-dipping) and pairs with $(thing)Marksman$() ranged skills."
+    }
+  ]
+}

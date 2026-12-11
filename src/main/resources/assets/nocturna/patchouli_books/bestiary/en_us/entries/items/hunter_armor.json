@@ -1,0 +1,32 @@
+{
+  "name": "Hunter Armor Sets",
+  "icon": "nocturna:silver_vanguard_chestplate",
+  "category": "nocturna:items",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"Travel light when tracking a trail; strap on silver plate when the pack corners you.\"$(br)— Quartermaster's Field Ledger$()$(br2)$(bold)Hunter Scout Set (4/4):$()$(li)Grants $(thing)+8% movement speed$() while wearing all four pieces.$(br2)$(bold)Silver Vanguard Set (4/4):$()$(li)Grants $(thing)+20% knockback resistance$() and $(thing)-15% incoming damage$() from silver-sensitive supernatural foes."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:hunter_scout_helmet",
+      "recipe2": "nocturna:hunter_scout_chestplate"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:hunter_scout_leggings",
+      "recipe2": "nocturna:hunter_scout_boots"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_vanguard_helmet",
+      "recipe2": "nocturna:silver_vanguard_chestplate"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_vanguard_leggings",
+      "recipe2": "nocturna:silver_vanguard_boots"
+    }
+  ]
+}
