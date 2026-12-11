@@ -433,5 +433,5 @@
   "tooltip.nocturna.weapon.coating.silver": "Silver",
   "tooltip.nocturna.weapon.coating.garlic": "Garlic",
   "quest.nocturna.hunter.call_of_the_order.hint": "The Order watches you. To swear the Hunter's Oath, slay a hostile mob at night using a Hunter dagger or crossbow.",
-  "message.nocturna.hunter.coating_applied": "Applied Silver Coating (12 hits)."
+  "message.nocturna.hunter.coating_applied": "Applied Silver Coating (%s hits)."
 }

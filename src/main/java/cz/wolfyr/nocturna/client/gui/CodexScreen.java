@@ -21,6 +21,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.PageButton;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -42,6 +44,7 @@ public class CodexScreen extends Screen {
         ENTRIES
     }
 
+    private static final Identifier BOOK_TEXTURE = Identifier.withDefaultNamespace("textures/gui/book.png");
     private static final int PANEL_WIDTH = 280;
     private static final int PANEL_HEIGHT = 196;
 
@@ -81,12 +84,12 @@ public class CodexScreen extends Screen {
         );
 
         this.prevButton = this.addRenderableWidget(
-                Button.builder(Component.literal("<"), button -> {
+                new PageButton(left + 16, buttonY + 3, false, button -> {
                     if (this.currentPage > 0) {
                         this.currentPage--;
                         updateButtons();
                     }
-                }).bounds(left + 14, buttonY, 24, 20).build()
+                }, true)
         );
 
         this.addRenderableWidget(
@@ -96,13 +99,13 @@ public class CodexScreen extends Screen {
         );
 
         this.nextButton = this.addRenderableWidget(
-                Button.builder(Component.literal(">"), button -> {
+                new PageButton(left + PANEL_WIDTH - 39, buttonY + 3, true, button -> {
                     List<CodexPageDefinition> unlocked = getUnlockedPages();
                     if (this.currentPage < unlocked.size() - 1) {
                         this.currentPage++;
                         updateButtons();
                     }
-                }).bounds(left + PANEL_WIDTH - 38, buttonY, 24, 20).build()
+                }, true)
         );
 
         this.appearanceButton = this.addRenderableWidget(
@@ -256,14 +259,15 @@ public class CodexScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        this.extractTransparentBackground(graphics);
 
         int left = (this.width - PANEL_WIDTH) / 2;
         int top = (this.height - PANEL_HEIGHT) / 2;
 
-        // Dark parchment-style panel
-        graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xCC1A141E);
-        graphics.outline(left, top, PANEL_WIDTH, PANEL_HEIGHT, 0xFF8C739C);
+        // Vanilla book parchment texture
+        graphics.blit(RenderPipelines.GUI_TEXTURED, BOOK_TEXTURE, left, top, 20.0F, 1.0F, PANEL_WIDTH, PANEL_HEIGHT, 146, 180, 256, 256);
+
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         if (this.activeTab == Tab.QUESTS) {
             renderQuestsPage(graphics, left, top);
@@ -283,17 +287,17 @@ public class CodexScreen extends Screen {
         Component pageTitle = Component.translatable(page.titleKey());
         Component pageBody = Component.translatable(page.bodyKey());
 
-        graphics.centeredText(this.font, pageTitle, left + PANEL_WIDTH / 2, top + 34, 0xFFE6D5F5);
+        graphics.centeredText(this.font, pageTitle, left + PANEL_WIDTH / 2, top + 34, 0xFF2B1D0E);
 
-        List<FormattedCharSequence> lines = this.font.split(pageBody, PANEL_WIDTH - 28);
+        List<FormattedCharSequence> lines = this.font.split(pageBody, PANEL_WIDTH - 36);
         int y = top + 50;
         for (FormattedCharSequence line : lines) {
-            graphics.text(this.font, line, left + 14, y, 0xFFD0C8D8, false);
+            graphics.text(this.font, line, left + 18, y, 0xFF3B2A1A, false);
             y += 11;
         }
 
         Component indicator = Component.translatable("screen.nocturna.codex.page_indicator", index + 1, unlocked.size());
-        graphics.centeredText(this.font, indicator, left + PANEL_WIDTH / 2, top + PANEL_HEIGHT - 42, 0xFF9E8FB2);
+        graphics.centeredText(this.font, indicator, left + PANEL_WIDTH / 2, top + PANEL_HEIGHT - 42, 0xFF5A3E28);
     }
 
     private void renderQuestsPage(GuiGraphicsExtractor graphics, int left, int top) {
@@ -305,7 +309,7 @@ public class CodexScreen extends Screen {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         Component alignmentText = Component.translatable("karma.nocturna.alignment." + quests.getAlignment().id());
         Component karmaLine = Component.translatable("screen.nocturna.codex.karma", quests.getKarma(), alignmentText);
-        graphics.text(this.font, karmaLine, left + 14, top + 34, 0xFFE8C872, false);
+        graphics.text(this.font, karmaLine, left + 18, top + 34, 0xFF7A4B00, false);
 
         List<VisibleQuest> visible = QuestVisibilityRules.getVisibleQuests(
                 resolveQuestsForDisplay(trans, quests), quests
@@ -320,15 +324,15 @@ public class CodexScreen extends Screen {
                 case SUSPENDED -> "[!] ";
             };
             int color = switch (vq.status()) {
-                case COMPLETED -> 0xFF88D488;
-                case AVAILABLE -> 0xFFE6D5F5;
-                case SUSPENDED -> 0xFFE07070;
+                case COMPLETED -> 0xFF1F5C2E;
+                case AVAILABLE -> 0xFF2B1D0E;
+                case SUSPENDED -> 0xFF8B1E1E;
             };
             Component qTitle = Component.translatable("quest.nocturna." + vq.definition().id().getPath() + ".title");
             String suffix = vq.status() == QuestStatus.AVAILABLE && vq.definition().targetCount() > 1
                     ? " (" + vq.currentProgress() + "/" + vq.definition().targetCount() + ")"
                     : "";
-            graphics.text(this.font, Component.literal(prefix).append(qTitle).append(suffix), left + 14, y, color, false);
+            graphics.text(this.font, Component.literal(prefix).append(qTitle).append(suffix), left + 18, y, color, false);
             y += 12;
         }
     }

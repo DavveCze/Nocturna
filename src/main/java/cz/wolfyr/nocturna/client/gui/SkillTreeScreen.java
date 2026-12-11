@@ -3,6 +3,7 @@ package cz.wolfyr.nocturna.client.gui;
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
+import cz.wolfyr.nocturna.core.item.ModItems;
 import cz.wolfyr.nocturna.core.network.UnlockAbilityPayload;
 import cz.wolfyr.nocturna.core.skill.AbilityBranch;
 import cz.wolfyr.nocturna.core.skill.AbilityDefinition;
@@ -19,11 +20,14 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -320,9 +324,28 @@ public final class SkillTreeScreen extends Screen {
         int left = (this.width - PANEL_WIDTH) / 2;
         int top = (this.height - PANEL_HEIGHT) / 2;
 
-        // Background dark frame
-        extractor.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xEE12131A);
-        extractor.outline(left, top, PANEL_WIDTH, PANEL_HEIGHT, 0xFF353945);
+        // Advancements-style outer frame
+        extractor.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xFF2B2B2B);
+        extractor.outline(left, top, PANEL_WIDTH, PANEL_HEIGHT, 0xFF000000);
+        extractor.outline(left + 1, top + 1, PANEL_WIDTH - 2, PANEL_HEIGHT - 2, 0xFF555555);
+
+        // Tiled Vanilla block texture inside tree viewport
+        int treeLeft = left + 8;
+        int treeTop = top + 45;
+        int treeRight = left + PANEL_WIDTH - 8;
+        int treeBottom = top + PANEL_HEIGHT - 28;
+        Identifier bgTex = NocturnaConstants.ARCHETYPE_HUNTER.equals(archetypeId)
+                ? Identifier.withDefaultNamespace("textures/block/dark_oak_planks.png")
+                : Identifier.withDefaultNamespace("textures/block/polished_blackstone_bricks.png");
+        for (int tx = treeLeft; tx < treeRight; tx += 16) {
+            int w = Math.min(16, treeRight - tx);
+            for (int ty = treeTop; ty < treeBottom; ty += 16) {
+                int h = Math.min(16, treeBottom - ty);
+                extractor.blit(RenderPipelines.GUI_TEXTURED, bgTex, tx, ty, 0.0F, 0.0F, w, h, 16, 16);
+            }
+        }
+        extractor.fill(treeLeft, treeTop, treeRight, treeBottom, 0x88000000);
+        extractor.outline(treeLeft, treeTop, treeRight - treeLeft, treeBottom - treeTop, 0xFF141414);
 
         // Header Title
         extractor.centeredText(this.font, this.title, left + PANEL_WIDTH / 2, top + 5, 0xFFEEEEEE);
@@ -404,79 +427,54 @@ public final class SkillTreeScreen extends Screen {
     }
 
     private void drawNode(GuiGraphicsExtractor extractor, NodeBounds bounds, NodeStatus status, int mouseX, int mouseY) {
-        int bgColor;
-        int borderColor;
-        int textColor;
-        String badge;
+        boolean obtained = status == NodeStatus.UNLOCKED;
+        int cost = bounds.def().cost();
+        String frameType = cost >= 3 ? "challenge" : (cost == 2 ? "goal" : "task");
+        Identifier frameSprite = Identifier.withDefaultNamespace(
+                "advancements/" + frameType + "_frame_" + (obtained ? "obtained" : "unobtained")
+        );
 
-        switch (status) {
-            case UNLOCKED -> {
-                bgColor = 0xFF143D1A;
-                borderColor = 0xFF4CAF50;
-                textColor = 0xFFE8F5E9;
-                badge = "✓";
-            }
-            case AVAILABLE -> {
-                bgColor = 0xFF4A3800;
-                borderColor = 0xFFFFD54F;
-                textColor = 0xFFFFF9C4;
-                badge = bounds.def().cost() > 0 ? bounds.def().cost() + " SP" : "FREE";
-            }
-            case LOCKED_POINTS -> {
-                bgColor = 0xFF2A2012;
-                borderColor = 0xFF8D6E00;
-                textColor = 0xFFAAAAAA;
-                badge = bounds.def().cost() + " SP";
-            }
-            case LOCKED_PARENTS -> {
-                bgColor = 0xFF1E2026;
-                borderColor = 0xFF353945;
-                textColor = 0xFF6C7280;
-                badge = "🔒";
-            }
-            case EXCLUDED -> {
-                bgColor = 0xFF18181A;
-                borderColor = 0xFF3D3D42;
-                textColor = 0xFF55555B;
-                badge = "✕";
-            }
-            default -> {
-                bgColor = 0xFF1E2026;
-                borderColor = 0xFF353945;
-                textColor = 0xFF888888;
-                badge = "";
-            }
+        int centerX = bounds.centerX();
+        int centerY = bounds.y() + bounds.height() / 2;
+        int frameX = centerX - 13;
+        int frameY = centerY - 13;
+
+        if (status == NodeStatus.AVAILABLE) {
+            extractor.fill(frameX - 1, frameY - 1, frameX + 27, frameY + 27, 0x55FFD54F);
+        } else if (status == NodeStatus.EXCLUDED) {
+            extractor.fill(frameX - 1, frameY - 1, frameX + 27, frameY + 27, 0x44AA2222);
         }
 
-        // Highlight if hovered
-        boolean isHovered = bounds.contains(mouseX, mouseY);
-        if (isHovered && status != NodeStatus.EXCLUDED) {
-            borderColor = (status == NodeStatus.AVAILABLE) ? 0xFFFFFFFF : borderColor | 0x00333333;
+        extractor.blitSprite(RenderPipelines.GUI_TEXTURED, frameSprite, frameX, frameY, 26, 26);
+
+        ItemStack icon = resolveNodeIcon(bounds.def());
+        extractor.item(icon, centerX - 8, centerY - 8);
+
+        if (bounds.contains(mouseX, mouseY) && status != NodeStatus.EXCLUDED) {
+            extractor.outline(frameX - 1, frameY - 1, 28, 28, 0xFFFFFFFF);
         }
 
-        extractor.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), bgColor);
-        extractor.outline(bounds.x(), bounds.y(), bounds.width(), bounds.height(), borderColor);
-
-        // If EXCLUDED, draw diagonal strikethrough lines
-        if (status == NodeStatus.EXCLUDED) {
-            extractor.horizontalLine(bounds.x() + 2, bounds.x() + bounds.width() - 2, bounds.y() + bounds.height() / 2, 0x88772222);
+        if (status == NodeStatus.AVAILABLE) {
+            String costLabel = bounds.def().cost() > 0 ? bounds.def().cost() + " SP" : "FREE";
+            extractor.centeredText(this.font, costLabel, centerX, frameY + 27, 0xFFFFD54F);
         }
+    }
 
-        // Display Name truncated if needed
-        String nameStr = bounds.def().getName().getString();
-        int maxChars = bounds.width() < 50 ? 5 : (bounds.width() < 70 ? 8 : (bounds.width() < 100 ? 12 : 16));
-        if (nameStr.length() > maxChars) {
-            nameStr = nameStr.substring(0, Math.max(1, maxChars - 1)) + ".";
+    private ItemStack resolveNodeIcon(AbilityDefinition def) {
+        if (NocturnaConstants.ARCHETYPE_HUNTER.equals(archetypeId)) {
+            return switch (def.branch()) {
+                case ATTACK -> def.cost() >= 2 ? new ItemStack(ModItems.SILVER_SWORD.get()) : new ItemStack(ModItems.SILVER_DAGGER.get());
+                case DEFENSE -> new ItemStack(Items.SHIELD);
+                case SUPPORT -> new ItemStack(ModItems.BANDAGE.get());
+                default -> new ItemStack(ModItems.SILVER_DAGGER.get());
+            };
         }
-
-        extractor.text(this.font, nameStr, bounds.x() + 3, bounds.y() + 5, textColor, false);
-
-        // Badge
-        if (bounds.width() >= 50) {
-            int badgeWidth = this.font.width(badge);
-            extractor.text(this.font, badge, bounds.x() + bounds.width() - badgeWidth - 3, bounds.y() + 5,
-                    (status == NodeStatus.AVAILABLE) ? 0xFFFFD54F : textColor, false);
-        }
+        return switch (def.branch()) {
+            case ATTACK -> new ItemStack(Items.IRON_SWORD);
+            case DEFENSE -> new ItemStack(Items.IRON_CHESTPLATE);
+            case SUPPORT -> new ItemStack(Items.BONE);
+            default -> new ItemStack(Items.BONE);
+        };
     }
 
     private void renderNodeTooltip(GuiGraphicsExtractor extractor, NodeBounds bounds, PlayerProgression prog, int mouseX, int mouseY) {

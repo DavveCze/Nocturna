@@ -15,6 +15,8 @@ import java.util.Optional;
 public record WeaponCoatingData(CoatingType coatingType, int remainingHits) {
 
     public static final int DEFAULT_MAX_HITS = 12;
+    public static final int NUGGET_HITS = 4;
+    public static final int INGOT_HITS = 24;
 
     public static final Codec<WeaponCoatingData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             CoatingType.CODEC.fieldOf("coating_type").forGetter(WeaponCoatingData::coatingType),

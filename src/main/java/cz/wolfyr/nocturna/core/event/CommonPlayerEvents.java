@@ -617,20 +617,24 @@ public final class CommonPlayerEvents {
                     || mainHand.is(net.minecraft.tags.ItemTags.SWORDS)
                     || mainHand.is(net.minecraft.tags.ItemTags.AXES)
                     || mainHand.has(net.minecraft.core.component.DataComponents.WEAPON);
-            boolean isSilverMaterial = offHand.is(ModItems.SILVER_INGOT.get()) || offHand.is(ModItems.SILVER_NUGGET.get());
-            if (isMeleeWeapon && isSilverMaterial) {
+            boolean isSilverIngot = offHand.is(ModItems.SILVER_INGOT.get());
+            boolean isSilverNugget = offHand.is(ModItems.SILVER_NUGGET.get());
+            if (isMeleeWeapon && (isSilverIngot || isSilverNugget)) {
+                int hits = isSilverIngot
+                        ? cz.wolfyr.nocturna.core.item.WeaponCoatingData.INGOT_HITS
+                        : cz.wolfyr.nocturna.core.item.WeaponCoatingData.NUGGET_HITS;
                 mainHand.set(
                         cz.wolfyr.nocturna.core.item.ModDataComponents.WEAPON_COATING.get(),
                         new cz.wolfyr.nocturna.core.item.WeaponCoatingData(
                                 cz.wolfyr.nocturna.core.item.WeaponCoatingData.CoatingType.SILVER,
-                                cz.wolfyr.nocturna.core.item.WeaponCoatingData.DEFAULT_MAX_HITS
+                                hits
                         )
                 );
                 if (!player.isCreative()) {
                     offHand.shrink(1);
                 }
                 player.level().playSound(null, player.blockPosition(), SoundEvents.HONEYCOMB_WAX_ON, SoundSource.PLAYERS, 1.0F, 1.1F);
-                player.sendSystemMessage(Component.translatable("message.nocturna.hunter.coating_applied"));
+                player.sendSystemMessage(Component.translatable("message.nocturna.hunter.coating_applied", hits));
                 event.setCanceled(true);
             }
         }
