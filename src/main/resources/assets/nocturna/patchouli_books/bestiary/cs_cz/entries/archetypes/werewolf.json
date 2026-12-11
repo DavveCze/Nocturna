@@ -1,0 +1,17 @@
+{
+  "name": "Vlkodlak",
+  "icon": "nocturna:elixir_de_lycanis",
+  "category": "nocturna:archetypes",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"První úplněk ti vyrve volbu z rukou. Jen disciplína — nebo Měsíční přívěsek — ji dokáže vrátit.\"$(br)— Polní záznam, Černoleský hřeben$()$(br2)$(bold)Jak se stát Vlkodlakem:$()$(li)Přežij kousnutí od $(thing)Divokého vlkodlaka$() a přestůj nákazu.$(li)Nebo uvař a vypij $(item)Elixir de Lycanis$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:elixir_de_lycanis",
+      "text": "$(bold)Formy a kontrola:$()$(li)$(thing)Zvířecí forma$(): Vysoká rychlost, skok a drápy; zranitelnost $(item)Stříbrem$().$(li)$(thing)Úplněk$(): Vynutí přeměnu, pokud ji neovládáš.$(li)$(item)Měsíční přívěsek$(): Umožňuje dobrovolnou přeměnu z inventáře nebo ze slotu $(thing)Curios Náhrdelník$()."
+    }
+  ]
+}

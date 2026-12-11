@@ -1,0 +1,19 @@
+{
+  "name": "Gear, Bandages & Pendants",
+  "icon": "nocturna:moon_pendant",
+  "category": "nocturna:items",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_dagger",
+      "text": "$(italic)\"Daggers draw first blood; heavy iron and silver finish the job.\"$(br)— Field Notebook, Entry IV$()$(br2)$(bold)Specialist Weapons:$() Wide Swords, Two-Handed Swords, Nodachi, Double Axes, War Hammers, and Fist Boxers (Iron and Silver)."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:bandage",
+      "recipe2": "nocturna:moon_pendant",
+      "text": "$(bold)Bandages:$() Mend wounds in the field.$(br)$(bold)Moon Pendant:$() Grants Werewolves voluntary transformation from inventory or the $(thing)Curios Necklace$() slot."
+    }
+  ]
+}

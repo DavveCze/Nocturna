@@ -7,6 +7,7 @@ import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
 import cz.wolfyr.nocturna.core.attachment.PlayerWerewolfAppearance;
 import cz.wolfyr.nocturna.core.network.ToggleFormPayload;
+import cz.wolfyr.nocturna.core.skill.SkillRegistry;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -17,7 +18,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
+import cz.wolfyr.nocturna.core.item.ModDataComponents;
+import cz.wolfyr.nocturna.core.item.WeaponCoatingData;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
@@ -106,11 +112,12 @@ public final class ClientForgeEvents {
         // Process key press to open skill tree screen
         while (NocturnaKeyMappings.OPEN_SKILL_TREE.consumeClick()) {
             PlayerTransformation trans = mc.player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
-            if (trans != null && trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
-                mc.setScreen(new cz.wolfyr.nocturna.client.gui.SkillTreeScreen());
+            var archetypeOpt = trans != null ? trans.getArchetypeId() : java.util.Optional.<Identifier>empty();
+            if (archetypeOpt.isPresent() && SkillRegistry.isRegistered(archetypeOpt.get())) {
+                mc.setScreen(new cz.wolfyr.nocturna.client.gui.SkillTreeScreen(archetypeOpt.get()));
             } else {
                 mc.player.sendOverlayMessage(
-                        net.minecraft.network.chat.Component.translatable("message.nocturna.not_werewolf")
+                        net.minecraft.network.chat.Component.translatable("message.nocturna.no_archetype")
                 );
             }
         }
@@ -243,6 +250,21 @@ public final class ClientForgeEvents {
                 player.refreshDimensions();
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void onItemTooltip(ItemTooltipEvent event) {
+        WeaponCoatingData coating = event.getItemStack().get(ModDataComponents.WEAPON_COATING.get());
+        if (coating == null || !coating.isActive()) {
+            return;
+        }
+        Component typeLabel = Component.translatable(
+                "tooltip.nocturna.weapon.coating." + coating.coatingType().getSerializedName()
+        );
+        event.getToolTip().add(
+                Component.translatable("tooltip.nocturna.weapon.coating", typeLabel, coating.remainingHits())
+                        .withStyle(ChatFormatting.AQUA)
+        );
     }
 
     private ClientForgeEvents() {}

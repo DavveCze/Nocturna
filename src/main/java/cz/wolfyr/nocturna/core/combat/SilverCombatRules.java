@@ -2,6 +2,7 @@ package cz.wolfyr.nocturna.core.combat;
 
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.entity.WildWerewolfEntity;
+import cz.wolfyr.nocturna.core.item.WeaponCoatingData;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -54,5 +55,75 @@ public final class SilverCombatRules {
             return incomingDamage * NocturnaConstants.WEREWOLF_SILVER_DAMAGE_MULTIPLIER;
         }
         return incomingDamage;
+    }
+
+    /**
+     * Returns true if the given coating is active and of type {@link WeaponCoatingData.CoatingType#SILVER}.
+     */
+    public static boolean hasActiveSilverCoating(@Nullable WeaponCoatingData coating) {
+        return coating != null
+                && coating.isActive()
+                && coating.coatingType() == WeaponCoatingData.CoatingType.SILVER;
+    }
+
+    public static final float WEIGHTED_STRIKE_MIN_CHARGE = 0.9F;
+    public static final float WEIGHTED_STRIKE_DAMAGE_MULTIPLIER = 0.20F;
+    public static final float WEIGHTED_STRIKE_DAMAGE_CAP = 4.0F;
+
+    /**
+     * Single capped resolution order for silver / coated weapon damage and Hunter Arms bonus.
+     * Silver weakness is applied at most once (no double-dipping between innate silver and silver coating).
+     * Hunter Arms adds a modest 10% equipment-specific bonus (capped at +3.0F) for daggers/crossbows.
+     */
+    public static float resolveHunterCombatDamage(
+            float incomingDamage,
+            boolean targetIsSilverSensitive,
+            boolean weaponIsSilver,
+            @Nullable WeaponCoatingData coating,
+            boolean hasHunterArms,
+            boolean isHunterWeapon
+    ) {
+        return resolveHunterCombatDamage(
+                incomingDamage,
+                targetIsSilverSensitive,
+                weaponIsSilver,
+                coating,
+                hasHunterArms,
+                isHunterWeapon,
+                false,
+                false,
+                0.0F
+        );
+    }
+
+    /**
+     * Single capped resolution order for silver / coated weapon damage, Hunter Arms,
+     * and Weighted Strike (A04) on fully charged heavy-weapon attacks.
+     */
+    public static float resolveHunterCombatDamage(
+            float incomingDamage,
+            boolean targetIsSilverSensitive,
+            boolean weaponIsSilver,
+            @Nullable WeaponCoatingData coating,
+            boolean hasHunterArms,
+            boolean isHunterWeapon,
+            boolean hasWeightedStrike,
+            boolean isHeavyWeapon,
+            float attackStrengthScale
+    ) {
+        if (incomingDamage <= 0.0F) {
+            return incomingDamage;
+        }
+        boolean effectiveSilver = weaponIsSilver || hasActiveSilverCoating(coating);
+        float result = applySilverWeakness(incomingDamage, targetIsSilverSensitive, effectiveSilver);
+        if (hasHunterArms && isHunterWeapon) {
+            float bonus = Math.min(3.0F, result * 0.10F);
+            result += bonus;
+        }
+        if (hasWeightedStrike && isHeavyWeapon && attackStrengthScale >= WEIGHTED_STRIKE_MIN_CHARGE) {
+            float weightedBonus = Math.min(WEIGHTED_STRIKE_DAMAGE_CAP, result * WEIGHTED_STRIKE_DAMAGE_MULTIPLIER);
+            result += weightedBonus;
+        }
+        return result;
     }
 }

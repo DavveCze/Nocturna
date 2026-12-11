@@ -2,12 +2,17 @@ package cz.wolfyr.nocturna.client.gui;
 
 import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
+import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
+import cz.wolfyr.nocturna.core.item.ModItems;
 import cz.wolfyr.nocturna.core.network.UnlockAbilityPayload;
 import cz.wolfyr.nocturna.core.skill.AbilityBranch;
 import cz.wolfyr.nocturna.core.skill.AbilityDefinition;
+import cz.wolfyr.nocturna.core.skill.ArchetypeSkillTree;
 import cz.wolfyr.nocturna.core.skill.ParentRequirement;
+import cz.wolfyr.nocturna.core.skill.SkillRegistry;
 import cz.wolfyr.nocturna.core.skill.SkillService;
 import cz.wolfyr.nocturna.core.skill.WerewolfSkills;
+import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,11 +20,14 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -73,11 +81,35 @@ public final class SkillTreeScreen extends Screen {
         }
     }
 
+    private final Identifier archetypeId;
     private Tab currentTab = Tab.ALL;
     private final Map<Identifier, NodeBounds> nodeBoundsMap = new LinkedHashMap<>();
 
     public SkillTreeScreen() {
-        super(Component.translatable("gui.nocturna.skill_tree.title"));
+        this(resolveCurrentArchetypeId());
+    }
+
+    public SkillTreeScreen(Identifier archetypeId) {
+        super(resolveTitle(archetypeId));
+        this.archetypeId = archetypeId;
+    }
+
+    private static Identifier resolveCurrentArchetypeId() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            PlayerTransformation trans = mc.player.getExistingDataOrNull(ModAttachments.TRANSFORMATION);
+            if (trans != null && trans.getArchetypeId().isPresent()) {
+                return trans.getArchetypeId().get();
+            }
+        }
+        return NocturnaConstants.ARCHETYPE_WEREWOLF;
+    }
+
+    private static Component resolveTitle(Identifier archetypeId) {
+        if (NocturnaConstants.ARCHETYPE_WEREWOLF.equals(archetypeId)) {
+            return Component.translatable("gui.nocturna.skill_tree.title");
+        }
+        return Component.translatable("gui." + archetypeId.getNamespace() + ".skill_tree." + archetypeId.getPath().replace('/', '.') + ".title");
     }
 
     @Override
@@ -110,6 +142,11 @@ public final class SkillTreeScreen extends Screen {
 
     private void recalculateNodePositions() {
         nodeBoundsMap.clear();
+
+        if (!NocturnaConstants.ARCHETYPE_WEREWOLF.equals(archetypeId)) {
+            recalculateGenericLayout();
+            return;
+        }
 
         int left = (this.width - PANEL_WIDTH) / 2;
         int top = (this.height - PANEL_HEIGHT) / 2;
@@ -230,8 +267,55 @@ public final class SkillTreeScreen extends Screen {
         }
     }
 
+    private void recalculateGenericLayout() {
+        Optional<ArchetypeSkillTree> treeOpt = SkillRegistry.getTree(archetypeId);
+        if (treeOpt.isEmpty()) {
+            return;
+        }
+
+        int left = (this.width - PANEL_WIDTH) / 2;
+        int top = (this.height - PANEL_HEIGHT) / 2;
+        int rowStartY = top + 46;
+        int rowStepY = 29;
+
+        for (AbilityDefinition def : treeOpt.get().getAllSkills()) {
+            if (!matchesCurrentTab(def.branch())) {
+                continue;
+            }
+            int y = rowStartY + def.row() * rowStepY;
+            if (currentTab == Tab.ALL) {
+                int branchCenter = switch (def.branch()) {
+                    case CORE -> left + 76 + def.column() * 152;
+                    case ATTACK -> left + 76;
+                    case DEFENSE -> left + 228;
+                    case SUPPORT -> left + 380;
+                };
+                boolean isBaseTier = def.branch() == AbilityBranch.CORE || def.row() <= 2;
+                int xOffset = isBaseTier ? 0 : Math.max(-1, Math.min(1, def.column())) * 44;
+                int width = isBaseTier || def.column() == 0 ? 108 : 52;
+                nodeBoundsMap.put(def.id(), new NodeBounds(def, branchCenter - width / 2 + xOffset, y, width, 18));
+            } else {
+                int center = left + PANEL_WIDTH / 2;
+                boolean isBaseTier = def.branch() == AbilityBranch.CORE || def.row() <= 2;
+                int width = isBaseTier || def.column() == 0 ? 120 : 100;
+                int xOffset = isBaseTier ? 0 : Math.max(-1, Math.min(1, def.column())) * 110;
+                int x = center - width / 2 + xOffset;
+                nodeBoundsMap.put(def.id(), new NodeBounds(def, x, y, width, 20));
+            }
+        }
+    }
+
+    private boolean matchesCurrentTab(AbilityBranch branch) {
+        return switch (currentTab) {
+            case ALL -> true;
+            case ATTACK -> branch == AbilityBranch.ATTACK || branch == AbilityBranch.CORE;
+            case DEFENSE -> branch == AbilityBranch.DEFENSE || branch == AbilityBranch.CORE;
+            case SUPPORT -> branch == AbilityBranch.SUPPORT || branch == AbilityBranch.CORE;
+        };
+    }
+
     private void registerNode(Identifier id, int x, int y, int width, int height) {
-        WerewolfSkills.get(id).ifPresent(def ->
+        SkillRegistry.getSkill(archetypeId, id).ifPresent(def ->
                 nodeBoundsMap.put(id, new NodeBounds(def, x, y, width, height))
         );
     }
@@ -243,9 +327,28 @@ public final class SkillTreeScreen extends Screen {
         int left = (this.width - PANEL_WIDTH) / 2;
         int top = (this.height - PANEL_HEIGHT) / 2;
 
-        // Background dark frame
-        extractor.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xEE12131A);
-        extractor.outline(left, top, PANEL_WIDTH, PANEL_HEIGHT, 0xFF353945);
+        // Advancements-style outer frame
+        extractor.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xFF2B2B2B);
+        extractor.outline(left, top, PANEL_WIDTH, PANEL_HEIGHT, 0xFF000000);
+        extractor.outline(left + 1, top + 1, PANEL_WIDTH - 2, PANEL_HEIGHT - 2, 0xFF555555);
+
+        // Tiled Vanilla block texture inside tree viewport
+        int treeLeft = left + 8;
+        int treeTop = top + 45;
+        int treeRight = left + PANEL_WIDTH - 8;
+        int treeBottom = top + PANEL_HEIGHT - 28;
+        Identifier bgTex = NocturnaConstants.ARCHETYPE_HUNTER.equals(archetypeId)
+                ? Identifier.withDefaultNamespace("textures/block/dark_oak_planks.png")
+                : Identifier.withDefaultNamespace("textures/block/polished_blackstone_bricks.png");
+        for (int tx = treeLeft; tx < treeRight; tx += 16) {
+            int w = Math.min(16, treeRight - tx);
+            for (int ty = treeTop; ty < treeBottom; ty += 16) {
+                int h = Math.min(16, treeBottom - ty);
+                extractor.blit(RenderPipelines.GUI_TEXTURED, bgTex, tx, ty, 0.0F, 0.0F, w, h, 16, 16);
+            }
+        }
+        extractor.fill(treeLeft, treeTop, treeRight, treeBottom, 0x88000000);
+        extractor.outline(treeLeft, treeTop, treeRight - treeLeft, treeBottom - treeTop, 0xFF141414);
 
         // Header Title
         extractor.centeredText(this.font, this.title, left + PANEL_WIDTH / 2, top + 5, 0xFFEEEEEE);
@@ -298,7 +401,7 @@ public final class SkillTreeScreen extends Screen {
 
                 boolean parentUnlocked = prog.hasAbility(parentId);
                 boolean childUnlocked = prog.hasAbility(child.def().id());
-                boolean childExcluded = SkillService.isAbilityExcluded(prog, child.def().id());
+                boolean childExcluded = SkillService.isAbilityExcluded(archetypeId, prog, child.def().id());
 
                 int color = 0xFF353945; // default dim
                 if (childExcluded) {
@@ -327,79 +430,100 @@ public final class SkillTreeScreen extends Screen {
     }
 
     private void drawNode(GuiGraphicsExtractor extractor, NodeBounds bounds, NodeStatus status, int mouseX, int mouseY) {
-        int bgColor;
-        int borderColor;
-        int textColor;
-        String badge;
+        boolean obtained = status == NodeStatus.UNLOCKED;
+        int row = bounds.def().row();
+        String frameType = row >= 6 ? "challenge" : (row >= 3 ? "goal" : "task");
+        Identifier frameSprite = Identifier.withDefaultNamespace(
+                "advancements/" + frameType + "_frame_" + (obtained ? "obtained" : "unobtained")
+        );
 
-        switch (status) {
-            case UNLOCKED -> {
-                bgColor = 0xFF143D1A;
-                borderColor = 0xFF4CAF50;
-                textColor = 0xFFE8F5E9;
-                badge = "✓";
-            }
-            case AVAILABLE -> {
-                bgColor = 0xFF4A3800;
-                borderColor = 0xFFFFD54F;
-                textColor = 0xFFFFF9C4;
-                badge = bounds.def().cost() > 0 ? bounds.def().cost() + " SP" : "FREE";
-            }
-            case LOCKED_POINTS -> {
-                bgColor = 0xFF2A2012;
-                borderColor = 0xFF8D6E00;
-                textColor = 0xFFAAAAAA;
-                badge = bounds.def().cost() + " SP";
-            }
-            case LOCKED_PARENTS -> {
-                bgColor = 0xFF1E2026;
-                borderColor = 0xFF353945;
-                textColor = 0xFF6C7280;
-                badge = "🔒";
-            }
-            case EXCLUDED -> {
-                bgColor = 0xFF18181A;
-                borderColor = 0xFF3D3D42;
-                textColor = 0xFF55555B;
-                badge = "✕";
-            }
-            default -> {
-                bgColor = 0xFF1E2026;
-                borderColor = 0xFF353945;
-                textColor = 0xFF888888;
-                badge = "";
-            }
+        int centerX = bounds.centerX();
+        int centerY = bounds.y() + bounds.height() / 2;
+        int frameX = centerX - 13;
+        int frameY = centerY - 13;
+
+        if (status == NodeStatus.AVAILABLE) {
+            extractor.fill(frameX - 1, frameY - 1, frameX + 27, frameY + 27, 0x55FFD54F);
+        } else if (status == NodeStatus.EXCLUDED) {
+            extractor.fill(frameX - 1, frameY - 1, frameX + 27, frameY + 27, 0x44AA2222);
         }
 
-        // Highlight if hovered
-        boolean isHovered = bounds.contains(mouseX, mouseY);
-        if (isHovered && status != NodeStatus.EXCLUDED) {
-            borderColor = (status == NodeStatus.AVAILABLE) ? 0xFFFFFFFF : borderColor | 0x00333333;
+        extractor.blitSprite(RenderPipelines.GUI_TEXTURED, frameSprite, frameX, frameY, 26, 26);
+
+        ItemStack icon = resolveNodeIcon(bounds.def());
+        extractor.item(icon, centerX - 8, centerY - 8);
+
+        if (bounds.contains(mouseX, mouseY) && status != NodeStatus.EXCLUDED) {
+            extractor.outline(frameX - 1, frameY - 1, 28, 28, 0xFFFFFFFF);
         }
 
-        extractor.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), bgColor);
-        extractor.outline(bounds.x(), bounds.y(), bounds.width(), bounds.height(), borderColor);
-
-        // If EXCLUDED, draw diagonal strikethrough lines
-        if (status == NodeStatus.EXCLUDED) {
-            extractor.horizontalLine(bounds.x() + 2, bounds.x() + bounds.width() - 2, bounds.y() + bounds.height() / 2, 0x88772222);
+        if (status == NodeStatus.AVAILABLE) {
+            String costLabel = bounds.def().cost() > 0 ? bounds.def().cost() + " SP" : "FREE";
+            extractor.centeredText(this.font, costLabel, centerX, frameY + 27, 0xFFFFD54F);
         }
+    }
 
-        // Display Name truncated if needed
-        String nameStr = bounds.def().getName().getString();
-        int maxChars = bounds.width() < 50 ? 5 : (bounds.width() < 70 ? 8 : (bounds.width() < 100 ? 12 : 16));
-        if (nameStr.length() > maxChars) {
-            nameStr = nameStr.substring(0, Math.max(1, maxChars - 1)) + ".";
-        }
-
-        extractor.text(this.font, nameStr, bounds.x() + 3, bounds.y() + 5, textColor, false);
-
-        // Badge
-        if (bounds.width() >= 50) {
-            int badgeWidth = this.font.width(badge);
-            extractor.text(this.font, badge, bounds.x() + bounds.width() - badgeWidth - 3, bounds.y() + 5,
-                    (status == NodeStatus.AVAILABLE) ? 0xFFFFD54F : textColor, false);
-        }
+    private ItemStack resolveNodeIcon(AbilityDefinition def) {
+        String path = def.id().getPath();
+        return switch (path) {
+            // Hunter Attack
+            case "hunter/weapon_coatings" -> new ItemStack(ModItems.SILVER_INGOT.get());
+            case "hunter/hunter_arms" -> new ItemStack(ModItems.SILVER_DAGGER.get());
+            case "hunter/heavy_weapons" -> new ItemStack(ModItems.IRON_WAR_HAMMER.get());
+            case "hunter/weighted_strike" -> new ItemStack(Items.ANVIL);
+            case "hunter/bombahawk" -> new ItemStack(ModItems.IRON_DOUBLE_AXE.get());
+            case "hunter/berserk" -> new ItemStack(Items.BLAZE_POWDER);
+            // Hunter Defense
+            case "hunter/conditioning" -> new ItemStack(Items.APPLE);
+            case "hunter/poison_tolerance" -> new ItemStack(Items.SPIDER_EYE);
+            case "hunter/tough" -> new ItemStack(Items.IRON_CHESTPLATE);
+            case "hunter/blast_padding" -> new ItemStack(Items.SHIELD);
+            case "hunter/braced_stance" -> new ItemStack(Items.IRON_BOOTS);
+            case "hunter/iron_will" -> new ItemStack(Items.TOTEM_OF_UNDYING);
+            // Hunter Support
+            case "hunter/field_preparation" -> new ItemStack(ModItems.BANDAGE.get());
+            case "hunter/efficient_supplies" -> new ItemStack(Items.BUNDLE);
+            case "hunter/efficient_brewing" -> new ItemStack(Items.BREWING_STAND);
+            case "hunter/antidotes" -> new ItemStack(Items.MILK_BUCKET);
+            case "hunter/field_triage" -> new ItemStack(Items.GLISTERING_MELON_SLICE);
+            case "hunter/master_brew" -> new ItemStack(Items.GOLDEN_APPLE);
+            // Werewolf Core
+            case "werewolf/wolf_form" -> new ItemStack(ModItems.WOLF_FUR.get());
+            case "werewolf/regeneration" -> new ItemStack(Items.GLISTERING_MELON_SLICE);
+            case "werewolf/poison_reduction_1" -> new ItemStack(Items.FERMENTED_SPIDER_EYE);
+            // Werewolf Attack
+            case "werewolf/strength_1" -> new ItemStack(Items.WOODEN_SWORD);
+            case "werewolf/dire_form" -> new ItemStack(ModItems.WOLF_HEART.get());
+            case "werewolf/strength_2" -> new ItemStack(Items.IRON_SWORD);
+            case "werewolf/strength_3" -> new ItemStack(Items.DIAMOND_SWORD);
+            case "werewolf/bleeding" -> new ItemStack(Items.REDSTONE);
+            case "werewolf/rending_slashes" -> new ItemStack(Items.FLINT);
+            case "werewolf/bloodlust" -> new ItemStack(Items.CRIMSON_FUNGUS);
+            case "werewolf/bestial_rage" -> new ItemStack(Items.NETHERITE_SWORD);
+            // Werewolf Defense
+            case "werewolf/faster_regeneration" -> new ItemStack(Items.GOLDEN_CARROT);
+            case "werewolf/survival_instinct" -> new ItemStack(Items.RABBIT_FOOT);
+            case "werewolf/armor_1" -> new ItemStack(Items.LEATHER_CHESTPLATE);
+            case "werewolf/armor_2" -> new ItemStack(Items.IRON_CHESTPLATE);
+            case "werewolf/armor_3" -> new ItemStack(Items.DIAMOND_CHESTPLATE);
+            case "werewolf/poison_reduction_2" -> new ItemStack(Items.SPIDER_EYE);
+            case "werewolf/wither_reduction" -> new ItemStack(Items.WITHER_ROSE);
+            case "werewolf/hyper_armor" -> new ItemStack(Items.NETHERITE_CHESTPLATE);
+            // Werewolf Support
+            case "werewolf/night_prowler" -> new ItemStack(Items.ENDER_EYE);
+            case "werewolf/pack_spirit" -> new ItemStack(Items.BONE);
+            case "werewolf/unpleasant_presence" -> new ItemStack(Items.ROTTEN_FLESH);
+            case "werewolf/born_leader" -> new ItemStack(Items.GOLDEN_HELMET);
+            case "werewolf/wolf_master" -> new ItemStack(Items.LEAD);
+            case "werewolf/alpha_strike" -> new ItemStack(Items.GOAT_HORN);
+            case "werewolf/bestial_instincts" -> new ItemStack(Items.COMPASS);
+            case "werewolf/bury" -> new ItemStack(Items.IRON_SHOVEL);
+            case "werewolf/tracking" -> new ItemStack(Items.SPYGLASS);
+            case "werewolf/human_metabolism" -> new ItemStack(Items.COOKED_BEEF);
+            case "werewolf/moon_servant" -> new ItemStack(ModItems.MOON_PENDANT.get());
+            case "werewolf/voluntary_shapeshifter" -> new ItemStack(Items.NETHER_STAR);
+            default -> new ItemStack(Items.BOOK);
+        };
     }
 
     private void renderNodeTooltip(GuiGraphicsExtractor extractor, NodeBounds bounds, PlayerProgression prog, int mouseX, int mouseY) {
@@ -441,7 +565,7 @@ public final class SkillTreeScreen extends Screen {
                 StringBuilder reqs = new StringBuilder();
                 for (Identifier pId : def.parents()) {
                     if (reqs.length() > 0) reqs.append(def.parentRequirement() == ParentRequirement.ANY ? " OR " : ", ");
-                    WerewolfSkills.get(pId).ifPresent(pDef -> reqs.append(pDef.getName().getString()));
+                    SkillRegistry.getSkill(archetypeId, pId).ifPresent(pDef -> reqs.append(pDef.getName().getString()));
                 }
                 tooltip.add(Component.translatable("gui.nocturna.skill_tree.status.missing_parent")
                         .append(": " + reqs)
@@ -463,7 +587,7 @@ public final class SkillTreeScreen extends Screen {
             return NodeStatus.UNLOCKED;
         }
 
-        if (SkillService.isAbilityExcluded(prog, def.id())) {
+        if (SkillService.isAbilityExcluded(archetypeId, prog, def.id())) {
             return NodeStatus.EXCLUDED;
         }
 

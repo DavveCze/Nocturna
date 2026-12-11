@@ -29,11 +29,11 @@ class SkillServiceTest {
     }
 
     @Test
-    @DisplayName("Non-werewolf players are rejected immediately")
+    @DisplayName("Players without an archetype skill tree are rejected immediately")
     void testNonWerewolfRejected() {
         PlayerProgression prog = PlayerProgression.DEFAULT.withSkillPoints(10);
         SkillService.UnlockResult result = SkillService.validateUnlock(human, prog, WerewolfSkills.STRENGTH_1);
-        assertEquals(SkillService.UnlockResult.NOT_WEREWOLF, result);
+        assertEquals(SkillService.UnlockResult.NO_ARCHETYPE, result);
     }
 
     @Test

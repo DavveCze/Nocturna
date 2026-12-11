@@ -15,13 +15,13 @@ class BestialRageActivationTest {
     private final PlayerTransformation human = PlayerTransformation.DEFAULT;
 
     @Test
-    @DisplayName("Non-werewolf players cannot activate Bestial Rage")
+    @DisplayName("Players without an archetype skill tree cannot activate Bestial Rage")
     void testNonWerewolfActivationRejected() {
         PlayerProgression prog = PlayerProgression.DEFAULT.unlockAbility(WerewolfSkills.BESTIAL_RAGE);
         SkillService.ActivationResult result = SkillService.validateActivation(
                 human, prog, WerewolfSkills.BESTIAL_RAGE
         );
-        assertEquals(SkillService.ActivationResult.NOT_WEREWOLF, result);
+        assertEquals(SkillService.ActivationResult.NO_ARCHETYPE, result);
     }
 
     @Test

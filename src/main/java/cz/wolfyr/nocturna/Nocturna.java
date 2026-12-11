@@ -45,11 +45,16 @@ public final class Nocturna {
         }
 
         // Register gameplay lifecycle and command listeners on the game event bus
+        cz.wolfyr.nocturna.core.skill.WerewolfSkills.register();
+        cz.wolfyr.nocturna.core.skill.HunterSkills.register();
         cz.wolfyr.nocturna.werewolves.quest.WerewolfQuests.register();
+        cz.wolfyr.nocturna.hunters.quest.HunterQuests.register();
         cz.wolfyr.nocturna.werewolves.codex.WerewolfCodexPages.register();
+        cz.wolfyr.nocturna.hunters.codex.HunterCodexPages.register();
         NeoForge.EVENT_BUS.register(CommonPlayerEvents.class);
         NeoForge.EVENT_BUS.register(cz.wolfyr.nocturna.core.karma.KarmaEvents.class);
         NeoForge.EVENT_BUS.register(cz.wolfyr.nocturna.werewolves.quest.WerewolfQuestEvents.class);
+        NeoForge.EVENT_BUS.register(cz.wolfyr.nocturna.hunters.quest.HunterQuestEvents.class);
         NeoForge.EVENT_BUS.register(cz.wolfyr.nocturna.core.combat.CombatEventHandler.class);
         NeoForge.EVENT_BUS.register(cz.wolfyr.nocturna.core.event.WildWerewolfSpawnHandler.class);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);

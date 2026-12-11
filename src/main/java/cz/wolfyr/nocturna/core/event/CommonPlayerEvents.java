@@ -113,10 +113,7 @@ public final class CommonPlayerEvents {
             TransformationManager.removeDireFormModifiers(player);
             TransformationManager.removeLunarModifiers(player);
             TransformationManager.clearPlayerTransientData(player);
-            SkillService.removeBestialRageModifiers(player);
-            SkillService.removeHyperArmorModifiers(player);
-            SkillService.removeSurvivalInstinctModifiers(player);
-            SkillService.removePackSpiritModifiers(player);
+            SkillService.clearAllArchetypeState(player);
 
             // Keep the last active form across death/respawn and re-apply its modifiers
             PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
@@ -184,11 +181,7 @@ public final class CommonPlayerEvents {
             TransformationManager.removeDireFormModifiers(player);
             TransformationManager.removeLunarModifiers(player);
             TransformationManager.clearPlayerTransientData(player);
-            SkillService.removeBestialRageModifiers(player);
-            SkillService.removeHyperArmorModifiers(player);
-            SkillService.removeSurvivalInstinctModifiers(player);
-            SkillService.removePackSpiritModifiers(player);
-            SkillService.resetCarnageStacks(player);
+            SkillService.clearAllArchetypeState(player);
             PENDANT_RECHARGE_TRACKER.reset(player.getUUID());
             cz.wolfyr.nocturna.core.network.SaveWerewolfAppearancePayload.clearRateLimit(player.getUUID());
         }
@@ -541,7 +534,11 @@ public final class CommonPlayerEvents {
                 return true;
             }
         }
-        return false;
+        return cz.wolfyr.nocturna.core.compat.CuriosCompat.findEquippedItem(
+                player,
+                stack -> cz.wolfyr.nocturna.core.item.MoonPendantItem.isMatchingBoundPendant(
+                        stack, player.getUUID(), activePendantId)
+        ).isPresent();
     }
 
     @SubscribeEvent
@@ -593,26 +590,58 @@ public final class CommonPlayerEvents {
             return;
         }
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        if (!trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF)) {
-            return;
-        }
-        ItemStack stack = event.getItemStack();
-        if (!TransformationManager.isWolfFormArmor(stack)) {
+        if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF)) {
+            ItemStack stack = event.getItemStack();
+            if (!TransformationManager.isWolfFormArmor(stack)) {
+                return;
+            }
+
+            ItemStack currentChest = player.getItemBySlot(EquipmentSlot.CHEST);
+            ItemStack toEquip = stack.copyWithCount(1);
+            player.setItemSlot(EquipmentSlot.CHEST, toEquip);
+            if (!player.isCreative()) {
+                stack.shrink(1);
+            }
+            if (!currentChest.isEmpty()) {
+                TransformationManager.moveOrDropItem(player, currentChest);
+            }
+            player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_WOLF.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            TransformationManager.syncWolfArmorAttribute(player);
+            event.setCanceled(true);
             return;
         }
 
-        ItemStack currentChest = player.getItemBySlot(EquipmentSlot.CHEST);
-        ItemStack toEquip = stack.copyWithCount(1);
-        player.setItemSlot(EquipmentSlot.CHEST, toEquip);
-        if (!player.isCreative()) {
-            stack.shrink(1);
+        if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
+                && player.isShiftKeyDown()
+                && trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)
+                && player.getData(ModAttachments.PROGRESSION).hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.WEAPON_COATINGS)) {
+            ItemStack mainHand = player.getMainHandItem();
+            ItemStack offHand = player.getOffhandItem();
+            boolean isMeleeWeapon = mainHand.getItem() instanceof cz.wolfyr.nocturna.core.item.DaggerItem
+                    || mainHand.is(net.minecraft.tags.ItemTags.SWORDS)
+                    || mainHand.is(net.minecraft.tags.ItemTags.AXES)
+                    || mainHand.has(net.minecraft.core.component.DataComponents.WEAPON);
+            boolean isSilverIngot = offHand.is(ModItems.SILVER_INGOT.get());
+            boolean isSilverNugget = offHand.is(ModItems.SILVER_NUGGET.get());
+            if (isMeleeWeapon && (isSilverIngot || isSilverNugget)) {
+                int hits = isSilverIngot
+                        ? cz.wolfyr.nocturna.core.item.WeaponCoatingData.INGOT_HITS
+                        : cz.wolfyr.nocturna.core.item.WeaponCoatingData.NUGGET_HITS;
+                mainHand.set(
+                        cz.wolfyr.nocturna.core.item.ModDataComponents.WEAPON_COATING.get(),
+                        new cz.wolfyr.nocturna.core.item.WeaponCoatingData(
+                                cz.wolfyr.nocturna.core.item.WeaponCoatingData.CoatingType.SILVER,
+                                hits
+                        )
+                );
+                if (!player.isCreative()) {
+                    offHand.shrink(1);
+                }
+                player.level().playSound(null, player.blockPosition(), SoundEvents.HONEYCOMB_WAX_ON, SoundSource.PLAYERS, 1.0F, 1.1F);
+                player.sendSystemMessage(Component.translatable("message.nocturna.hunter.coating_applied", hits));
+                event.setCanceled(true);
+            }
         }
-        if (!currentChest.isEmpty()) {
-            TransformationManager.moveOrDropItem(player, currentChest);
-        }
-        player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_WOLF.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
-        TransformationManager.syncWolfArmorAttribute(player);
-        event.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -637,7 +666,7 @@ public final class CommonPlayerEvents {
     public static void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer dyingPlayer
                 && dyingPlayer.level() instanceof ServerLevel dyingLevel) {
-            SkillService.resetCarnageStacks(dyingPlayer);
+            SkillService.clearAllArchetypeState(dyingPlayer);
             PENDANT_RECHARGE_TRACKER.reset(dyingPlayer.getUUID());
             PlayerTransformation trans = dyingPlayer.getData(ModAttachments.TRANSFORMATION);
             PlayerProgression prog = dyingPlayer.getData(ModAttachments.PROGRESSION);
@@ -646,7 +675,8 @@ public final class CommonPlayerEvents {
             boolean isNight = MoonPhaseHelper.isNight(dayTime);
             boolean isFullMoon = MoonPhaseHelper.isFullMoon((int) Math.floorMod(currentDay, 8L));
 
-            if (WerewolfInfectionRules.isNotWorthyOnDeath(
+            boolean canResetAsNotWorthy = !trans.hasArchetype() || trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
+            if (canResetAsNotWorthy && WerewolfInfectionRules.isNotWorthyOnDeath(
                     dyingPlayer.hasEffect(ModMobEffects.WOLF_GIFT),
                     event.getSource().is(LYCANTHROPY_REJECTION_KEY),
                     trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF),
@@ -655,10 +685,11 @@ public final class CommonPlayerEvents {
                     isNight,
                     isFullMoon)) {
                 dyingPlayer.removeEffect(ModMobEffects.WOLF_GIFT);
-                dyingPlayer.setData(ModAttachments.TRANSFORMATION, PlayerTransformation.DEFAULT);
-                dyingPlayer.setData(ModAttachments.PROGRESSION, PlayerProgression.DEFAULT);
-                dyingPlayer.syncData(ModAttachments.TRANSFORMATION);
-                dyingPlayer.syncData(ModAttachments.PROGRESSION);
+                if (trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+                    TransformationManager.clearArchetype(dyingPlayer);
+                    dyingPlayer.syncData(ModAttachments.TRANSFORMATION);
+                    dyingPlayer.syncData(ModAttachments.PROGRESSION);
+                }
                 NOT_WORTHY_RESPAWN_PLAYERS.add(dyingPlayer.getUUID());
             }
             return;
@@ -667,29 +698,58 @@ public final class CommonPlayerEvents {
         if (!(event.getEntity() instanceof Monster) || !(event.getSource().getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF) || trans.isHuman()) {
-            return;
-        }
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         long dayTime = level.getOverworldClockTime();
         boolean isFullMoonNight = MoonPhaseHelper.isNight(dayTime)
                 && MoonPhaseHelper.isFullMoon((int) Math.floorMod(MoonPhaseHelper.getDayNumber(dayTime), 8L));
-        int xp = TransformationRules.calculateFullMoonXp(10, true, isFullMoonNight);
         var quests = player.getData(ModAttachments.QUESTS);
         boolean hasBloodpact = quests.getActiveHiddenPassive()
                 .map(cz.wolfyr.nocturna.core.quest.QuestService.PASSIVE_BLOODPACT::equals)
                 .orElse(false);
         boolean isLycanthropeVictim = event.getEntity() instanceof cz.wolfyr.nocturna.core.entity.WildWerewolfEntity
                 || (event.getEntity() instanceof Player vp && vp.getData(ModAttachments.TRANSFORMATION).isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF));
-        if (hasBloodpact && isLycanthropeVictim) {
-            xp = Math.round(xp * 1.5F);
+
+        int xp = cz.wolfyr.nocturna.core.progression.ProgressionMath.calculateKillXp(
+                trans, true, isFullMoonNight, hasBloodpact, isLycanthropeVictim);
+        if (xp <= 0) {
+            return;
         }
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
         player.setData(ModAttachments.PROGRESSION, prog.addExperience(xp));
         player.syncData(ModAttachments.PROGRESSION);
+    }
+
+    /**
+     * Computes kill XP based on the killer's archetype.
+     * Werewolf gains XP only while transformed; Hunter gains XP in human form from hostile kills.
+     */
+    public static int calculateKillXp(
+            PlayerTransformation trans,
+            boolean isHostileMonster,
+            boolean isFullMoonNight,
+            boolean hasBloodpact,
+            boolean isLycanthropeVictim
+    ) {
+        if (!isHostileMonster || trans == null) {
+            return 0;
+        }
+        if (trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            if (trans.isHuman()) {
+                return 0;
+            }
+            int xp = TransformationRules.calculateFullMoonXp(10, true, isFullMoonNight);
+            if (hasBloodpact && isLycanthropeVictim) {
+                xp = Math.round(xp * 1.5F);
+            }
+            return xp;
+        }
+        if (trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)) {
+            return 10;
+        }
+        return 0;
     }
 
     @SubscribeEvent
@@ -790,10 +850,14 @@ public final class CommonPlayerEvents {
         int activeTimerBefore = prog.getCooldown(WerewolfSkills.BESTIAL_RAGE_TIMER);
         int hyperBefore = prog.getCooldown(WerewolfSkills.HYPER_ARMOR_TIMER);
         int survivalSpeedBefore = prog.getCooldown(WerewolfSkills.SURVIVAL_INSTINCT_SPEED_TIMER);
+        int berserkBefore = prog.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.BERSERK_TIMER);
+        int ironWillBefore = prog.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.IRON_WILL_TIMER);
         PlayerProgression ticked = prog.tickCooldowns();
         int activeTimerAfter = ticked.getCooldown(WerewolfSkills.BESTIAL_RAGE_TIMER);
         int hyperAfter = ticked.getCooldown(WerewolfSkills.HYPER_ARMOR_TIMER);
         int survivalSpeedAfter = ticked.getCooldown(WerewolfSkills.SURVIVAL_INSTINCT_SPEED_TIMER);
+        int berserkAfter = ticked.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.BERSERK_TIMER);
+        int ironWillAfter = ticked.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.IRON_WILL_TIMER);
 
         // Remove transient modifiers when active duration expires
         if (activeTimerBefore > 0 && activeTimerAfter == 0) {
@@ -804,6 +868,12 @@ public final class CommonPlayerEvents {
         }
         if (survivalSpeedBefore > 0 && survivalSpeedAfter == 0) {
             SkillService.removeSurvivalInstinctModifiers(player);
+        }
+        if (berserkBefore > 0 && berserkAfter == 0) {
+            SkillService.removeBerserkModifiers(player);
+        }
+        if (ironWillBefore > 0 && ironWillAfter == 0) {
+            SkillService.removeIronWillModifiers(player);
         }
 
         player.setData(ModAttachments.PROGRESSION, ticked);
@@ -823,11 +893,52 @@ public final class CommonPlayerEvents {
         LivingEntity entity = event.getEntity();
         var source = event.getSource();
         boolean weaponIsSilver = isSilverAttack(source);
+        ItemStack attackingWeapon = getAttackingWeapon(source);
+        cz.wolfyr.nocturna.core.item.WeaponCoatingData coating = attackingWeapon.isEmpty()
+                ? null
+                : attackingWeapon.get(cz.wolfyr.nocturna.core.item.ModDataComponents.WEAPON_COATING.get());
 
-        if (SilverCombatRules.isSilverSensitive(entity) && weaponIsSilver && !isSilverAlreadyApplied(source)) {
-            float silverAdjusted = SilverCombatRules.applySilverWeakness(event.getAmount(), true, true);
-            if (silverAdjusted != event.getAmount()) {
-                event.setAmount(silverAdjusted);
+        boolean hasHunterArms = false;
+        boolean hasWeightedStrike = false;
+        boolean isHunterWeapon = !attackingWeapon.isEmpty()
+                && (attackingWeapon.getItem() instanceof cz.wolfyr.nocturna.core.item.DaggerItem
+                || attackingWeapon.getItem() instanceof net.minecraft.world.item.CrossbowItem);
+        boolean isHeavyWeapon = isHeavyHunterWeapon(attackingWeapon);
+        float attackStrengthScale = 0.0F;
+        if (source.getEntity() instanceof ServerPlayer attacker) {
+            attackStrengthScale = attacker.getAttackStrengthScale(0.5F);
+            PlayerTransformation attackerTrans = attacker.getData(ModAttachments.TRANSFORMATION);
+            if (attackerTrans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)) {
+                PlayerProgression attackerProg = attacker.getData(ModAttachments.PROGRESSION);
+                hasHunterArms = attackerProg.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.HUNTER_ARMS);
+                hasWeightedStrike = attackerProg.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.WEIGHTED_STRIKE);
+            }
+        }
+
+        if (!isSilverAlreadyApplied(source)) {
+            float resolved = SilverCombatRules.resolveHunterCombatDamage(
+                    event.getAmount(),
+                    SilverCombatRules.isSilverSensitive(entity),
+                    weaponIsSilver,
+                    coating,
+                    hasHunterArms,
+                    isHunterWeapon,
+                    hasWeightedStrike,
+                    isHeavyWeapon,
+                    attackStrengthScale
+            );
+            if (resolved != event.getAmount()) {
+                event.setAmount(resolved);
+            }
+        }
+
+        // Decrement finite-hit weapon coating on valid hits
+        if (coating != null && coating.isActive() && event.getAmount() > 0.0F && !attackingWeapon.isEmpty()) {
+            var nextCoating = coating.consumeHit();
+            if (nextCoating.isPresent()) {
+                attackingWeapon.set(cz.wolfyr.nocturna.core.item.ModDataComponents.WEAPON_COATING.get(), nextCoating.get());
+            } else {
+                attackingWeapon.remove(cz.wolfyr.nocturna.core.item.ModDataComponents.WEAPON_COATING.get());
             }
         }
 
@@ -835,12 +946,29 @@ public final class CommonPlayerEvents {
             return;
         }
         PlayerTransformation trans = target.getData(ModAttachments.TRANSFORMATION);
+        PlayerProgression prog = target.getData(ModAttachments.PROGRESSION);
+        boolean targetIsHunter = trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER);
+        if (targetIsHunter) {
+            boolean isPoison = event.getSource().is(net.minecraft.world.damagesource.DamageTypes.MAGIC)
+                    && target.hasEffect(MobEffects.POISON);
+            if (isPoison && prog.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.POISON_TOLERANCE)) {
+                event.setAmount(SkillService.applyHunterPoisonTolerance(event.getAmount(), true));
+            }
+            if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)
+                    && prog.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.BLAST_PADDING)) {
+                event.setAmount(SkillService.applyHunterBlastPadding(event.getAmount(), true));
+            }
+            if (prog.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.IRON_WILL_TIMER) > 0) {
+                event.setAmount(SkillService.applyIronWillDamageReduction(event.getAmount(), true));
+            }
+            return;
+        }
+
         boolean targetIsWerewolf = trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF);
         if (!targetIsWerewolf) {
             return;
         }
 
-        PlayerProgression prog = target.getData(ModAttachments.PROGRESSION);
         float amount = event.getAmount();
 
         // Poison & Wither reductions
@@ -878,6 +1006,17 @@ public final class CommonPlayerEvents {
                         prog.isCooldownReady(WerewolfSkills.SURVIVAL_INSTINCT))) {
             SkillService.triggerSurvivalInstinct(target);
         }
+    }
+
+    private static ItemStack getAttackingWeapon(net.minecraft.world.damagesource.DamageSource source) {
+        if (source.getDirectEntity() instanceof cz.wolfyr.nocturna.core.entity.ThrownDaggerEntity thrownDagger) {
+            return thrownDagger.getDaggerStack();
+        }
+        if (source.getEntity() instanceof LivingEntity attacker) {
+            var ctx = cz.wolfyr.nocturna.core.combat.CombatAttackContext.currentFor(attacker);
+            return ctx != null ? ctx.weaponStack() : attacker.getMainHandItem();
+        }
+        return ItemStack.EMPTY;
     }
 
     private static boolean isSilverAttack(net.minecraft.world.damagesource.DamageSource source) {
@@ -942,5 +1081,22 @@ public final class CommonPlayerEvents {
             }
             event.setCanceled(true);
         }
+    }
+
+    private static boolean isHeavyHunterWeapon(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        var item = stack.getItem();
+        return item == cz.wolfyr.nocturna.core.item.ModItems.IRON_TWO_HANDED_SWORD.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.SILVER_TWO_HANDED_SWORD.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.IRON_WIDE_SWORD.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.SILVER_WIDE_SWORD.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.IRON_NODACHI.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.SILVER_NODACHI.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.IRON_DOUBLE_AXE.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.SILVER_DOUBLE_AXE.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.IRON_WAR_HAMMER.get()
+                || item == cz.wolfyr.nocturna.core.item.ModItems.SILVER_WAR_HAMMER.get();
     }
 }

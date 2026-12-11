@@ -1,0 +1,11 @@
+{
+  "name": "The Hunter Order",
+  "icon": "nocturna:silver_war_hammer",
+  "category": "nocturna:mobs",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"Keep your lantern lit when approaching a Camp. The sentries shoot first if you smell of the moon.\"$(br)— Scout's Field Warning$()$(br2)$(bold)Order Members:$()$(li)$(thing)Camp Leader$(): Initiates $(thing)Vanilla$() players into the Order.$(li)$(thing)Master Hunter$(): Oversees contracts and advanced trials.$(li)$(thing)Hunter Villagers & Patrols$(): Guard settlements against nocturnal threats."
+    }
+  ]
+}

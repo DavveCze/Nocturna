@@ -1,0 +1,16 @@
+{
+  "name": "The Hunter",
+  "icon": "nocturna:silver_dagger",
+  "category": "nocturna:archetypes",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"No fangs, no moon-madness—just steel, silver, and a steady hand when the lanterns go out.\"$(br)— Veteran Hunter's Margin Note$()$(br2)$(bold)Becoming a Hunter:$()$(li)Remain a $(thing)Vanilla$() human.$(li)Discover a $(thing)Hunter Camp$() or $(thing)Hunter Village$() and speak with a $(thing)Camp Leader$().$(li)Slay a hostile mob at night using a $(item)Dagger$() or $(item)Crossbow$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Specializations:$()$(li)$(thing)Weapons & Coatings$(): Silver weaponry and finite-hit $(item)Silver$() or $(item)Garlic$() coatings.$(li)$(thing)Field Support$(): $(item)Bandages$() and $(thing)Field Triage$() keep you alive in prolonged hunts.$(li)$(thing)Karma Branches$(): Protector (Good), Mercenary (Neutral), or Inquisitor (Evil)."
+    }
+  ]
+}

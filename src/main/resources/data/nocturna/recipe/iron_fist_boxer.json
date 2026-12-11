@@ -2,11 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "M": "minecraft:iron_ingot",
+    "B": "nocturna:forged_blade_blank",
+    "I": "minecraft:iron_ingot",
     "L": "minecraft:leather"
   },
   "pattern": [
-    "MMM",
+    "IBI",
     "L L"
   ],
   "result": {

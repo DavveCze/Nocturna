@@ -1,0 +1,11 @@
+{
+  "name": "Wild Werewolf",
+  "icon": "nocturna:wolf_heart",
+  "category": "nocturna:mobs",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"Fast, territorial, and lethal to the unprepared. Never corner one without silver on your edge.\"$(br)— Field Observation, Moonlit Hollow$()$(br2)$(bold)Behavior & Drops:$()$(li)Stalks the night and attacks on sight.$(li)Bites can infect $(thing)Vanilla$() players with Lycanthropy.$(li)Drops $(item)Wolf Fur$() and $(item)Wolf Heart$()."
+    }
+  ]
+}

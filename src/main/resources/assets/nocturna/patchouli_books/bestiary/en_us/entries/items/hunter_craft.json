@@ -1,0 +1,37 @@
+{
+  "name": "Hunter Craft & Components",
+  "icon": "nocturna:forged_blade_blank",
+  "category": "nocturna:items",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"A heavy blade snaps if you skimp on the tang. Forge the blank, bind the haft, and only then lay the silver.\"$(br)— Camp Smith's Bench Note$()$(br2)Specialist Hunter weapons are forged in steps using three core components: $(item)Reinforced Haft$(), $(item)Forged Blade Blank$(), and $(item)Silver Binding$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:reinforced_haft",
+      "recipe2": "nocturna:forged_blade_blank"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_binding",
+      "text": "$(bold)From Iron to Silver:$()$(br)Craft Iron specialist weapons with $(item)Reinforced Hafts$() and $(item)Forged Blade Blanks$(). Upgrade or forge Silver variants using $(item)Silver Ingots$() and $(item)Silver Binding$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:iron_wide_sword",
+      "recipe2": "nocturna:silver_wide_sword"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:iron_nodachi",
+      "recipe2": "nocturna:silver_nodachi"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:iron_war_hammer",
+      "recipe2": "nocturna:silver_war_hammer"
+    }
+  ]
+}

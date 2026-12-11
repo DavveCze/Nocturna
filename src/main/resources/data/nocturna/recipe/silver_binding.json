@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "nocturna:silver_ingot",
+    "L": "minecraft:leather",
+    "N": "nocturna:silver_nugget"
+  },
+  "pattern": [
+    " N ",
+    "LIL",
+    " N "
+  ],
+  "result": {
+    "count": 1,
+    "id": "nocturna:silver_binding"
+  }
+}

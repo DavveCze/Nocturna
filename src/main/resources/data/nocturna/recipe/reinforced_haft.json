@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": "minecraft:leather",
+    "N": "minecraft:iron_nugget",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    " N ",
+    "LSL",
+    " S "
+  ],
+  "result": {
+    "count": 1,
+    "id": "nocturna:reinforced_haft"
+  }
+}

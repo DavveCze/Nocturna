@@ -159,7 +159,7 @@ public final class SkillService {
 
     public enum ActivationResult {
         SUCCESS,
-        NOT_WEREWOLF,
+        NO_ARCHETYPE,
         NOT_UNLOCKED,
         ON_COOLDOWN,
         UNKNOWN_ABILITY
@@ -167,7 +167,7 @@ public final class SkillService {
 
     public enum UnlockResult {
         SUCCESS,
-        NOT_WEREWOLF,
+        NO_ARCHETYPE,
         UNKNOWN_ABILITY,
         ALREADY_UNLOCKED,
         EXCLUDED_BY_BRANCH,
@@ -180,7 +180,27 @@ public final class SkillService {
      * a conflicting exclusive branch or having all parent paths blocked by excluded ancestors.
      */
     public static boolean isAbilityExcluded(PlayerProgression prog, Identifier abilityId) {
-        Optional<AbilityDefinition> defOpt = WerewolfSkills.get(abilityId);
+        Optional<ArchetypeSkillTree> treeOpt = SkillRegistry.findTreeForSkill(abilityId);
+        if (treeOpt.isEmpty()) {
+            return false;
+        }
+        return isAbilityExcluded(treeOpt.get(), prog, abilityId);
+    }
+
+    /**
+     * Archetype-scoped exclusion check for choosing a conflicting exclusive branch
+     * or having all parent paths blocked by excluded ancestors.
+     */
+    public static boolean isAbilityExcluded(Identifier archetypeId, PlayerProgression prog, Identifier abilityId) {
+        Optional<ArchetypeSkillTree> treeOpt = SkillRegistry.getTree(archetypeId);
+        if (treeOpt.isEmpty()) {
+            return false;
+        }
+        return isAbilityExcluded(treeOpt.get(), prog, abilityId);
+    }
+
+    private static boolean isAbilityExcluded(ArchetypeSkillTree tree, PlayerProgression prog, Identifier abilityId) {
+        Optional<AbilityDefinition> defOpt = tree.getSkill(abilityId);
         if (defOpt.isEmpty()) {
             return false;
         }
@@ -191,10 +211,10 @@ public final class SkillService {
         if (def.exclusiveGroup().isPresent()) {
             String myGroup = def.exclusiveGroup().get();
             for (Identifier unlockedId : prog.getUnlockedAbilities()) {
-                Optional<AbilityDefinition> unlockedDef = WerewolfSkills.get(unlockedId);
+                Optional<AbilityDefinition> unlockedDef = tree.getSkill(unlockedId);
                 if (unlockedDef.isPresent() && unlockedDef.get().exclusiveGroup().isPresent()) {
                     String unlockedGroup = unlockedDef.get().exclusiveGroup().get();
-                    if (WerewolfSkills.areGroupsConflicting(myGroup, unlockedGroup)) {
+                    if (tree.areGroupsConflicting(myGroup, unlockedGroup)) {
                         return true;
                     }
                 }
@@ -207,7 +227,7 @@ public final class SkillService {
         if (!def.parents().isEmpty()) {
             if (def.parentRequirement() == ParentRequirement.ALL) {
                 for (Identifier parentId : def.parents()) {
-                    if (isAbilityExcluded(prog, parentId)) {
+                    if (isAbilityExcluded(tree, prog, parentId)) {
                         return true;
                     }
                 }
@@ -215,7 +235,7 @@ public final class SkillService {
                 // ANY
                 boolean allParentsExcluded = true;
                 for (Identifier parentId : def.parents()) {
-                    if (!isAbilityExcluded(prog, parentId)) {
+                    if (!isAbilityExcluded(tree, prog, parentId)) {
                         allParentsExcluded = false;
                         break;
                     }
@@ -233,11 +253,18 @@ public final class SkillService {
      * Pure validation logic suitable for both live server logic and JUnit testing.
      */
     public static UnlockResult validateUnlock(PlayerTransformation trans, PlayerProgression prog, Identifier abilityId) {
-        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
-            return UnlockResult.NOT_WEREWOLF;
+        Optional<Identifier> archetypeOpt = trans.getArchetypeId();
+        if (archetypeOpt.isEmpty()) {
+            return UnlockResult.NO_ARCHETYPE;
         }
 
-        Optional<AbilityDefinition> defOpt = WerewolfSkills.get(abilityId);
+        Optional<ArchetypeSkillTree> treeOpt = SkillRegistry.getTree(archetypeOpt.get());
+        if (treeOpt.isEmpty()) {
+            return UnlockResult.NO_ARCHETYPE;
+        }
+
+        ArchetypeSkillTree tree = treeOpt.get();
+        Optional<AbilityDefinition> defOpt = tree.getSkill(abilityId);
         if (defOpt.isEmpty()) {
             return UnlockResult.UNKNOWN_ABILITY;
         }
@@ -248,7 +275,7 @@ public final class SkillService {
             return UnlockResult.ALREADY_UNLOCKED;
         }
 
-        if (isAbilityExcluded(prog, abilityId)) {
+        if (isAbilityExcluded(tree, prog, abilityId)) {
             return UnlockResult.EXCLUDED_BY_BRANCH;
         }
 
@@ -286,7 +313,7 @@ public final class SkillService {
      */
     public static UnlockResult unlockAbility(ServerPlayer player, Identifier abilityId) {
         if (player.level().isClientSide()) {
-            return UnlockResult.NOT_WEREWOLF;
+            return UnlockResult.NO_ARCHETYPE;
         }
 
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
@@ -297,7 +324,8 @@ public final class SkillService {
             return result;
         }
 
-        AbilityDefinition def = WerewolfSkills.get(abilityId).orElseThrow();
+        Identifier archetypeId = trans.getArchetypeId().orElseThrow();
+        AbilityDefinition def = SkillRegistry.getSkill(archetypeId, abilityId).orElseThrow();
 
         // Deduct skill points and unlock ability
         PlayerProgression updated = prog.addSkillPoints(-def.cost()).unlockAbility(abilityId);
@@ -389,11 +417,46 @@ public final class SkillService {
     }
 
     /**
-     * Applies/refreshes form-scaled passive attribute modifiers (strength, armor, armor toughness,
-     * and Beastless bonuses in human form).
-     * Ensures only the highest tier is active and cleans up previous/other-form modifiers.
+     * Applies/refreshes passive attribute modifiers for the player's active archetype
+     * and clears modifiers from any inactive archetypes.
      */
     public static void applyPassiveModifiers(ServerPlayer player) {
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        Optional<Identifier> activeArchetype = trans.getArchetypeId();
+
+        for (ArchetypeSkillTree tree : SkillRegistry.getAllTrees()) {
+            if (activeArchetype.isPresent() && tree.getArchetypeId().equals(activeArchetype.get())) {
+                tree.applyPassiveModifiers(player);
+            } else {
+                tree.clearPassiveModifiers(player);
+            }
+        }
+    }
+
+    /**
+     * Clears archetype-owned modifiers and transient per-player state for a specific archetype tree.
+     */
+    public static void clearArchetypeState(ServerPlayer player, Identifier archetypeId) {
+        if (archetypeId == null) {
+            return;
+        }
+        SkillRegistry.getTree(archetypeId).ifPresent(tree -> tree.clearPassiveModifiers(player));
+    }
+
+    /**
+     * Clears archetype-owned modifiers and transient per-player state for all registered archetype trees.
+     */
+    public static void clearAllArchetypeState(ServerPlayer player) {
+        for (ArchetypeSkillTree tree : SkillRegistry.getAllTrees()) {
+            tree.clearPassiveModifiers(player);
+        }
+    }
+
+    /**
+     * Applies/refreshes form-scaled passive attribute modifiers for a werewolf
+     * (strength, armor, armor toughness, and Beastless bonuses in human form).
+     */
+    public static void applyWerewolfPassiveModifiers(ServerPlayer player) {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
         var quests = player.getData(ModAttachments.QUESTS);
@@ -416,6 +479,444 @@ public final class SkillService {
         }
         applyFormLevelScale(player, trans, prog);
         applyBestialInstinctsModifiers(player, trans, prog);
+    }
+
+    /**
+     * Clears all werewolf passive attribute modifiers from a player.
+     */
+    public static void clearWerewolfPassiveModifiers(ServerPlayer player) {
+        applyOrRemoveModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_STRENGTH, 0.0D);
+        applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR), MODIFIER_ARMOR, 0.0D);
+        applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR_TOUGHNESS), MODIFIER_ARMOR_TOUGHNESS, 0.0D);
+        applyOrRemoveModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MODIFIER_BEASTLESS_ATTACK, 0.0D);
+        applyOrRemoveModifier(player.getAttribute(Attributes.ARMOR), MODIFIER_BEASTLESS_ARMOR, 0.0D);
+        applyTempMultipliedModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), MODIFIER_BEASTLESS_SPEED, 0.0D);
+        resetCarnageStacks(player);
+        AttributeInstance scaleAttr = player.getAttribute(Attributes.SCALE);
+        if (scaleAttr != null) {
+            scaleAttr.removeModifier(MODIFIER_FORM_SCALE);
+        }
+        applyOrRemoveModifier(player.getAttribute(Attributes.STEP_HEIGHT), MODIFIER_BESTIAL_INSTINCTS_STEP, 0.0D);
+        applyTempMultipliedModifier(player.getAttribute(Attributes.JUMP_STRENGTH), MODIFIER_BESTIAL_INSTINCTS_JUMP, 0.0D);
+        applyOrRemoveModifier(player.getAttribute(Attributes.SAFE_FALL_DISTANCE), MODIFIER_BESTIAL_INSTINCTS_FALL, 0.0D);
+        removeBestialRageModifiers(player);
+        removeHyperArmorModifiers(player);
+        removeSurvivalInstinctModifiers(player);
+        removePackSpiritModifiers(player);
+    }
+
+    public static final Identifier MODIFIER_HUNTER_CONDITIONING_HEALTH =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_conditioning_health");
+    public static final double HUNTER_CONDITIONING_HEALTH_BONUS = 2.0D;
+    public static final float HUNTER_POISON_TOLERANCE_MULTIPLIER = 0.5F;
+
+    public static final Identifier MODIFIER_BERSERK_ATTACK_DAMAGE =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_berserk_attack_damage");
+    public static final int BERSERK_DURATION_TICKS = 200; // 10 seconds
+    public static final int BERSERK_COOLDOWN_TICKS = 1200; // 60 seconds
+    public static final double BERSERK_ATTACK_BONUS = 0.25D; // +25% capped offensive window
+    public static final float BERSERK_EXHAUSTION_COST = 4.0F;
+
+    public static final int BOMBAHAWK_COOLDOWN_TICKS = 300; // 15 seconds
+    public static final double BOMBAHAWK_RANGE = 16.0D;
+    public static final double BOMBAHAWK_RADIUS = 3.0D;
+    public static final float BOMBAHAWK_DAMAGE_CAP = 8.0F;
+
+    public static final Identifier MODIFIER_HUNTER_TOUGH_ARMOR =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_tough_armor");
+    public static final double HUNTER_TOUGH_ARMOR_PER_PIECE = 1.0D;
+    public static final double HUNTER_TOUGH_ARMOR_CAP = 4.0D;
+
+    public static final float HUNTER_BLAST_PADDING_MULTIPLIER = 0.60F; // 40% reduction, never 100% immunity
+
+    public static final Identifier MODIFIER_HUNTER_BRACED_KNOCKBACK =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_braced_knockback");
+    public static final Identifier MODIFIER_HUNTER_BRACED_SPEED =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_braced_speed");
+    public static final double HUNTER_BRACED_KNOCKBACK_BONUS = 0.50D;
+    public static final double HUNTER_BRACED_SPEED_PENALTY = -0.15D;
+
+    public static final Identifier MODIFIER_IRON_WILL_KNOCKBACK =
+            Identifier.fromNamespaceAndPath(NocturnaConstants.MODID, "hunter_iron_will_knockback");
+    public static final int IRON_WILL_DURATION_TICKS = 160; // 8 seconds
+    public static final int IRON_WILL_COOLDOWN_TICKS = 1200; // 60 seconds
+    public static final float IRON_WILL_DAMAGE_MULTIPLIER = 0.65F; // 35% reduction, not invulnerability
+    public static final double IRON_WILL_KNOCKBACK_BONUS = 0.50D;
+
+    public static final int ANTIDOTES_BASE_COOLDOWN_TICKS = 400; // 20 seconds
+    public static final int FIELD_TRIAGE_BASE_COOLDOWN_TICKS = 500; // 25 seconds
+    public static final float FIELD_TRIAGE_BASE_HEAL = 4.0F;
+    public static final float FIELD_TRIAGE_FIELD_PREP_BONUS = 2.0F;
+    public static final float FIELD_TRIAGE_HEAL_CAP = 6.0F;
+    public static final int MASTER_BREW_BASE_COOLDOWN_TICKS = 1200; // 60 seconds
+    public static final double MASTER_BREW_RADIUS = 8.0D;
+    public static final int MASTER_BREW_MAX_TARGETS = 4;
+    public static final int MASTER_BREW_BUFF_DURATION_TICKS = 160; // 8 seconds
+
+    /**
+     * Applies or removes hunter-owned passive attribute modifiers for a player.
+     */
+    public static void applyHunterPassiveModifiers(ServerPlayer player) {
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        boolean isHunter = trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER);
+        boolean conditioningActive = isHunter && prog.hasAbility(HunterSkills.CONDITIONING);
+        applyOrRemoveModifier(
+                player.getAttribute(Attributes.MAX_HEALTH),
+                MODIFIER_HUNTER_CONDITIONING_HEALTH,
+                conditioningActive ? HUNTER_CONDITIONING_HEALTH_BONUS : 0.0D
+        );
+
+        boolean toughActive = isHunter && prog.hasAbility(HunterSkills.TOUGH);
+        int equippedArmorPieces = countEquippedArmorPieces(player);
+        applyOrRemoveModifier(
+                player.getAttribute(Attributes.ARMOR),
+                MODIFIER_HUNTER_TOUGH_ARMOR,
+                computeToughArmorBonus(equippedArmorPieces, toughActive)
+        );
+    }
+
+    /**
+     * Clears all hunter-owned passive and active attribute modifiers from a player.
+     * Ensures clean removal on exit, respec, logout, respawn, and death.
+     */
+    public static void clearHunterPassiveModifiers(ServerPlayer player) {
+        AttributeInstance maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth != null) {
+            maxHealth.removeModifier(MODIFIER_HUNTER_CONDITIONING_HEALTH);
+        }
+        AttributeInstance armor = player.getAttribute(Attributes.ARMOR);
+        if (armor != null) {
+            armor.removeModifier(MODIFIER_HUNTER_TOUGH_ARMOR);
+        }
+        removeBracedStanceModifiers(player);
+        removeIronWillModifiers(player);
+        removeBerserkModifiers(player);
+    }
+
+    public static void tickHunterPassiveEffects(ServerPlayer player) {
+        if (player.level().isClientSide()) {
+            return;
+        }
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        boolean isHunter = trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER);
+
+        // Refresh equipment-dependent Tough armor bonus
+        boolean toughActive = isHunter && prog.hasAbility(HunterSkills.TOUGH);
+        applyOrRemoveModifier(
+                player.getAttribute(Attributes.ARMOR),
+                MODIFIER_HUNTER_TOUGH_ARMOR,
+                computeToughArmorBonus(countEquippedArmorPieces(player), toughActive)
+        );
+
+        // Braced Stance (D05): active only while crouching/sneaking and not sprinting
+        boolean braced = isBracedStanceActive(
+                isHunter,
+                prog.hasAbility(HunterSkills.BRACED_STANCE),
+                player.isCrouching(),
+                player.isSprinting()
+        );
+        applyOrRemoveModifier(
+                player.getAttribute(Attributes.KNOCKBACK_RESISTANCE),
+                MODIFIER_HUNTER_BRACED_KNOCKBACK,
+                braced ? HUNTER_BRACED_KNOCKBACK_BONUS : 0.0D
+        );
+        applyTempMultipliedModifier(
+                player.getAttribute(Attributes.MOVEMENT_SPEED),
+                MODIFIER_HUNTER_BRACED_SPEED,
+                braced ? HUNTER_BRACED_SPEED_PENALTY : 0.0D
+        );
+    }
+
+    public static double computeToughArmorBonus(int equippedArmorPieces, boolean hasTough) {
+        if (!hasTough || equippedArmorPieces <= 0) {
+            return 0.0D;
+        }
+        return Math.min(HUNTER_TOUGH_ARMOR_CAP, equippedArmorPieces * HUNTER_TOUGH_ARMOR_PER_PIECE);
+    }
+
+    private static int countEquippedArmorPieces(ServerPlayer player) {
+        int count = 0;
+        for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{
+                net.minecraft.world.entity.EquipmentSlot.HEAD,
+                net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS,
+                net.minecraft.world.entity.EquipmentSlot.FEET
+        }) {
+            if (!player.getItemBySlot(slot).isEmpty()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public static float applyHunterBlastPadding(float damage, boolean hasBlastPadding) {
+        if (damage <= 0.0F || !hasBlastPadding) {
+            return damage;
+        }
+        return damage * HUNTER_BLAST_PADDING_MULTIPLIER;
+    }
+
+    public static boolean isBracedStanceActive(boolean isHunter, boolean hasBracedStance, boolean isCrouching, boolean isSprinting) {
+        return isHunter && hasBracedStance && isCrouching && !isSprinting;
+    }
+
+    public static float applyIronWillDamageReduction(float damage, boolean ironWillActive) {
+        if (damage <= 0.0F || !ironWillActive) {
+            return damage;
+        }
+        return damage * IRON_WILL_DAMAGE_MULTIPLIER;
+    }
+
+    public static void applyIronWill(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        removeIronWillModifiers(player);
+        AttributeInstance kb = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kb != null) {
+            kb.addTransientModifier(new AttributeModifier(
+                    MODIFIER_IRON_WILL_KNOCKBACK,
+                    IRON_WILL_KNOCKBACK_BONUS,
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
+        }
+
+        PlayerProgression updated = prog
+                .setCooldown(HunterSkills.IRON_WILL, IRON_WILL_COOLDOWN_TICKS)
+                .setCooldown(HunterSkills.IRON_WILL_TIMER, IRON_WILL_DURATION_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.iron_will_activated"), true);
+    }
+
+    public static void removeBracedStanceModifiers(LivingEntity entity) {
+        AttributeInstance kb = entity.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kb != null) {
+            kb.removeModifier(MODIFIER_HUNTER_BRACED_KNOCKBACK);
+        }
+        AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.removeModifier(MODIFIER_HUNTER_BRACED_SPEED);
+        }
+    }
+
+    public static void removeIronWillModifiers(LivingEntity entity) {
+        AttributeInstance kb = entity.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kb != null) {
+            kb.removeModifier(MODIFIER_IRON_WILL_KNOCKBACK);
+        }
+    }
+
+    public static int computeAlchemistCooldown(int baseCooldownTicks, boolean hasEfficientBrewing) {
+        if (!hasEfficientBrewing) {
+            return baseCooldownTicks;
+        }
+        return Math.max(20, (int) Math.round(baseCooldownTicks * 0.80D));
+    }
+
+    public static float computeFieldTriageHeal(boolean hasFieldPreparation) {
+        float heal = FIELD_TRIAGE_BASE_HEAL + (hasFieldPreparation ? FIELD_TRIAGE_FIELD_PREP_BONUS : 0.0F);
+        return Math.min(FIELD_TRIAGE_HEAL_CAP, heal);
+    }
+
+    /**
+     * Antidotes (S08): cleanses targeted negative status effects from self.
+     */
+    public static void applyAntidotes(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        player.removeEffect(MobEffects.POISON);
+        player.removeEffect(MobEffects.WITHER);
+        player.removeEffect(MobEffects.NAUSEA);
+        player.removeEffect(MobEffects.WEAKNESS);
+
+        int cd = computeAlchemistCooldown(ANTIDOTES_BASE_COOLDOWN_TICKS, prog.hasAbility(HunterSkills.EFFICIENT_BREWING));
+        player.setData(ModAttachments.PROGRESSION, prog.setCooldown(HunterSkills.ANTIDOTES, cd));
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.antidotes_activated"), true);
+    }
+
+    /**
+     * Field Triage (S09): bounded emergency heal + bleeding cure, synergizing with Field Preparation.
+     */
+    public static void applyFieldTriage(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        float heal = computeFieldTriageHeal(prog.hasAbility(HunterSkills.FIELD_PREPARATION));
+        player.heal(heal);
+        player.removeEffect(cz.wolfyr.nocturna.core.effect.ModMobEffects.BLEEDING);
+
+        int cd = computeAlchemistCooldown(FIELD_TRIAGE_BASE_COOLDOWN_TICKS, prog.hasAbility(HunterSkills.EFFICIENT_BREWING));
+        player.setData(ModAttachments.PROGRESSION, prog.setCooldown(HunterSkills.FIELD_TRIAGE, cd));
+        player.syncData(ModAttachments.PROGRESSION);
+        cz.wolfyr.nocturna.core.quest.QuestService.incrementProgress(
+                player, cz.wolfyr.nocturna.hunters.quest.HunterQuests.FIELD_MEDIC, 1);
+        player.sendSystemMessage(Component.translatable("message.nocturna.field_triage_activated"), true);
+    }
+
+    /**
+     * Master Brew (S10): Alchemist capstone applying bounded restorative/supportive buffs
+     * to self and eligible nearby allies (same scoreboard team or owned tamed entities).
+     */
+    public static void applyMasterBrew(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+
+        applyMasterBrewToEntity(player);
+
+        AABB box = player.getBoundingBox().inflate(MASTER_BREW_RADIUS);
+        List<LivingEntity> candidates = serverLevel.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator() && isEligibleMasterBrewAlly(player, e));
+        candidates.sort(Comparator.comparingDouble(player::distanceToSqr));
+
+        int count = 0;
+        for (LivingEntity ally : candidates) {
+            if (count >= MASTER_BREW_MAX_TARGETS) {
+                break;
+            }
+            if (player.distanceToSqr(ally) <= MASTER_BREW_RADIUS * MASTER_BREW_RADIUS) {
+                applyMasterBrewToEntity(ally);
+                count++;
+            }
+        }
+
+        int cd = computeAlchemistCooldown(MASTER_BREW_BASE_COOLDOWN_TICKS, prog.hasAbility(HunterSkills.EFFICIENT_BREWING));
+        player.setData(ModAttachments.PROGRESSION, prog.setCooldown(HunterSkills.MASTER_BREW, cd));
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.master_brew_activated"), true);
+    }
+
+    private static void applyMasterBrewToEntity(LivingEntity entity) {
+        entity.removeEffect(MobEffects.POISON);
+        entity.removeEffect(MobEffects.WITHER);
+        entity.addEffect(new MobEffectInstance(MobEffects.REGENERATION, MASTER_BREW_BUFF_DURATION_TICKS, 0, false, true, true));
+        entity.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, MASTER_BREW_BUFF_DURATION_TICKS, 0, false, true, true));
+    }
+
+    private static boolean isEligibleMasterBrewAlly(ServerPlayer caster, LivingEntity candidate) {
+        if (caster.getTeam() != null && caster.getTeam().equals(candidate.getTeam())) {
+            return true;
+        }
+        if (candidate instanceof TamableAnimal tamable && tamable.isTame()) {
+            return caster.getUUID().equals(tamable.getOwnerReference() != null ? tamable.getOwnerReference().getUUID() : null);
+        }
+        return false;
+    }
+
+    /**
+     * Bombahawk (A05): server-authoritative short-range contact-explosive impact.
+     * Terrain/block damage is OFF by default; AoE damage is capped.
+     */
+    public static void applyBombahawk(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        Vec3 eyePos = player.getEyePosition();
+        Vec3 look = player.getLookAngle().normalize();
+        Vec3 maxEnd = eyePos.add(look.scale(BOMBAHAWK_RANGE));
+
+        BlockHitResult blockHit = serverLevel.clip(new ClipContext(
+                eyePos,
+                maxEnd,
+                ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,
+                player
+        ));
+        Vec3 impactPos = blockHit.getType() != HitResult.Type.MISS ? blockHit.getLocation() : maxEnd;
+
+        // Check for closer living entity along the ray
+        AABB rayBox = player.getBoundingBox().expandTowards(look.scale(BOMBAHAWK_RANGE)).inflate(1.0D);
+        double closestDistSq = eyePos.distanceToSqr(impactPos);
+        for (LivingEntity candidate : serverLevel.getEntitiesOfClass(LivingEntity.class, rayBox,
+                e -> e != player && e.isAlive() && !e.isSpectator())) {
+            var hit = candidate.getBoundingBox().inflate(0.3D).clip(eyePos, impactPos);
+            if (hit.isPresent()) {
+                double distSq = eyePos.distanceToSqr(hit.get());
+                if (distSq < closestDistSq) {
+                    closestDistSq = distSq;
+                    impactPos = hit.get();
+                }
+            }
+        }
+
+        // Visual/audio explosion with terrain damage OFF
+        serverLevel.explode(
+                player,
+                impactPos.x,
+                impactPos.y,
+                impactPos.z,
+                0.0F,
+                false,
+                net.minecraft.world.level.Level.ExplosionInteraction.NONE
+        );
+        serverLevel.sendParticles(ParticleTypes.EXPLOSION, impactPos.x, impactPos.y, impactPos.z, 3, 0.25D, 0.25D, 0.25D, 0.0D);
+        serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.9F, 1.1F);
+
+        AABB aoeBox = new AABB(impactPos, impactPos).inflate(BOMBAHAWK_RADIUS);
+        for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, aoeBox,
+                e -> e != player && e.isAlive() && !e.isSpectator())) {
+            double dist = Math.sqrt(target.distanceToSqr(impactPos));
+            if (dist <= BOMBAHAWK_RADIUS) {
+                float falloff = (float) Math.max(0.25D, 1.0D - (dist / (BOMBAHAWK_RADIUS + 0.5D)));
+                float damage = Math.min(BOMBAHAWK_DAMAGE_CAP, BOMBAHAWK_DAMAGE_CAP * falloff);
+                target.hurtServer(serverLevel, player.damageSources().playerAttack(player), damage);
+            }
+        }
+
+        PlayerProgression updated = prog.setCooldown(HunterSkills.BOMBAHAWK, BOMBAHAWK_COOLDOWN_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+        player.sendSystemMessage(Component.translatable("message.nocturna.bombahawk_activated"), true);
+    }
+
+    /**
+     * Berserk (A06): Heavy capstone offensive window with explicit hunger/exhaustion tradeoff.
+     */
+    public static void applyBerserk(ServerPlayer player) {
+        PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
+        applyBerserkModifiers(player);
+
+        player.causeFoodExhaustion(BERSERK_EXHAUSTION_COST);
+        player.addEffect(new MobEffectInstance(MobEffects.HUNGER, BERSERK_DURATION_TICKS, 1, false, true, true));
+
+        PlayerProgression updated = prog
+                .setCooldown(HunterSkills.BERSERK, BERSERK_COOLDOWN_TICKS)
+                .setCooldown(HunterSkills.BERSERK_TIMER, BERSERK_DURATION_TICKS);
+        player.setData(ModAttachments.PROGRESSION, updated);
+        player.syncData(ModAttachments.PROGRESSION);
+
+        player.sendSystemMessage(Component.translatable("message.nocturna.berserk_activated"), true);
+    }
+
+    public static void applyBerserkModifiers(LivingEntity entity) {
+        removeBerserkModifiers(entity);
+        AttributeInstance attack = entity.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack != null) {
+            attack.addTransientModifier(new AttributeModifier(
+                    MODIFIER_BERSERK_ATTACK_DAMAGE,
+                    BERSERK_ATTACK_BONUS,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+            ));
+        }
+    }
+
+    public static void removeBerserkModifiers(LivingEntity entity) {
+        AttributeInstance attack = entity.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack != null) {
+            attack.removeModifier(MODIFIER_BERSERK_ATTACK_DAMAGE);
+        }
+    }
+
+    /**
+     * Applies partial poison damage reduction for Hunter's Poison Tolerance (D02).
+     * Reduces incoming poison damage by 50% (never universal immunity).
+     */
+    public static float applyHunterPoisonTolerance(float damage, boolean hasPoisonTolerance) {
+        if (damage <= 0.0F || !hasPoisonTolerance) {
+            return damage;
+        }
+        return damage * HUNTER_POISON_TOLERANCE_MULTIPLIER;
     }
 
     private static void applyBestialInstinctsModifiers(ServerPlayer player, PlayerTransformation trans, PlayerProgression prog) {
@@ -469,9 +970,19 @@ public final class SkillService {
     }
 
     /**
-     * Periodic passive tick logic (e.g. passive Regeneration and Beastless human-form healing).
+     * Periodic passive tick logic delegated to the player's active archetype skill tree.
      */
     public static void tickPassiveEffects(ServerPlayer player) {
+        PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
+        trans.getArchetypeId()
+                .flatMap(SkillRegistry::getTree)
+                .ifPresent(tree -> tree.tickPassiveEffects(player));
+    }
+
+    /**
+     * Periodic passive tick logic for werewolves (e.g. passive Regeneration, Night Prowler, Pack Spirit).
+     */
+    public static void tickWerewolfPassiveEffects(ServerPlayer player) {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
             return;
@@ -608,8 +1119,16 @@ public final class SkillService {
      * Pure validation logic for active ability triggering (for server handling and JUnit tests).
      */
     public static ActivationResult validateActivation(PlayerTransformation trans, PlayerProgression prog, Identifier abilityId) {
-        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
-            return ActivationResult.NOT_WEREWOLF;
+        Optional<Identifier> archetypeOpt = trans.getArchetypeId();
+        if (archetypeOpt.isEmpty()) {
+            return ActivationResult.NO_ARCHETYPE;
+        }
+        Optional<ArchetypeSkillTree> treeOpt = SkillRegistry.getTree(archetypeOpt.get());
+        if (treeOpt.isEmpty()) {
+            return ActivationResult.NO_ARCHETYPE;
+        }
+        if (!treeOpt.get().hasActiveHandler(abilityId)) {
+            return ActivationResult.UNKNOWN_ABILITY;
         }
         if (!prog.hasAbility(abilityId)) {
             return ActivationResult.NOT_UNLOCKED;
@@ -617,14 +1136,7 @@ public final class SkillService {
         if (!prog.isCooldownReady(abilityId)) {
             return ActivationResult.ON_COOLDOWN;
         }
-        if (WerewolfSkills.BESTIAL_RAGE.equals(abilityId)
-                || WerewolfSkills.HYPER_ARMOR.equals(abilityId)
-                || WerewolfSkills.ALPHA_STRIKE.equals(abilityId)
-                || WerewolfSkills.BURY.equals(abilityId)
-                || WerewolfSkills.TRACKING.equals(abilityId)) {
-            return ActivationResult.SUCCESS;
-        }
-        return ActivationResult.UNKNOWN_ABILITY;
+        return ActivationResult.SUCCESS;
     }
 
     public static void cycleSelectedActiveAbility(ServerPlayer player) {
@@ -632,14 +1144,16 @@ public final class SkillService {
             return;
         }
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
-            player.sendSystemMessage(Component.translatable("message.nocturna.not_werewolf"), true);
+        Optional<ArchetypeSkillTree> treeOpt = trans.getArchetypeId().flatMap(SkillRegistry::getTree);
+        if (treeOpt.isEmpty()) {
+            player.sendSystemMessage(Component.translatable("message.nocturna.no_archetype"), true);
             return;
         }
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
-        Optional<Identifier> nextOpt = WerewolfAbilityRules.cycleSelectedActiveAbility(
+        Optional<Identifier> nextOpt = AbilitySelectionRules.cycleSelectedActiveAbility(
                 prog.getSelectedActiveAbility(),
-                prog.getUnlockedAbilities()
+                prog.getUnlockedAbilities(),
+                treeOpt.get().getCyclableActiveAbilities()
         );
         if (nextOpt.isEmpty()) {
             player.sendSystemMessage(Component.translatable("message.nocturna.no_active_ability"), true);
@@ -650,7 +1164,7 @@ public final class SkillService {
         player.setData(ModAttachments.PROGRESSION, updated);
         player.syncData(ModAttachments.PROGRESSION);
 
-        Component abilityName = Component.translatable("ability.nocturna." + nextId.getPath().replace('/', '.'));
+        Component abilityName = Component.translatable("ability." + nextId.getNamespace() + "." + nextId.getPath().replace('/', '.'));
         int cooldownTicks = updated.getCooldown(nextId);
         if (cooldownTicks > 0) {
             int seconds = (cooldownTicks + 19) / 20;
@@ -668,17 +1182,19 @@ public final class SkillService {
 
     public static ActivationResult activateSelectedAbility(ServerPlayer player) {
         if (player.level().isClientSide()) {
-            return ActivationResult.NOT_WEREWOLF;
+            return ActivationResult.NO_ARCHETYPE;
         }
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF)) {
-            player.sendSystemMessage(Component.translatable("message.nocturna.not_werewolf"), true);
-            return ActivationResult.NOT_WEREWOLF;
+        Optional<ArchetypeSkillTree> treeOpt = trans.getArchetypeId().flatMap(SkillRegistry::getTree);
+        if (treeOpt.isEmpty()) {
+            player.sendSystemMessage(Component.translatable("message.nocturna.no_archetype"), true);
+            return ActivationResult.NO_ARCHETYPE;
         }
         PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
-        Optional<Identifier> targetOpt = WerewolfAbilityRules.resolveActiveAbilityToActivate(
+        Optional<Identifier> targetOpt = AbilitySelectionRules.resolveActiveAbilityToActivate(
                 prog.getSelectedActiveAbility(),
-                prog.getUnlockedAbilities()
+                prog.getUnlockedAbilities(),
+                treeOpt.get().getCyclableActiveAbilities()
         );
         if (targetOpt.isEmpty()) {
             player.sendSystemMessage(Component.translatable("message.nocturna.no_active_ability"), true);
@@ -698,7 +1214,7 @@ public final class SkillService {
      */
     public static ActivationResult activateAbility(ServerPlayer player, Identifier abilityId) {
         if (player.level().isClientSide()) {
-            return ActivationResult.NOT_WEREWOLF;
+            return ActivationResult.NO_ARCHETYPE;
         }
 
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
@@ -719,9 +1235,9 @@ public final class SkillService {
                     true
             );
             return result;
-        } else if (result == ActivationResult.NOT_WEREWOLF) {
+        } else if (result == ActivationResult.NO_ARCHETYPE) {
             player.sendSystemMessage(
-                    Component.translatable("message.nocturna.not_werewolf"),
+                    Component.translatable("message.nocturna.no_archetype"),
                     true
             );
             return result;
@@ -729,17 +1245,8 @@ public final class SkillService {
             return result;
         }
 
-        if (WerewolfSkills.BESTIAL_RAGE.equals(abilityId)) {
-            applyBestialRage(player);
-        } else if (WerewolfSkills.HYPER_ARMOR.equals(abilityId)) {
-            applyHyperArmor(player);
-        } else if (WerewolfSkills.ALPHA_STRIKE.equals(abilityId)) {
-            applyAlphaStrike(player);
-        } else if (WerewolfSkills.BURY.equals(abilityId)) {
-            applyBury(player);
-        } else if (WerewolfSkills.TRACKING.equals(abilityId)) {
-            applyTracking(player);
-        }
+        ArchetypeSkillTree tree = trans.getArchetypeId().flatMap(SkillRegistry::getTree).orElseThrow();
+        tree.activateAbility(player, abilityId);
 
         return ActivationResult.SUCCESS;
     }

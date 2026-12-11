@@ -40,21 +40,38 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class TransformationManager {
 
     /**
-     * Sets the archetype for a player (e.g. werewolf). Server-only.
+     * Sets the archetype for a player (e.g. werewolf, hunter). Server-only.
+     * Mutually exclusive with any previously active archetype.
      */
     public static void setArchetype(ServerPlayer player, Identifier archetypeId) {
         if (player.level().isClientSide()) {
             return;
         }
-        PlayerTransformation current = player.getData(ModAttachments.TRANSFORMATION);
-        PlayerTransformation updated = current.withArchetype(archetypeId);
-        player.setData(ModAttachments.TRANSFORMATION, updated);
+        if (archetypeId == null) {
+            clearArchetype(player);
+            return;
+        }
 
-        // Ensure player progression is unlocked for basic werewolf core skills
-        if (NocturnaConstants.ARCHETYPE_WEREWOLF.equals(archetypeId)) {
+        PlayerTransformation current = player.getData(ModAttachments.TRANSFORMATION);
+        if (current.hasArchetype() && !current.isArchetype(archetypeId)) {
+            revertToHuman(player);
+            current.getArchetypeId().ifPresent(oldId ->
+                    cz.wolfyr.nocturna.core.skill.SkillService.clearArchetypeState(player, oldId));
+            player.setData(ModAttachments.TRANSFORMATION, PlayerTransformation.DEFAULT.withArchetype(archetypeId));
+            player.setData(ModAttachments.PROGRESSION, PlayerProgression.DEFAULT);
+        } else {
+            PlayerTransformation updated = current.withArchetype(archetypeId);
+            if (!NocturnaConstants.ARCHETYPE_WEREWOLF.equals(archetypeId)) {
+                updated = PlayerTransformation.DEFAULT.withArchetype(archetypeId);
+            }
+            player.setData(ModAttachments.TRANSFORMATION, updated);
+        }
+
+        // Ensure player progression is unlocked for innate core skills of the archetype
+        cz.wolfyr.nocturna.core.skill.SkillRegistry.getTree(archetypeId).ifPresent(tree -> {
             PlayerProgression prog = player.getData(ModAttachments.PROGRESSION);
             PlayerProgression updatedProg = prog;
-            for (Identifier innate : cz.wolfyr.nocturna.core.skill.WerewolfSkills.getInnateCoreSkills()) {
+            for (Identifier innate : tree.getInnateCoreSkills()) {
                 if (!updatedProg.hasAbility(innate)) {
                     updatedProg = updatedProg.unlockAbility(innate);
                 }
@@ -62,8 +79,9 @@ public final class TransformationManager {
             if (updatedProg != prog) {
                 player.setData(ModAttachments.PROGRESSION, updatedProg);
             }
-            cz.wolfyr.nocturna.core.skill.SkillService.applyPassiveModifiers(player);
-        }
+        });
+
+        cz.wolfyr.nocturna.core.skill.SkillService.applyPassiveModifiers(player);
     }
 
     /**
@@ -76,7 +94,7 @@ public final class TransformationManager {
         revertToHuman(player);
         player.setData(ModAttachments.TRANSFORMATION, PlayerTransformation.DEFAULT);
         player.setData(ModAttachments.PROGRESSION, PlayerProgression.DEFAULT);
-        cz.wolfyr.nocturna.core.skill.SkillService.applyPassiveModifiers(player);
+        cz.wolfyr.nocturna.core.skill.SkillService.clearAllArchetypeState(player);
     }
 
     public static boolean isWolfFormArmor(ItemStack stack) {

@@ -1,0 +1,37 @@
+{
+  "name": "Lovecké řemeslo a komponenty",
+  "icon": "nocturna:forged_blade_blank",
+  "category": "nocturna:items",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"Těžká čepel praskne, když ošidíš řap. Vykověj polotovar, zpevni ratiště a teprve pak polož stříbro.\"$(br)— Poznámka táborového kováře$()$(br2)Specializované lovecké zbraně se vyrábějí po krocích ze tří komponent: $(item)Zesílené ratiště$(), $(item)Kovaný polotovar čepele$() a $(item)Stříbrné kování$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:reinforced_haft",
+      "recipe2": "nocturna:forged_blade_blank"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_binding",
+      "text": "$(bold)Od železa ke stříbru:$()$(br)Železné specializované zbraně vyrobíš ze $(item)Zesílených ratišť$() a $(item)Kovaných polotovarů čepelí$(). Stříbrné varianty ukováš pomocí $(item)Stříbrných ingotů$() a $(item)Stříbrného kování$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:iron_wide_sword",
+      "recipe2": "nocturna:silver_wide_sword"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:iron_nodachi",
+      "recipe2": "nocturna:silver_nodachi"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:iron_war_hammer",
+      "recipe2": "nocturna:silver_war_hammer"
+    }
+  ]
+}

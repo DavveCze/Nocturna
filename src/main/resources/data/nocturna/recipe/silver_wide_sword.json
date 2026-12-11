@@ -2,12 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "M": "nocturna:silver_ingot",
-    "S": "minecraft:stick"
+    "B": "nocturna:silver_binding",
+    "S": "nocturna:silver_ingot",
+    "W": "nocturna:iron_wide_sword"
   },
   "pattern": [
-    " M ",
-    "MMM",
+    " S ",
+    "BWB",
     " S "
   ],
   "result": {

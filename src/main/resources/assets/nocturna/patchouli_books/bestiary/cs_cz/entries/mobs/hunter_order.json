@@ -1,0 +1,11 @@
+{
+  "name": "Lovecký řád",
+  "icon": "nocturna:silver_war_hammer",
+  "category": "nocturna:mobs",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"Když se blížíš k táboru, nech lucernu rozsvícenou. Hlídky střílejí bez varování, pokud ucítí měsíc.\"$(br)— Varování zvěda$()$(br2)$(bold)Členové řádu:$()$(li)$(thing)Velitel tábora$(): Přijímá $(thing)Vanilla$() hráče do řádu.$(li)$(thing)Mistr lovec$(): Dohlíží na kontrakty a pokročilé zkoušky.$(li)$(thing)Lovečtí vesničané a hlídky$(): Chrání osady před nočními hrozbami."
+    }
+  ]
+}

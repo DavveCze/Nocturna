@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "nocturna:silver_binding",
+    "H": "nocturna:wolf_heart",
+    "S": "nocturna:silver_ingot"
+  },
+  "pattern": [
+    " S ",
+    "BHB",
+    " S "
+  ],
+  "result": {
+    "count": 1,
+    "id": "nocturna:moon_pendant"
+  }
+}

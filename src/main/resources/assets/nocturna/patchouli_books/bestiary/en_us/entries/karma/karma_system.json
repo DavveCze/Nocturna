@@ -1,0 +1,15 @@
+{
+  "name": "Karma & Alignment",
+  "icon": "nocturna:codex_lycanis",
+  "category": "nocturna:karma",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"Every hunt leaves a mark—not on your blade, but on how the world answers your name.\"$(br)— Order Chronicler's Note$()$(br2)Your actions shift your $(thing)Karma$() between $(thing)Good$(), $(thing)Neutral$(), and $(thing)Evil$(). Track your alignment and active branch in the $(item)Codex Lycanis$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Hunter Karma Branches:$()$(li)$(thing)Protector (Good)$(): Defend villages and use field medicine.$(li)$(thing)Mercenary (Neutral)$(): Fulfill contracts with coatings and specialist blades.$(li)$(thing)Inquisitor (Evil)$(): Relentless nocturnal purges with pure silver."
+    }
+  ]
+}

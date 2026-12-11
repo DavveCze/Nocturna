@@ -2,13 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "M": "minecraft:iron_ingot",
-    "S": "minecraft:stick"
+    "B": "nocturna:forged_blade_blank",
+    "H": "nocturna:reinforced_haft",
+    "I": "minecraft:iron_ingot"
   },
   "pattern": [
-    " M ",
-    "MMM",
-    " S "
+    " B ",
+    "IBI",
+    " H "
   ],
   "result": {
     "count": 1,

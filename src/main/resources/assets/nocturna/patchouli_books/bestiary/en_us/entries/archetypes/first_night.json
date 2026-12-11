@@ -1,0 +1,17 @@
+{
+  "name": "First Night & Field Guide",
+  "icon": "nocturna:codex_lycanis",
+  "category": "nocturna:archetypes",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"Keep two books on your belt: the Bestiary for what bleeds in the dark, and the Codex for what you are becoming.\"$(br)— Margin note, Hunter Camp Ledger$()$(br2)$(bold)Two Books:$()$(li)$(item)Bestiary$(): Reference guide to creatures, silvercraft, and recipes.$(li)$(item)Codex Lycanis$(): Opens your live $(thing)Progression, Quests, and Skill Tree$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:codex_lycanis",
+      "text": "$(bold)Getting Started:$()$(li)Stay $(thing)Vanilla$() or choose a path: $(thing)Hunter$() (find a Camp/Village, slay a night threat with a dagger or crossbow) or $(thing)Werewolf$() (survive a Wild Werewolf bite or drink Elixir de Lycanis).$(li)$(bold)Coatings:$() Apply a $(item)Silver Nugget$() (4 hits) or $(item)Silver Ingot$() (24 hits) to melee weapons.$(li)$(bold)Karma:$() Your deeds shift alignment between Good, Neutral, and Evil."
+    }
+  ]
+}

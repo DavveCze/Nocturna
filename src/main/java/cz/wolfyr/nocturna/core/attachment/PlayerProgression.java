@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import cz.wolfyr.nocturna.core.progression.ProgressionMath;
+import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -17,7 +18,7 @@ import java.util.*;
  * Synchronized only to the owner player.
  */
 public final class PlayerProgression {
-    public static final Identifier ARCHETYPE_HUNTER = Identifier.fromNamespaceAndPath("nocturna", "hunter");
+    public static final Identifier ARCHETYPE_HUNTER = NocturnaConstants.ARCHETYPE_HUNTER;
     public static final int MAX_PENDANT_CHARGES = 1;
     public static final PlayerProgression DEFAULT = new PlayerProgression(1, 0, 0, Set.of(), Map.of(), Optional.empty(), Optional.empty(), 0, -1L, -1L, Optional.empty());
 

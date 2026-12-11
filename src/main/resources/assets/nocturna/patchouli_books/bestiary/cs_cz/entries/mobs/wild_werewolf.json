@@ -1,0 +1,11 @@
+{
+  "name": "Divoký vlkodlak",
+  "icon": "nocturna:wolf_heart",
+  "category": "nocturna:mobs",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(italic)\"Rychlý, teritoriální a smrtící pro nepřipravené. Nikdy ho nezažeň do kouta bez stříbra na ostří.\"$(br)— Polní záznam, Měsíční kotlina$()$(br2)$(bold)Chování a kořist:$()$(li)Slídí v noci a útočí na první pohled.$(li)Kousnutí může nakazit $(thing)Vanilla$() hráče lykantropií.$(li)Upouští $(item)Vlčí kožešinu$() a $(item)Vlčí srdce$()."
+    }
+  ]
+}

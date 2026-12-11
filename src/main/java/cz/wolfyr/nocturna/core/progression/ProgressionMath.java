@@ -70,5 +70,31 @@ public final class ProgressionMath {
         return points;
     }
 
+    public static int calculateKillXp(
+            cz.wolfyr.nocturna.core.attachment.PlayerTransformation trans,
+            boolean isHostileMonster,
+            boolean isFullMoonNight,
+            boolean hasBloodpact,
+            boolean isLycanthropeVictim
+    ) {
+        if (!isHostileMonster || trans == null) {
+            return 0;
+        }
+        if (trans.isArchetype(cz.wolfyr.nocturna.core.util.NocturnaConstants.ARCHETYPE_WEREWOLF)) {
+            if (trans.isHuman()) {
+                return 0;
+            }
+            int xp = cz.wolfyr.nocturna.core.transformation.TransformationRules.calculateFullMoonXp(10, true, isFullMoonNight);
+            if (hasBloodpact && isLycanthropeVictim) {
+                xp = Math.round(xp * 1.5F);
+            }
+            return xp;
+        }
+        if (trans.isArchetype(cz.wolfyr.nocturna.core.util.NocturnaConstants.ARCHETYPE_HUNTER)) {
+            return 10;
+        }
+        return 0;
+    }
+
     private ProgressionMath() {}
 }

@@ -1,0 +1,19 @@
+{
+  "name": "Výbava, obvazy a přívěsky",
+  "icon": "nocturna:moon_pendant",
+  "category": "nocturna:items",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_dagger",
+      "text": "$(italic)\"Dýky prolijí první krev; těžké železo a stříbro lov dokončí.\"$(br)— Polní zápisník, Záznam IV$()$(br2)$(bold)Specializované zbraně:$() Široké meče, Obouruční meče, Nodachi, Dvoubřité sekery, Válečná kladiva a Boxery (železné i stříbrné)."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:bandage",
+      "recipe2": "nocturna:moon_pendant",
+      "text": "$(bold)Obvazy:$() Ošetřují zranění v terénu.$(br)$(bold)Měsíční přívěsek:$() Umožňuje vlkodlakům dobrovolnou přeměnu z inventáře nebo ze slotu $(thing)Curios Náhrdelník$()."
+    }
+  ]
+}
