@@ -168,6 +168,8 @@
   "tooltip.nocturna.elixir.eligibility": "Použitelné pouze bez archetypu a bez již aktivního Vlčího daru.",
   "tooltip.nocturna.elixir.risk": "Způsobuje silnou toxicitu (Jed, Nevolnost, Slepota, Hlad). %s%% šance na nákazu — tělo může elixír odmítnout.",
   "item.nocturna.codex_lycanis": "Codex Lycanis",
+  "item.nocturna.bestiary.name": "Bestiář Nocturny",
+  "item.nocturna.bestiary.landing": "Kompletní terénní průvodce světem vlkodlaků, lovců, stříbrotepectví, struktur a karmy.",
   "effect.nocturna.wolf_gift": "Vlčí dar",
   "message.nocturna.elixir.infected": "Cítíš se zvláštně... počkej na úplněk.",
   "message.nocturna.elixir.rejected": "Tvé tělo elixír prudce odmítlo.",

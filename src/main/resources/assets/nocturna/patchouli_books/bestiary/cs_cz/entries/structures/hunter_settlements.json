@@ -1,0 +1,15 @@
+{
+  "name": "Lovecké tábory a vesnice",
+  "icon": "minecraft:campfire",
+  "category": "nocturna:structures",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Lovecký tábor:$() Menší opevněná stanoviště v pláních a lesích pod vedením $(thing)Velitele tábora$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Lovecká vesnice:$() Větší osady s $(thing)Mistry lovci$(), zásobovacími truhlami a hlídkujícími lovci."
+    }
+  ]
+}

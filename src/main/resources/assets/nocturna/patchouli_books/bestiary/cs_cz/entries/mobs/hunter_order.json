@@ -1,0 +1,25 @@
+{
+  "name": "Řád lovců",
+  "icon": "nocturna:iron_war_hammer",
+  "category": "nocturna:mobs",
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "entity": "nocturna:camp_leader",
+      "scale": 0.9,
+      "text": "$(bold)Velitel tábora:$() Velí loveckým táborům a přijímá nováčky do Řádu."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "nocturna:master_hunter",
+      "scale": 0.9,
+      "text": "$(bold)Mistr lovec:$() Zadává lovecké zakázky a odměny v loveckých vesnicích."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "nocturna:hunter",
+      "scale": 0.9,
+      "text": "$(bold)Lovci:$() Hlídkují v táborech a vesnicích a brání nevinné před nočními monstry."
+    }
+  ]
+}

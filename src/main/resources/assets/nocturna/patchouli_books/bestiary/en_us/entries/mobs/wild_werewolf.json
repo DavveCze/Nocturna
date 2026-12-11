@@ -1,0 +1,17 @@
+{
+  "name": "Wild Werewolf",
+  "icon": "nocturna:wolf_fur",
+  "category": "nocturna:mobs",
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "entity": "nocturna:wild_werewolf",
+      "scale": 0.9,
+      "text": "A ferocious beast prowling forests and taigas at night. Weak to $(item)Silver$() weapons."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Drops:$() Wolf Fur, Wolf Heart.$(br)$(bold)Warning:$() Its bite can infect mortals with lycanthropy if they survive the encounter."
+    }
+  ]
+}

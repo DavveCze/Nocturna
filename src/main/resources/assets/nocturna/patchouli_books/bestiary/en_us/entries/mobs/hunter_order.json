@@ -1,0 +1,25 @@
+{
+  "name": "The Hunter Order",
+  "icon": "nocturna:iron_war_hammer",
+  "category": "nocturna:mobs",
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "entity": "nocturna:camp_leader",
+      "scale": 0.9,
+      "text": "$(bold)Camp Leader:$() Commands Hunter Camps and initiates newcomers into the Order."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "nocturna:master_hunter",
+      "scale": 0.9,
+      "text": "$(bold)Master Hunter:$() Issues hunting contracts and bounty quests in Hunter Villages."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "nocturna:hunter",
+      "scale": 0.9,
+      "text": "$(bold)Hunters:$() Patrol camps and villages, defending innocents against nocturnal monsters."
+    }
+  ]
+}

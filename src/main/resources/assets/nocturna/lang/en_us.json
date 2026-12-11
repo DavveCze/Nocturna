@@ -168,6 +168,8 @@
   "tooltip.nocturna.elixir.eligibility": "Usable only without an archetype and without active Wolf's Gift.",
   "tooltip.nocturna.elixir.risk": "Inflicts severe toxicity (Poison, Nausea, Blindness, Hunger). %s%% chance of infection — may be rejected.",
   "item.nocturna.codex_lycanis": "Codex Lycanis",
+  "item.nocturna.bestiary.name": "Nocturna Bestiary",
+  "item.nocturna.bestiary.landing": "A comprehensive field guide to Werewolves, Hunters, Silvercraft, Structures, and Karma.",
   "effect.nocturna.wolf_gift": "Wolf's Gift",
   "message.nocturna.elixir.infected": "You feel strange... wait for the full moon.",
   "message.nocturna.elixir.rejected": "Your body violently rejects the elixir.",

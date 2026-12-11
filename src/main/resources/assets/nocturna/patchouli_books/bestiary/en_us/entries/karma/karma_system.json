@@ -1,0 +1,15 @@
+{
+  "name": "Karma & Alignments",
+  "icon": "nocturna:codex_lycanis",
+  "category": "nocturna:karma",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Your $(thing)Karma$() tracks your moral standing between $(bold)Good$(), $(bold)Neutral$(), and $(bold)Evil$().$(br)$(bold)Raises Karma:$() Slaying hostile monsters and completing protective contracts.$(br)$(bold)Lowers Karma:$() Harming villagers, golems, tamed pets, or friendly NPCs."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Your alignment unlocks exclusive $(thing)Good$(), $(thing)Neutral$(), or $(thing)Evil$() quest branches in the $(item)Codex Lycanis$()."
+    }
+  ]
+}

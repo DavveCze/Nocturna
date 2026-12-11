@@ -1,0 +1,16 @@
+{
+  "name": "Vlkodlak",
+  "icon": "nocturna:elixir_de_lycanis",
+  "category": "nocturna:archetypes",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Vlkodlaci jsou vrcholoví noční predátoři spjatí s fázemi měsíce. Chceš-li se jím stát, vyrob a vypij $(item)Elixir de Lycanis$() nebo přežij kousnutí $(thing)Divokého vlkodlaka$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:elixir_de_lycanis",
+      "text": "Odemkni Vlčí a Děsivou formu, vyjem svolávej smečku a utrácej body dovedností ve Stromu schopností."
+    }
+  ]
+}

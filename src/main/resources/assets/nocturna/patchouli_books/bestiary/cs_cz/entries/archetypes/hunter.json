@@ -1,0 +1,15 @@
+{
+  "name": "Lovec",
+  "icon": "nocturna:silver_dagger",
+  "category": "nocturna:archetypes",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Lovci jsou vycvičení smrtelníci bojující proti nadpřirozeným hrozbám. Najdi $(thing)Lovecký tábor$() nebo $(thing)Loveckou vesnici$(), promluv s $(thing)Velitelem tábora$() a poraz noční hrozbu dýkou či kuší, abys složil $(thing)Přísahu lovce$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Lovci spoléhají na $(item)Stříbrné zbraně$(), $(item)Stříbrné nátěry$(), těžkou výzbroj, polní ošetření a alchymii."
+    }
+  ]
+}

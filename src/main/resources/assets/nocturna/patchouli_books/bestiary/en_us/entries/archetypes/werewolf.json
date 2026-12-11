@@ -1,0 +1,16 @@
+{
+  "name": "The Werewolf",
+  "icon": "nocturna:elixir_de_lycanis",
+  "category": "nocturna:archetypes",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Werewolves are apex nocturnal predators bound to the phases of the moon. To become one, craft and drink the $(item)Elixir de Lycanis$() or survive a bite from a $(thing)Wild Werewolf$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:elixir_de_lycanis",
+      "text": "Unlock the Wolf and Dire forms, howl to rally packs, and spend Skill Points in the Skill Tree to master Attack, Defense, or Support."
+    }
+  ]
+}

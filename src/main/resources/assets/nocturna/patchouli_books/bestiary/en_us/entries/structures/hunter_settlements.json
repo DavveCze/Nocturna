@@ -1,0 +1,15 @@
+{
+  "name": "Hunter Camps & Villages",
+  "icon": "minecraft:campfire",
+  "category": "nocturna:structures",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Hunter Camp:$() Small fortified outposts found in plains and forests, led by a $(thing)Camp Leader$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Hunter Village:$() Larger settlements housing $(thing)Master Hunters$(), supply chests, and patrolling Hunters."
+    }
+  ]
+}

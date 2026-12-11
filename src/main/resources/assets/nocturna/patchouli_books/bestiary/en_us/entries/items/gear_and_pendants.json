@@ -1,0 +1,16 @@
+{
+  "name": "Gear, Bandages & Pendants",
+  "icon": "nocturna:moon_pendant",
+  "category": "nocturna:items",
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_dagger",
+      "text": "$(bold)Hunter Daggers & Heavy Weapons:$() Fast daggers, War Hammers, Double Axes, Nodachi, and Two-Handed Swords."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Bandages:$() Quickly mend wounds in the field.$(br)$(bold)Moon Pendant:$() Binds to a Werewolf to grant voluntary transformation. Works from inventory or the $(thing)Curios Necklace$() slot."
+    }
+  ]
+}

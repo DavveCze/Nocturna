@@ -36,6 +36,14 @@ repositories {
         name = 'Illusive Soulworks'
         url = 'https://maven.theillusivec4.top/'
     }
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com/'
+    }
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+    }
 }
 
 base {
@@ -127,6 +135,10 @@ dependencies {
     // Optional Curios API integration
     compileOnly "top.theillusivec4.curios:curios-neoforge:15.0.0-beta.2+26.1.2:api"
     localRuntime "top.theillusivec4.curios:curios-neoforge:15.0.0-beta.2+26.1.2"
+
+    // Optional Patchouli Bestiary integration (data-driven book; uncomment when 26.1 artifact is published)
+    // compileOnly "vazkii.patchouli:Patchouli:26.1-94-NEOFORGE:api"
+    // localRuntime "vazkii.patchouli:Patchouli:26.1-94-NEOFORGE"
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

@@ -1,0 +1,16 @@
+{
+  "name": "Stříbrotepectví a nátěry",
+  "icon": "nocturna:silver_ingot",
+  "category": "nocturna:items",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Stříbro je smrtící pro nadpřirozená stvoření. Vytěž $(item)Stříbrnou rudu$() a přetav $(item)Surové stříbro$() na $(item)Stříbrné ingoty$() a $(item)Stříbrné nugety$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_sword",
+      "text": "$(bold)Stříbrné nátěry:$() Lovci se schopností $(thing)Nátěry zbraní$() mohou natřít zbraň $(item)Stříbrným nugetem$() (4 zásahy) nebo $(item)Stříbrným ingotem$() (24 zásahů)."
+    }
+  ]
+}

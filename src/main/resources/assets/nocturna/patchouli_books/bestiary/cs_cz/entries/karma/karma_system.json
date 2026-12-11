@@ -1,0 +1,15 @@
+{
+  "name": "Karma a přesvědčení",
+  "icon": "nocturna:codex_lycanis",
+  "category": "nocturna:karma",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Tvá $(thing)Karma$() sleduje tvůj morální postoj mezi $(bold)Dobrem$(), $(bold)Neutralitou$() a $(bold)Zlem$().$(br)$(bold)Zvyšuje karmu:$() Lov nepřátelských monster a plnění ochranných zakázek.$(br)$(bold)Snižuje karmu:$() Ubližování vesničanům, golemům, ochočeným mazlíčkům či přátelským NPC."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Přesvědčení odemyká exkluzivní $(thing)Dobré$(), $(thing)Neutrální$() nebo $(thing)Zlé$() větve úkolů v $(item)Codexu Lycanis$()."
+    }
+  ]
+}

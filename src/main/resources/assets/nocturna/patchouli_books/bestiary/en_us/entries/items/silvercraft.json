@@ -1,0 +1,16 @@
+{
+  "name": "Silvercraft & Coatings",
+  "icon": "nocturna:silver_ingot",
+  "category": "nocturna:items",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Silver is lethal to supernatural creatures. Mine $(item)Silver Ore$() underground and smelt $(item)Raw Silver$() into $(item)Silver Ingots$() and $(item)Silver Nuggets$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "nocturna:silver_sword",
+      "text": "$(bold)Silver Coatings:$() Hunters with $(thing)Weapon Coatings$() can coat melee weapons with a $(item)Silver Nugget$() (4 hits) or a $(item)Silver Ingot$() (24 hits)."
+    }
+  ]
+}

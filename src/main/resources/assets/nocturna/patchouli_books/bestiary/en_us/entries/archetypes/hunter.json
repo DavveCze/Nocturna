@@ -1,0 +1,15 @@
+{
+  "name": "The Hunter",
+  "icon": "nocturna:silver_dagger",
+  "category": "nocturna:archetypes",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Hunters are disciplined mortals trained to track and slay supernatural threats. Seek a $(thing)Hunter Camp$() or $(thing)Hunter Village$(), speak with the $(thing)Camp Leader$(), and defeat a night threat with a dagger or crossbow to take the $(thing)Hunter's Oath$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Hunters rely on $(item)Silver Weapons$(), $(item)Silver Coatings$(), heavy armaments, field triage, and alchemy. Open the Skill Tree to specialize in Attack, Defense, or Support."
+    }
+  ]
+}
