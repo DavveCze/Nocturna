@@ -16,15 +16,19 @@ import cz.wolfyr.nocturna.core.quest.QuestVisibilityRules.QuestStatus;
 import cz.wolfyr.nocturna.core.quest.QuestVisibilityRules.VisibleQuest;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
 import cz.wolfyr.nocturna.hunters.quest.HunterQuests;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.PageButton;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
@@ -60,6 +64,13 @@ public class CodexScreen extends Screen {
     private Button nextButton;
     private Button appearanceButton;
     private final List<Button> dynamicButtons = new ArrayList<>();
+    private final List<QuestRowBounds> questRowBounds = new ArrayList<>();
+
+    private record QuestRowBounds(VisibleQuest quest, int x, int y, int width, int height) {
+        boolean contains(double mouseX, double mouseY) {
+            return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
+        }
+    }
 
     public CodexScreen() {
         super(Component.translatable("screen.nocturna.codex.title"));
@@ -73,18 +84,20 @@ public class CodexScreen extends Screen {
         int pageButtonY = top + 154;
         int doneY = top + BOOK_HEIGHT + 6;
 
+        int tabsLeft = left + (BOOK_WIDTH - 190) / 2;
+
         this.questsTabButton = this.addRenderableWidget(
                 Button.builder(Component.translatable("screen.nocturna.codex.tab.quests"), button -> {
                     this.activeTab = Tab.QUESTS;
                     updateButtons();
-                }).bounds(left, tabY, 70, 18).build()
+                }).bounds(tabsLeft, tabY, 92, 18).build()
         );
 
         this.entriesTabButton = this.addRenderableWidget(
                 Button.builder(Component.translatable("screen.nocturna.codex.tab.entries"), button -> {
                     this.activeTab = Tab.ENTRIES;
                     updateButtons();
-                }).bounds(left + 76, tabY, 70, 18).build()
+                }).bounds(tabsLeft + 98, tabY, 92, 18).build()
         );
 
         this.prevButton = this.addRenderableWidget(
@@ -274,7 +287,7 @@ public class CodexScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         if (this.activeTab == Tab.QUESTS) {
-            renderQuestsPage(graphics, left, top);
+            renderQuestsPage(graphics, left, top, mouseX, mouseY);
         } else {
             renderEntriesPage(graphics, left, top);
         }
@@ -309,7 +322,8 @@ public class CodexScreen extends Screen {
         graphics.text(this.font, indicator, indicatorX, top + 142, 0xFF5A3E28, false);
     }
 
-    private void renderQuestsPage(GuiGraphicsExtractor graphics, int left, int top) {
+    private void renderQuestsPage(GuiGraphicsExtractor graphics, int left, int top, int mouseX, int mouseY) {
+        this.questRowBounds.clear();
         var player = Minecraft.getInstance().player;
         if (player == null) {
             return;
@@ -318,13 +332,16 @@ public class CodexScreen extends Screen {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         Component alignmentText = Component.translatable("karma.nocturna.alignment." + quests.getAlignment().id());
         Component karmaLine = Component.translatable("screen.nocturna.codex.karma", quests.getKarma(), alignmentText);
-        graphics.text(this.font, karmaLine, left + TEXT_LEFT_OFFSET, top + TEXT_TOP_OFFSET, 0xFF7A4B00, false);
+        int karmaX = left + TEXT_LEFT_OFFSET;
+        int karmaY = top + TEXT_TOP_OFFSET;
+        graphics.text(this.font, karmaLine, karmaX, karmaY, 0xFF7A4B00, false);
 
         List<VisibleQuest> visible = QuestVisibilityRules.getVisibleQuests(
                 resolveQuestsForDisplay(trans, quests), quests
         );
         int y = top + TEXT_TOP_OFFSET + 16;
         int startIdx = Math.max(0, visible.size() - 6);
+        QuestRowBounds hoveredQuest = null;
         for (int i = startIdx; i < visible.size(); i++) {
             VisibleQuest vq = visible.get(i);
             String prefix = switch (vq.status()) {
@@ -341,9 +358,69 @@ public class CodexScreen extends Screen {
             String suffix = vq.status() == QuestStatus.AVAILABLE && vq.definition().targetCount() > 1
                     ? " (" + vq.currentProgress() + "/" + vq.definition().targetCount() + ")"
                     : "";
-            graphics.text(this.font, Component.literal(prefix).append(qTitle).append(suffix), left + TEXT_LEFT_OFFSET, y, color, false);
+            Component rowText = Component.literal(prefix).append(qTitle).append(suffix);
+            QuestRowBounds rowBounds = new QuestRowBounds(vq, left + TEXT_LEFT_OFFSET, y - 1, TEXT_WIDTH, 11);
+            this.questRowBounds.add(rowBounds);
+            if (rowBounds.contains(mouseX, mouseY)) {
+                hoveredQuest = rowBounds;
+                graphics.fill(rowBounds.x(), rowBounds.y(), rowBounds.x() + rowBounds.width(), rowBounds.y() + rowBounds.height(), 0x22000000);
+            }
+            graphics.text(this.font, rowText, left + TEXT_LEFT_OFFSET, y, color, false);
             y += 12;
         }
+
+        if (mouseX >= karmaX && mouseX <= karmaX + TEXT_WIDTH && mouseY >= karmaY - 1 && mouseY <= karmaY + 10) {
+            List<Component> karmaTooltip = List.of(
+                    Component.translatable("screen.nocturna.codex.karma.tooltip.title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
+                    Component.translatable("screen.nocturna.codex.karma.tooltip.body").withStyle(ChatFormatting.GRAY)
+            );
+            graphics.setTooltipForNextFrame(this.font, karmaTooltip, java.util.Optional.empty(), mouseX, mouseY);
+        } else if (hoveredQuest != null) {
+            VisibleQuest vq = hoveredQuest.quest();
+            List<Component> qTooltip = new ArrayList<>();
+            qTooltip.add(Component.translatable("quest.nocturna." + vq.definition().id().getPath() + ".title")
+                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            qTooltip.add(Component.translatable("quest.nocturna." + vq.definition().id().getPath() + ".desc")
+                    .withStyle(ChatFormatting.GRAY));
+            if (vq.definition().skillPointReward() > 0 || vq.definition().xpReward() > 0) {
+                qTooltip.add(Component.literal("Reward: " + vq.definition().skillPointReward() + " SP, " + vq.definition().xpReward() + " XP")
+                        .withStyle(ChatFormatting.YELLOW));
+            }
+            if (findUnlockedPageIndexForQuest(vq.definition().id()) >= 0) {
+                qTooltip.add(Component.translatable("screen.nocturna.codex.quest.click_hint")
+                        .withStyle(ChatFormatting.AQUA, ChatFormatting.ITALIC));
+            }
+            graphics.setTooltipForNextFrame(this.font, qTooltip, java.util.Optional.empty(), mouseX, mouseY);
+        }
+    }
+
+    private int findUnlockedPageIndexForQuest(Identifier questId) {
+        List<CodexPageDefinition> unlocked = getUnlockedPages();
+        for (int i = 0; i < unlocked.size(); i++) {
+            if (unlocked.get(i).requiredAnyQuest().contains(questId)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean isDoubleClick) {
+        if (event.button() == 0 && this.activeTab == Tab.QUESTS) {
+            for (QuestRowBounds row : this.questRowBounds) {
+                if (row.contains(event.x(), event.y())) {
+                    int pageIndex = findUnlockedPageIndexForQuest(row.quest().definition().id());
+                    if (pageIndex >= 0) {
+                        this.activeTab = Tab.ENTRIES;
+                        this.currentPage = pageIndex;
+                        updateButtons();
+                        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                        return true;
+                    }
+                }
+            }
+        }
+        return super.mouseClicked(event, isDoubleClick);
     }
 
     @Override

@@ -275,8 +275,8 @@ public final class SkillTreeScreen extends Screen {
 
         int left = (this.width - PANEL_WIDTH) / 2;
         int top = (this.height - PANEL_HEIGHT) / 2;
-        int rowStartY = top + 52;
-        int rowStepY = 28;
+        int rowStartY = top + 46;
+        int rowStepY = 29;
 
         for (AbilityDefinition def : treeOpt.get().getAllSkills()) {
             if (!matchesCurrentTab(def.branch())) {
@@ -290,13 +290,16 @@ public final class SkillTreeScreen extends Screen {
                     case DEFENSE -> left + 228;
                     case SUPPORT -> left + 380;
                 };
-                int xOffset = def.branch() == AbilityBranch.CORE ? 0 : def.column() * 48;
-                int width = def.branch() == AbilityBranch.CORE || def.column() == 0 ? 108 : 56;
+                boolean isBaseTier = def.branch() == AbilityBranch.CORE || def.row() <= 2;
+                int xOffset = isBaseTier ? 0 : Math.max(-1, Math.min(1, def.column())) * 44;
+                int width = isBaseTier || def.column() == 0 ? 108 : 52;
                 nodeBoundsMap.put(def.id(), new NodeBounds(def, branchCenter - width / 2 + xOffset, y, width, 18));
             } else {
                 int center = left + PANEL_WIDTH / 2;
-                int width = def.column() == 0 ? 120 : 100;
-                int x = center - width / 2 + def.column() * 110;
+                boolean isBaseTier = def.branch() == AbilityBranch.CORE || def.row() <= 2;
+                int width = isBaseTier || def.column() == 0 ? 120 : 100;
+                int xOffset = isBaseTier ? 0 : Math.max(-1, Math.min(1, def.column())) * 110;
+                int x = center - width / 2 + xOffset;
                 nodeBoundsMap.put(def.id(), new NodeBounds(def, x, y, width, 20));
             }
         }
@@ -428,8 +431,8 @@ public final class SkillTreeScreen extends Screen {
 
     private void drawNode(GuiGraphicsExtractor extractor, NodeBounds bounds, NodeStatus status, int mouseX, int mouseY) {
         boolean obtained = status == NodeStatus.UNLOCKED;
-        int cost = bounds.def().cost();
-        String frameType = cost >= 3 ? "challenge" : (cost == 2 ? "goal" : "task");
+        int row = bounds.def().row();
+        String frameType = row >= 6 ? "challenge" : (row >= 3 ? "goal" : "task");
         Identifier frameSprite = Identifier.withDefaultNamespace(
                 "advancements/" + frameType + "_frame_" + (obtained ? "obtained" : "unobtained")
         );
@@ -461,19 +464,65 @@ public final class SkillTreeScreen extends Screen {
     }
 
     private ItemStack resolveNodeIcon(AbilityDefinition def) {
-        if (NocturnaConstants.ARCHETYPE_HUNTER.equals(archetypeId)) {
-            return switch (def.branch()) {
-                case ATTACK -> def.cost() >= 2 ? new ItemStack(ModItems.SILVER_SWORD.get()) : new ItemStack(ModItems.SILVER_DAGGER.get());
-                case DEFENSE -> new ItemStack(Items.SHIELD);
-                case SUPPORT -> new ItemStack(ModItems.BANDAGE.get());
-                default -> new ItemStack(ModItems.SILVER_DAGGER.get());
-            };
-        }
-        return switch (def.branch()) {
-            case ATTACK -> new ItemStack(Items.IRON_SWORD);
-            case DEFENSE -> new ItemStack(Items.IRON_CHESTPLATE);
-            case SUPPORT -> new ItemStack(Items.BONE);
-            default -> new ItemStack(Items.BONE);
+        String path = def.id().getPath();
+        return switch (path) {
+            // Hunter Attack
+            case "hunter/weapon_coatings" -> new ItemStack(ModItems.SILVER_INGOT.get());
+            case "hunter/hunter_arms" -> new ItemStack(ModItems.SILVER_DAGGER.get());
+            case "hunter/heavy_weapons" -> new ItemStack(ModItems.IRON_WAR_HAMMER.get());
+            case "hunter/weighted_strike" -> new ItemStack(Items.ANVIL);
+            case "hunter/bombahawk" -> new ItemStack(ModItems.IRON_DOUBLE_AXE.get());
+            case "hunter/berserk" -> new ItemStack(Items.BLAZE_POWDER);
+            // Hunter Defense
+            case "hunter/conditioning" -> new ItemStack(Items.APPLE);
+            case "hunter/poison_tolerance" -> new ItemStack(Items.SPIDER_EYE);
+            case "hunter/tough" -> new ItemStack(Items.IRON_CHESTPLATE);
+            case "hunter/blast_padding" -> new ItemStack(Items.SHIELD);
+            case "hunter/braced_stance" -> new ItemStack(Items.IRON_BOOTS);
+            case "hunter/iron_will" -> new ItemStack(Items.TOTEM_OF_UNDYING);
+            // Hunter Support
+            case "hunter/field_preparation" -> new ItemStack(ModItems.BANDAGE.get());
+            case "hunter/efficient_supplies" -> new ItemStack(Items.BUNDLE);
+            case "hunter/efficient_brewing" -> new ItemStack(Items.BREWING_STAND);
+            case "hunter/antidotes" -> new ItemStack(Items.MILK_BUCKET);
+            case "hunter/field_triage" -> new ItemStack(Items.GLISTERING_MELON_SLICE);
+            case "hunter/master_brew" -> new ItemStack(Items.GOLDEN_APPLE);
+            // Werewolf Core
+            case "werewolf/wolf_form" -> new ItemStack(ModItems.WOLF_FUR.get());
+            case "werewolf/regeneration" -> new ItemStack(Items.GLISTERING_MELON_SLICE);
+            case "werewolf/poison_reduction_1" -> new ItemStack(Items.FERMENTED_SPIDER_EYE);
+            // Werewolf Attack
+            case "werewolf/strength_1" -> new ItemStack(Items.WOODEN_SWORD);
+            case "werewolf/dire_form" -> new ItemStack(ModItems.WOLF_HEART.get());
+            case "werewolf/strength_2" -> new ItemStack(Items.IRON_SWORD);
+            case "werewolf/strength_3" -> new ItemStack(Items.DIAMOND_SWORD);
+            case "werewolf/bleeding" -> new ItemStack(Items.REDSTONE);
+            case "werewolf/rending_slashes" -> new ItemStack(Items.FLINT);
+            case "werewolf/bloodlust" -> new ItemStack(Items.CRIMSON_FUNGUS);
+            case "werewolf/bestial_rage" -> new ItemStack(Items.NETHERITE_SWORD);
+            // Werewolf Defense
+            case "werewolf/faster_regeneration" -> new ItemStack(Items.GOLDEN_CARROT);
+            case "werewolf/survival_instinct" -> new ItemStack(Items.RABBIT_FOOT);
+            case "werewolf/armor_1" -> new ItemStack(Items.LEATHER_CHESTPLATE);
+            case "werewolf/armor_2" -> new ItemStack(Items.IRON_CHESTPLATE);
+            case "werewolf/armor_3" -> new ItemStack(Items.DIAMOND_CHESTPLATE);
+            case "werewolf/poison_reduction_2" -> new ItemStack(Items.SPIDER_EYE);
+            case "werewolf/wither_reduction" -> new ItemStack(Items.WITHER_ROSE);
+            case "werewolf/hyper_armor" -> new ItemStack(Items.NETHERITE_CHESTPLATE);
+            // Werewolf Support
+            case "werewolf/night_prowler" -> new ItemStack(Items.ENDER_EYE);
+            case "werewolf/pack_spirit" -> new ItemStack(Items.BONE);
+            case "werewolf/unpleasant_presence" -> new ItemStack(Items.ROTTEN_FLESH);
+            case "werewolf/born_leader" -> new ItemStack(Items.GOLDEN_HELMET);
+            case "werewolf/wolf_master" -> new ItemStack(Items.LEAD);
+            case "werewolf/alpha_strike" -> new ItemStack(Items.GOAT_HORN);
+            case "werewolf/bestial_instincts" -> new ItemStack(Items.COMPASS);
+            case "werewolf/bury" -> new ItemStack(Items.IRON_SHOVEL);
+            case "werewolf/tracking" -> new ItemStack(Items.SPYGLASS);
+            case "werewolf/human_metabolism" -> new ItemStack(Items.COOKED_BEEF);
+            case "werewolf/moon_servant" -> new ItemStack(ModItems.MOON_PENDANT.get());
+            case "werewolf/voluntary_shapeshifter" -> new ItemStack(Items.NETHER_STAR);
+            default -> new ItemStack(Items.BOOK);
         };
     }
 

@@ -52,6 +52,7 @@
   "branch.nocturna.support": "Podpora",
 
   "gui.nocturna.skill_tree.title": "Strom schopností vlkodlaka",
+  "gui.nocturna.skill_tree.hunter.title": "Strom dovedností lovce",
   "gui.nocturna.skill_tree.level": "Úroveň",
   "gui.nocturna.skill_tree.sp": "Body schopností",
   "gui.nocturna.skill_tree.xp": "XP",
@@ -204,6 +205,9 @@
   "karma.nocturna.alignment.evil": "Zlo",
   "screen.nocturna.codex.quests.title": "Cesta vlkodlaka",
   "screen.nocturna.codex.karma": "Karma: %s (%s)",
+  "screen.nocturna.codex.karma.tooltip.title": "Karma a přesvědčení",
+  "screen.nocturna.codex.karma.tooltip.body": "Stoupá při lovu monster; klesá při ubližování vesničanům, golemům, ochočeným mazlíčkům či přátelským NPC. Určuje Dobrou, Neutrální nebo Zlou větev úkolů.",
+  "screen.nocturna.codex.quest.click_hint": "Kliknutím otevřeš související záznam v Kodexu",
   "screen.nocturna.codex.switch_branch": "Přijmout novou cestu",
   "passive.nocturna.beastless.name": "Beastless",
   "passive.nocturna.beastless.desc": "Aktivní pasivka vlkodlaka v lidské formě: +1,5 Attack Damage (navíc k běžným Strength bonusům), +3 Armor, +10 % Movement Speed a +0,5 HP každých 60 ticků (3 s při 20 TPS).",

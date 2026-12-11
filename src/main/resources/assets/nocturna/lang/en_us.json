@@ -52,6 +52,7 @@
   "branch.nocturna.support": "Support",
 
   "gui.nocturna.skill_tree.title": "Werewolf Skill Tree",
+  "gui.nocturna.skill_tree.hunter.title": "Hunter Skill Tree",
   "gui.nocturna.skill_tree.level": "Level",
   "gui.nocturna.skill_tree.sp": "Skill Points",
   "gui.nocturna.skill_tree.xp": "XP",
@@ -204,6 +205,9 @@
   "karma.nocturna.alignment.evil": "Evil",
   "screen.nocturna.codex.quests.title": "Path of the Werewolf",
   "screen.nocturna.codex.karma": "Karma: %s (%s)",
+  "screen.nocturna.codex.karma.tooltip.title": "Karma & Alignment",
+  "screen.nocturna.codex.karma.tooltip.body": "Rises when hunting monsters; drops when harming villagers, golems, tamed pets, or friendly NPCs. Determines Good, Neutral, or Evil quest branches.",
+  "screen.nocturna.codex.quest.click_hint": "Click to open related Codex entry",
   "screen.nocturna.codex.switch_branch": "Accept New Path",
   "passive.nocturna.beastless.name": "Beastless",
   "passive.nocturna.beastless.desc": "Active werewolf passive in human form: +1.5 Attack Damage (in addition to normal Strength bonuses), +3 Armor, +10% Movement Speed, and +0.5 HP every 60 ticks (3 s at 20 TPS).",
