@@ -18,7 +18,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
+import cz.wolfyr.nocturna.core.item.ModDataComponents;
+import cz.wolfyr.nocturna.core.item.WeaponCoatingData;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
@@ -245,6 +250,21 @@ public final class ClientForgeEvents {
                 player.refreshDimensions();
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void onItemTooltip(ItemTooltipEvent event) {
+        WeaponCoatingData coating = event.getItemStack().get(ModDataComponents.WEAPON_COATING.get());
+        if (coating == null || !coating.isActive()) {
+            return;
+        }
+        Component typeLabel = Component.translatable(
+                "tooltip.nocturna.weapon.coating." + coating.coatingType().getSerializedName()
+        );
+        event.getToolTip().add(
+                Component.translatable("tooltip.nocturna.weapon.coating", typeLabel, coating.remainingHits())
+                        .withStyle(ChatFormatting.AQUA)
+        );
     }
 
     private ClientForgeEvents() {}

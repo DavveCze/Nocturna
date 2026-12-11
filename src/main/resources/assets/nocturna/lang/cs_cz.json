@@ -429,5 +429,9 @@
   "skill.nocturna.hunter.field_preparation.desc": "Zvyšuje léčení obvazem (Bandage) o +1 HP.",
   "skill.nocturna.hunter.efficient_supplies": "Úsporné zásoby",
   "skill.nocturna.hunter.efficient_supplies.desc": "25% šance, že se obvaz při použití nespotřebuje.",
-  "tooltip.nocturna.weapon.coating": "Nátěr: %s (zbývá %s zásahů)"
+  "tooltip.nocturna.weapon.coating": "Nátěr: %s (zbývá %s zásahů)",
+  "tooltip.nocturna.weapon.coating.silver": "Stříbrný",
+  "tooltip.nocturna.weapon.coating.garlic": "Česnekový",
+  "quest.nocturna.hunter.call_of_the_order.hint": "Řád tě sleduje. Chceš-li složit Lovcovu přísahu, zabij v noci nepřátelského moba loveckou dýkou nebo kuší.",
+  "message.nocturna.hunter.coating_applied": "Aplikován stříbrný nátěr (12 zásahů)."
 }

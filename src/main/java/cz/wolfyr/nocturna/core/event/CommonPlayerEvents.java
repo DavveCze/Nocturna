@@ -586,26 +586,54 @@ public final class CommonPlayerEvents {
             return;
         }
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        if (!trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF)) {
-            return;
-        }
-        ItemStack stack = event.getItemStack();
-        if (!TransformationManager.isWolfFormArmor(stack)) {
+        if (trans.isForm(NocturnaConstants.FORM_WEREWOLF_WOLF)) {
+            ItemStack stack = event.getItemStack();
+            if (!TransformationManager.isWolfFormArmor(stack)) {
+                return;
+            }
+
+            ItemStack currentChest = player.getItemBySlot(EquipmentSlot.CHEST);
+            ItemStack toEquip = stack.copyWithCount(1);
+            player.setItemSlot(EquipmentSlot.CHEST, toEquip);
+            if (!player.isCreative()) {
+                stack.shrink(1);
+            }
+            if (!currentChest.isEmpty()) {
+                TransformationManager.moveOrDropItem(player, currentChest);
+            }
+            player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_WOLF.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            TransformationManager.syncWolfArmorAttribute(player);
+            event.setCanceled(true);
             return;
         }
 
-        ItemStack currentChest = player.getItemBySlot(EquipmentSlot.CHEST);
-        ItemStack toEquip = stack.copyWithCount(1);
-        player.setItemSlot(EquipmentSlot.CHEST, toEquip);
-        if (!player.isCreative()) {
-            stack.shrink(1);
+        if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
+                && player.isShiftKeyDown()
+                && trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)
+                && player.getData(ModAttachments.PROGRESSION).hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.WEAPON_COATINGS)) {
+            ItemStack mainHand = player.getMainHandItem();
+            ItemStack offHand = player.getOffhandItem();
+            boolean isMeleeWeapon = mainHand.getItem() instanceof cz.wolfyr.nocturna.core.item.DaggerItem
+                    || mainHand.is(net.minecraft.tags.ItemTags.SWORDS)
+                    || mainHand.is(net.minecraft.tags.ItemTags.AXES)
+                    || mainHand.has(net.minecraft.core.component.DataComponents.WEAPON);
+            boolean isSilverMaterial = offHand.is(ModItems.SILVER_INGOT.get()) || offHand.is(ModItems.SILVER_NUGGET.get());
+            if (isMeleeWeapon && isSilverMaterial) {
+                mainHand.set(
+                        cz.wolfyr.nocturna.core.item.ModDataComponents.WEAPON_COATING.get(),
+                        new cz.wolfyr.nocturna.core.item.WeaponCoatingData(
+                                cz.wolfyr.nocturna.core.item.WeaponCoatingData.CoatingType.SILVER,
+                                cz.wolfyr.nocturna.core.item.WeaponCoatingData.DEFAULT_MAX_HITS
+                        )
+                );
+                if (!player.isCreative()) {
+                    offHand.shrink(1);
+                }
+                player.level().playSound(null, player.blockPosition(), SoundEvents.HONEYCOMB_WAX_ON, SoundSource.PLAYERS, 1.0F, 1.1F);
+                player.sendSystemMessage(Component.translatable("message.nocturna.hunter.coating_applied"));
+                event.setCanceled(true);
+            }
         }
-        if (!currentChest.isEmpty()) {
-            TransformationManager.moveOrDropItem(player, currentChest);
-        }
-        player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_WOLF.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
-        TransformationManager.syncWolfArmorAttribute(player);
-        event.setCanceled(true);
     }
 
     @SubscribeEvent

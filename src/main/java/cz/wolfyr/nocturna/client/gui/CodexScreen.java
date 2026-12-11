@@ -9,11 +9,13 @@ import cz.wolfyr.nocturna.core.codex.CodexPageRules;
 import cz.wolfyr.nocturna.core.karma.KarmaAlignment;
 import cz.wolfyr.nocturna.core.network.SelectHiddenPassivePayload;
 import cz.wolfyr.nocturna.core.network.SwitchKarmaBranchPayload;
+import cz.wolfyr.nocturna.core.quest.QuestDefinition;
 import cz.wolfyr.nocturna.core.quest.QuestService;
 import cz.wolfyr.nocturna.core.quest.QuestVisibilityRules;
 import cz.wolfyr.nocturna.core.quest.QuestVisibilityRules.QuestStatus;
 import cz.wolfyr.nocturna.core.quest.QuestVisibilityRules.VisibleQuest;
 import cz.wolfyr.nocturna.core.util.NocturnaConstants;
+import cz.wolfyr.nocturna.hunters.quest.HunterQuests;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -125,13 +127,29 @@ public class CodexScreen extends Screen {
         }
         PlayerQuests quests = player.getData(ModAttachments.QUESTS);
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        Identifier archetypeId = trans.getArchetypeId().orElse(NocturnaConstants.ARCHETYPE_WEREWOLF);
+        Identifier archetypeId = trans.getArchetypeId().orElseGet(() ->
+                quests.getCompletedQuests().contains(HunterQuests.CALL_OF_THE_ORDER)
+                        ? NocturnaConstants.ARCHETYPE_HUNTER
+                        : NocturnaConstants.ARCHETYPE_WEREWOLF
+        );
         return CodexPageRules.getUnlockedPages(
                 CodexPageRegistry.getPagesForArchetype(archetypeId),
                 quests.getCompletedQuests(),
                 quests.getAlignment(),
                 quests.getUnlockedCodexPages()
         );
+    }
+
+    static List<QuestDefinition> resolveQuestsForDisplay(PlayerTransformation trans, PlayerQuests quests) {
+        if (trans.getArchetypeId().isPresent()) {
+            return QuestService.getQuestsForArchetype(trans.getArchetypeId().get());
+        }
+        if (quests.getCompletedQuests().contains(HunterQuests.CALL_OF_THE_ORDER) || quests.getProgress(HunterQuests.CALL_OF_THE_ORDER) > 0) {
+            return HunterQuests.ALL.stream()
+                    .filter(q -> q.id().equals(HunterQuests.CALL_OF_THE_ORDER) || q.id().equals(HunterQuests.HUNTERS_OATH))
+                    .toList();
+        }
+        return List.of();
     }
 
     private void updateButtons() {
@@ -190,7 +208,7 @@ public class CodexScreen extends Screen {
         PlayerQuests quests = player.getData(ModAttachments.QUESTS);
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         List<VisibleQuest> visible = QuestVisibilityRules.getVisibleQuests(
-                trans.getArchetypeId().map(QuestService::getQuestsForArchetype).orElse(List.of()), quests
+                resolveQuestsForDisplay(trans, quests), quests
         );
 
         int left = (this.width - PANEL_WIDTH) / 2;
@@ -290,7 +308,7 @@ public class CodexScreen extends Screen {
         graphics.text(this.font, karmaLine, left + 14, top + 34, 0xFFE8C872, false);
 
         List<VisibleQuest> visible = QuestVisibilityRules.getVisibleQuests(
-                trans.getArchetypeId().map(QuestService::getQuestsForArchetype).orElse(List.of()), quests
+                resolveQuestsForDisplay(trans, quests), quests
         );
         int y = top + 50;
         int startIdx = Math.max(0, visible.size() - 6);

@@ -429,5 +429,9 @@
   "skill.nocturna.hunter.field_preparation.desc": "Improves Bandage healing by +1 HP.",
   "skill.nocturna.hunter.efficient_supplies": "Efficient Supplies",
   "skill.nocturna.hunter.efficient_supplies.desc": "25% chance not to consume a Bandage on use.",
-  "tooltip.nocturna.weapon.coating": "Coating: %s (%s hits remaining)"
+  "tooltip.nocturna.weapon.coating": "Coating: %s (%s hits remaining)",
+  "tooltip.nocturna.weapon.coating.silver": "Silver",
+  "tooltip.nocturna.weapon.coating.garlic": "Garlic",
+  "quest.nocturna.hunter.call_of_the_order.hint": "The Order watches you. To swear the Hunter's Oath, slay a hostile mob at night using a Hunter dagger or crossbow.",
+  "message.nocturna.hunter.coating_applied": "Applied Silver Coating (12 hits)."
 }

@@ -49,7 +49,9 @@ public final class HunterQuestEvents {
         }
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         if (event.getTarget() instanceof CampLeaderEntity && trans.getArchetypeId().isEmpty()) {
-            QuestService.completeQuest(player, HunterQuests.CALL_OF_THE_ORDER);
+            if (QuestService.completeQuest(player, HunterQuests.CALL_OF_THE_ORDER)) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("quest.nocturna.hunter.call_of_the_order.hint"));
+            }
         } else if (event.getTarget() instanceof MasterHunterEntity && trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)) {
             QuestService.completeQuest(player, HunterQuests.FIRST_CONTRACT);
             QuestService.completeQuest(player, HunterQuests.COIN_AND_STEEL);
@@ -82,7 +84,9 @@ public final class HunterQuestEvents {
                 .map(holder -> level.structureManager().getStructureWithPieceAt(pos, holder.value()).isValid())
                 .orElse(false);
         if (inCamp || inVillage) {
-            QuestService.completeQuest(player, HunterQuests.CALL_OF_THE_ORDER);
+            if (QuestService.completeQuest(player, HunterQuests.CALL_OF_THE_ORDER)) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("quest.nocturna.hunter.call_of_the_order.hint"));
+            }
         }
     }
 
