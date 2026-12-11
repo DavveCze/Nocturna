@@ -45,8 +45,11 @@ public class CodexScreen extends Screen {
     }
 
     private static final Identifier BOOK_TEXTURE = Identifier.withDefaultNamespace("textures/gui/book.png");
-    private static final int PANEL_WIDTH = 280;
-    private static final int PANEL_HEIGHT = 196;
+    private static final int BOOK_WIDTH = 146;
+    private static final int BOOK_HEIGHT = 180;
+    private static final int TEXT_LEFT_OFFSET = 16;
+    private static final int TEXT_WIDTH = 114;
+    private static final int TEXT_TOP_OFFSET = 16;
 
     private Tab activeTab = Tab.QUESTS;
     private int currentPage = 0;
@@ -64,27 +67,28 @@ public class CodexScreen extends Screen {
 
     @Override
     protected void init() {
-        int left = (this.width - PANEL_WIDTH) / 2;
-        int top = (this.height - PANEL_HEIGHT) / 2;
-        int tabY = top + 8;
-        int buttonY = top + PANEL_HEIGHT - 28;
+        int left = (this.width - BOOK_WIDTH) / 2;
+        int top = (this.height - BOOK_HEIGHT) / 2;
+        int tabY = top - 22;
+        int pageButtonY = top + 154;
+        int doneY = top + BOOK_HEIGHT + 6;
 
         this.questsTabButton = this.addRenderableWidget(
                 Button.builder(Component.translatable("screen.nocturna.codex.tab.quests"), button -> {
                     this.activeTab = Tab.QUESTS;
                     updateButtons();
-                }).bounds(left + 14, tabY, 122, 18).build()
+                }).bounds(left, tabY, 70, 18).build()
         );
 
         this.entriesTabButton = this.addRenderableWidget(
                 Button.builder(Component.translatable("screen.nocturna.codex.tab.entries"), button -> {
                     this.activeTab = Tab.ENTRIES;
                     updateButtons();
-                }).bounds(left + PANEL_WIDTH - 136, tabY, 122, 18).build()
+                }).bounds(left + 76, tabY, 70, 18).build()
         );
 
         this.prevButton = this.addRenderableWidget(
-                new PageButton(left + 16, buttonY + 3, false, button -> {
+                new PageButton(left + TEXT_LEFT_OFFSET, pageButtonY, false, button -> {
                     if (this.currentPage > 0) {
                         this.currentPage--;
                         updateButtons();
@@ -94,12 +98,12 @@ public class CodexScreen extends Screen {
 
         this.addRenderableWidget(
                 Button.builder(Component.translatable("gui.done"), button -> this.onClose())
-                        .bounds(left + (PANEL_WIDTH / 2) - 40, buttonY, 80, 20)
+                        .bounds(left + (BOOK_WIDTH - 80) / 2, doneY, 80, 20)
                         .build()
         );
 
         this.nextButton = this.addRenderableWidget(
-                new PageButton(left + PANEL_WIDTH - 39, buttonY + 3, true, button -> {
+                new PageButton(left + BOOK_WIDTH - TEXT_LEFT_OFFSET - 23, pageButtonY, true, button -> {
                     List<CodexPageDefinition> unlocked = getUnlockedPages();
                     if (this.currentPage < unlocked.size() - 1) {
                         this.currentPage++;
@@ -113,7 +117,7 @@ public class CodexScreen extends Screen {
                     if (isWerewolfPlayer()) {
                         Minecraft.getInstance().setScreen(new WerewolfAppearanceScreen(this));
                     }
-                }).bounds(left + PANEL_WIDTH - 96, buttonY, 82, 20).build()
+                }).bounds(left + TEXT_LEFT_OFFSET, top + 152, TEXT_WIDTH, 18).build()
         );
 
         updateButtons();
@@ -214,9 +218,9 @@ public class CodexScreen extends Screen {
                 resolveQuestsForDisplay(trans, quests), quests
         );
 
-        int left = (this.width - PANEL_WIDTH) / 2;
-        int top = (this.height - PANEL_HEIGHT) / 2;
-        int actionY = top + PANEL_HEIGHT - 54;
+        int left = (this.width - BOOK_WIDTH) / 2;
+        int top = (this.height - BOOK_HEIGHT) / 2;
+        int actionY = top + 130;
 
         boolean hasSuspended = visible.stream().anyMatch(v -> v.status() == QuestStatus.SUSPENDED);
         if (hasSuspended) {
@@ -224,7 +228,7 @@ public class CodexScreen extends Screen {
                     Button.builder(Component.translatable("screen.nocturna.codex.switch_branch"), b -> {
                         ClientPacketDistributor.sendToServer(SwitchKarmaBranchPayload.INSTANCE);
                         this.onClose();
-                    }).bounds(left + 14, actionY, 140, 18).build()
+                    }).bounds(left + TEXT_LEFT_OFFSET, actionY, TEXT_WIDTH, 18).build()
             );
             this.dynamicButtons.add(switchBtn);
             return;
@@ -237,7 +241,7 @@ public class CodexScreen extends Screen {
             }
         }
         if (!unlockedChoices.isEmpty()) {
-            int btnX = left + 14;
+            int btnY = actionY;
             for (Identifier choice : unlockedChoices) {
                 boolean selected = quests.getActiveHiddenPassive().map(choice::equals).orElse(false);
                 Component label = Component.translatable("passive.nocturna." + choice.getPath() + ".name");
@@ -246,13 +250,13 @@ public class CodexScreen extends Screen {
                             ClientPacketDistributor.sendToServer(new SelectHiddenPassivePayload(choice));
                             this.onClose();
                         })
-                        .bounds(btnX, actionY, 120, 18)
+                        .bounds(left + TEXT_LEFT_OFFSET, btnY, TEXT_WIDTH, 18)
                         .tooltip(Tooltip.create(Component.translatable("passive.nocturna." + choice.getPath() + ".desc")))
                         .build()
                 );
                 passiveBtn.active = !selected;
                 this.dynamicButtons.add(passiveBtn);
-                btnX += 126;
+                btnY -= 20;
             }
         }
     }
@@ -261,11 +265,11 @@ public class CodexScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         this.extractTransparentBackground(graphics);
 
-        int left = (this.width - PANEL_WIDTH) / 2;
-        int top = (this.height - PANEL_HEIGHT) / 2;
+        int left = (this.width - BOOK_WIDTH) / 2;
+        int top = (this.height - BOOK_HEIGHT) / 2;
 
-        // Vanilla book parchment texture
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BOOK_TEXTURE, left, top, 20.0F, 1.0F, PANEL_WIDTH, PANEL_HEIGHT, 146, 180, 256, 256);
+        // Vanilla book parchment texture at native 1:1 aspect ratio (146x180)
+        graphics.blit(RenderPipelines.GUI_TEXTURED, BOOK_TEXTURE, left, top, 20.0F, 1.0F, BOOK_WIDTH, BOOK_HEIGHT, 146, 180, 256, 256);
 
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
@@ -287,17 +291,22 @@ public class CodexScreen extends Screen {
         Component pageTitle = Component.translatable(page.titleKey());
         Component pageBody = Component.translatable(page.bodyKey());
 
-        graphics.centeredText(this.font, pageTitle, left + PANEL_WIDTH / 2, top + 34, 0xFF2B1D0E);
+        int titleX = left + (BOOK_WIDTH - this.font.width(pageTitle)) / 2;
+        graphics.text(this.font, pageTitle, titleX, top + TEXT_TOP_OFFSET, 0xFF2B1D0E, false);
 
-        List<FormattedCharSequence> lines = this.font.split(pageBody, PANEL_WIDTH - 36);
-        int y = top + 50;
+        List<FormattedCharSequence> lines = this.font.split(pageBody, TEXT_WIDTH);
+        int y = top + TEXT_TOP_OFFSET + 16;
         for (FormattedCharSequence line : lines) {
-            graphics.text(this.font, line, left + 18, y, 0xFF3B2A1A, false);
-            y += 11;
+            if (y > top + 132) {
+                break;
+            }
+            graphics.text(this.font, line, left + TEXT_LEFT_OFFSET, y, 0xFF3B2A1A, false);
+            y += 10;
         }
 
         Component indicator = Component.translatable("screen.nocturna.codex.page_indicator", index + 1, unlocked.size());
-        graphics.centeredText(this.font, indicator, left + PANEL_WIDTH / 2, top + PANEL_HEIGHT - 42, 0xFF5A3E28);
+        int indicatorX = left + (BOOK_WIDTH - this.font.width(indicator)) / 2;
+        graphics.text(this.font, indicator, indicatorX, top + 142, 0xFF5A3E28, false);
     }
 
     private void renderQuestsPage(GuiGraphicsExtractor graphics, int left, int top) {
@@ -309,12 +318,12 @@ public class CodexScreen extends Screen {
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         Component alignmentText = Component.translatable("karma.nocturna.alignment." + quests.getAlignment().id());
         Component karmaLine = Component.translatable("screen.nocturna.codex.karma", quests.getKarma(), alignmentText);
-        graphics.text(this.font, karmaLine, left + 18, top + 34, 0xFF7A4B00, false);
+        graphics.text(this.font, karmaLine, left + TEXT_LEFT_OFFSET, top + TEXT_TOP_OFFSET, 0xFF7A4B00, false);
 
         List<VisibleQuest> visible = QuestVisibilityRules.getVisibleQuests(
                 resolveQuestsForDisplay(trans, quests), quests
         );
-        int y = top + 50;
+        int y = top + TEXT_TOP_OFFSET + 16;
         int startIdx = Math.max(0, visible.size() - 6);
         for (int i = startIdx; i < visible.size(); i++) {
             VisibleQuest vq = visible.get(i);
@@ -332,7 +341,7 @@ public class CodexScreen extends Screen {
             String suffix = vq.status() == QuestStatus.AVAILABLE && vq.definition().targetCount() > 1
                     ? " (" + vq.currentProgress() + "/" + vq.definition().targetCount() + ")"
                     : "";
-            graphics.text(this.font, Component.literal(prefix).append(qTitle).append(suffix), left + 18, y, color, false);
+            graphics.text(this.font, Component.literal(prefix).append(qTitle).append(suffix), left + TEXT_LEFT_OFFSET, y, color, false);
             y += 12;
         }
     }
