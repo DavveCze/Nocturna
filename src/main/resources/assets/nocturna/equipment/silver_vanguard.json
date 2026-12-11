@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "nocturna:silver_vanguard"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "nocturna:silver_vanguard"
+      }
+    ]
+  }
+}

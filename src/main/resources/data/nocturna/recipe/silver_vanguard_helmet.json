@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "nocturna:silver_ingot",
+    "B": "nocturna:silver_binding",
+    "H": "minecraft:iron_helmet"
+  },
+  "pattern": [
+    "SBS",
+    "SHS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nocturna:silver_vanguard_helmet"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "nocturna:silver_ingot",
+    "B": "nocturna:silver_binding",
+    "T": "minecraft:iron_boots"
+  },
+  "pattern": [
+    "B B",
+    "STS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nocturna:silver_vanguard_boots"
+  }
+}

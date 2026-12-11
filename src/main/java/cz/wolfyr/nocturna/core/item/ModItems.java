@@ -18,6 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -80,6 +81,62 @@ public final class ModItems {
     public static final DeferredItem<Item> REINFORCED_HAFT = ITEMS.registerSimpleItem("reinforced_haft");
     public static final DeferredItem<Item> FORGED_BLADE_BLANK = ITEMS.registerSimpleItem("forged_blade_blank");
     public static final DeferredItem<Item> SILVER_BINDING = ITEMS.registerSimpleItem("silver_binding");
+
+    // Hunter Scout Armor Set
+    public static final DeferredItem<Item> HUNTER_SCOUT_HELMET = ITEMS.registerItem(
+            "hunter_scout_helmet",
+            Item::new,
+            properties -> properties.humanoidArmor(ModArmorMaterials.HUNTER_SCOUT, ArmorType.HELMET)
+    );
+    public static final DeferredItem<Item> HUNTER_SCOUT_CHESTPLATE = ITEMS.registerItem(
+            "hunter_scout_chestplate",
+            Item::new,
+            properties -> properties.humanoidArmor(ModArmorMaterials.HUNTER_SCOUT, ArmorType.CHESTPLATE)
+    );
+    public static final DeferredItem<Item> HUNTER_SCOUT_LEGGINGS = ITEMS.registerItem(
+            "hunter_scout_leggings",
+            Item::new,
+            properties -> properties.humanoidArmor(ModArmorMaterials.HUNTER_SCOUT, ArmorType.LEGGINGS)
+    );
+    public static final DeferredItem<Item> HUNTER_SCOUT_BOOTS = ITEMS.registerItem(
+            "hunter_scout_boots",
+            Item::new,
+            properties -> properties.humanoidArmor(ModArmorMaterials.HUNTER_SCOUT, ArmorType.BOOTS)
+    );
+
+    // Silver Vanguard Armor Set
+    public static final DeferredItem<Item> SILVER_VANGUARD_HELMET = ITEMS.registerItem(
+            "silver_vanguard_helmet",
+            Item::new,
+            properties -> properties.humanoidArmor(ModArmorMaterials.SILVER_VANGUARD, ArmorType.HELMET)
+    );
+    public static final DeferredItem<Item> SILVER_VANGUARD_CHESTPLATE = ITEMS.registerItem(
+            "silver_vanguard_chestplate",
+            Item::new,
+            properties -> properties.humanoidArmor(ModArmorMaterials.SILVER_VANGUARD, ArmorType.CHESTPLATE)
+    );
+    public static final DeferredItem<Item> SILVER_VANGUARD_LEGGINGS = ITEMS.registerItem(
+            "silver_vanguard_leggings",
+            Item::new,
+            properties -> properties.humanoidArmor(ModArmorMaterials.SILVER_VANGUARD, ArmorType.LEGGINGS)
+    );
+    public static final DeferredItem<Item> SILVER_VANGUARD_BOOTS = ITEMS.registerItem(
+            "silver_vanguard_boots",
+            Item::new,
+            properties -> properties.humanoidArmor(ModArmorMaterials.SILVER_VANGUARD, ArmorType.BOOTS)
+    );
+
+    // Hunter Curios Rings
+    public static final DeferredItem<Item> SILVER_WARD_RING = ITEMS.registerItem(
+            "silver_ward_ring",
+            Item::new,
+            properties -> properties.stacksTo(1)
+    );
+    public static final DeferredItem<Item> HUNTERS_SIGNET = ITEMS.registerItem(
+            "hunters_signet",
+            Item::new,
+            properties -> properties.stacksTo(1)
+    );
 
     // Silver weapons
     public static final DeferredItem<Item> SILVER_SWORD = ITEMS.registerItem(

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "nocturna:silver_ingot",
+    "B": "nocturna:silver_binding",
+    "C": "minecraft:iron_chestplate",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "B B",
+    "SCS",
+    "ISI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nocturna:silver_vanguard_chestplate"
+  }
+}

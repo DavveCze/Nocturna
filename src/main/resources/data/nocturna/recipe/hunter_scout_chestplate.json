@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "L": "minecraft:leather",
+    "F": "nocturna:wolf_fur",
+    "B": "nocturna:silver_binding",
+    "N": "minecraft:iron_nugget"
+  },
+  "pattern": [
+    "B B",
+    "LFL",
+    "NLN"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nocturna:hunter_scout_chestplate"
+  }
+}

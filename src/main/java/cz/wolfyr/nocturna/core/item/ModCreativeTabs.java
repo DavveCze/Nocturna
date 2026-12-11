@@ -33,6 +33,18 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.REINFORCED_HAFT.get());
                         output.accept(ModItems.FORGED_BLADE_BLANK.get());
                         output.accept(ModItems.SILVER_BINDING.get());
+                        // Hunter armor sets
+                        output.accept(ModItems.HUNTER_SCOUT_HELMET.get());
+                        output.accept(ModItems.HUNTER_SCOUT_CHESTPLATE.get());
+                        output.accept(ModItems.HUNTER_SCOUT_LEGGINGS.get());
+                        output.accept(ModItems.HUNTER_SCOUT_BOOTS.get());
+                        output.accept(ModItems.SILVER_VANGUARD_HELMET.get());
+                        output.accept(ModItems.SILVER_VANGUARD_CHESTPLATE.get());
+                        output.accept(ModItems.SILVER_VANGUARD_LEGGINGS.get());
+                        output.accept(ModItems.SILVER_VANGUARD_BOOTS.get());
+                        // Hunter Curios rings
+                        output.accept(ModItems.SILVER_WARD_RING.get());
+                        output.accept(ModItems.HUNTERS_SIGNET.get());
                         output.accept(ModItems.SILVER_SWORD.get());
                         output.accept(ModItems.SILVER_DAGGER.get());
                         // Universal melee weapons

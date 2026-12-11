@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "nocturna:item/hunter_scout_leggings"
+  }
+}

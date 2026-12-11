@@ -4,6 +4,8 @@ import cz.wolfyr.nocturna.core.attachment.ModAttachments;
 import cz.wolfyr.nocturna.core.attachment.PlayerProgression;
 import cz.wolfyr.nocturna.core.attachment.PlayerQuests;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
+import cz.wolfyr.nocturna.core.combat.HunterEquipmentRules;
+import cz.wolfyr.nocturna.core.combat.HunterEquipmentService;
 import cz.wolfyr.nocturna.core.combat.SilverCombatRules;
 import cz.wolfyr.nocturna.core.effect.ModMobEffects;
 import cz.wolfyr.nocturna.core.effect.WolfGiftEffect;
@@ -114,6 +116,7 @@ public final class CommonPlayerEvents {
             TransformationManager.removeLunarModifiers(player);
             TransformationManager.clearPlayerTransientData(player);
             SkillService.clearAllArchetypeState(player);
+            HunterEquipmentService.removeAllSetBonusModifiers(player);
 
             // Keep the last active form across death/respawn and re-apply its modifiers
             PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
@@ -124,8 +127,9 @@ public final class CommonPlayerEvents {
             }
             TransformationManager.syncLunarModifiers(player);
 
-            // Re-apply passive skill modifiers
+            // Re-apply passive skill modifiers and Hunter armor set bonuses
             SkillService.applyPassiveModifiers(player);
+            HunterEquipmentService.syncSetBonusModifiers(player);
 
             // Sync attachments to client
             player.refreshDimensions();
@@ -156,9 +160,10 @@ public final class CommonPlayerEvents {
                 TransformationManager.removeDireFormModifiers(player);
             }
 
-            // Restore passive skill bonuses and lunar/daylight modifiers
+            // Restore passive skill bonuses, lunar/daylight modifiers, and Hunter armor set bonuses
             SkillService.applyPassiveModifiers(player);
             TransformationManager.syncLunarModifiers(player);
+            HunterEquipmentService.syncSetBonusModifiers(player);
 
             // Migrate legacy werewolf state without origin and re-evaluate achieved milestones
             cz.wolfyr.nocturna.core.quest.QuestService.migrateLegacyWerewolfState(player);
@@ -182,6 +187,7 @@ public final class CommonPlayerEvents {
             TransformationManager.removeLunarModifiers(player);
             TransformationManager.clearPlayerTransientData(player);
             SkillService.clearAllArchetypeState(player);
+            HunterEquipmentService.removeAllSetBonusModifiers(player);
             PENDANT_RECHARGE_TRACKER.reset(player.getUUID());
             cz.wolfyr.nocturna.core.network.SaveWerewolfAppearancePayload.clearRateLimit(player.getUUID());
         }
@@ -543,14 +549,20 @@ public final class CommonPlayerEvents {
 
     @SubscribeEvent
     public static void onLivingEquipmentChange(LivingEquipmentChangeEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative()) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        EquipmentSlot slot = event.getSlot();
+        if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
+            HunterEquipmentService.syncSetBonusModifiers(player);
+        }
+        if (player.isCreative()) {
             return;
         }
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
         if (!trans.isArchetype(NocturnaConstants.ARCHETYPE_WEREWOLF) || trans.isHuman()) {
             return;
         }
-        EquipmentSlot slot = event.getSlot();
         ItemStack newStack = event.getTo();
         if (slot == EquipmentSlot.CHEST) {
             TransformationManager.syncWolfArmorAttribute(player);
@@ -667,6 +679,7 @@ public final class CommonPlayerEvents {
         if (event.getEntity() instanceof ServerPlayer dyingPlayer
                 && dyingPlayer.level() instanceof ServerLevel dyingLevel) {
             SkillService.clearAllArchetypeState(dyingPlayer);
+            HunterEquipmentService.removeAllSetBonusModifiers(dyingPlayer);
             PENDANT_RECHARGE_TRACKER.reset(dyingPlayer.getUUID());
             PlayerTransformation trans = dyingPlayer.getData(ModAttachments.TRANSFORMATION);
             PlayerProgression prog = dyingPlayer.getData(ModAttachments.PROGRESSION);
@@ -932,6 +945,20 @@ public final class CommonPlayerEvents {
             }
         }
 
+        // Hunter's Signet ring: +10% melee damage vs. silver-sensitive targets (capped at +2.5F, single-resolution)
+        if (source.getEntity() instanceof ServerPlayer attacker) {
+            boolean signetActive = HunterEquipmentService.hasActiveRing(attacker, ModItems.HUNTERS_SIGNET.get());
+            float withSignet = HunterEquipmentRules.applyHuntersSignetMeleeBonus(
+                    event.getAmount(),
+                    signetActive,
+                    source.isDirect(),
+                    SilverCombatRules.isSilverSensitive(entity)
+            );
+            if (withSignet != event.getAmount()) {
+                event.setAmount(withSignet);
+            }
+        }
+
         // Decrement finite-hit weapon coating on valid hits
         if (coating != null && coating.isActive() && event.getAmount() > 0.0F && !attackingWeapon.isEmpty()) {
             var nextCoating = coating.consumeHit();
@@ -945,6 +972,30 @@ public final class CommonPlayerEvents {
         if (!(entity instanceof ServerPlayer target)) {
             return;
         }
+
+        // Silver Vanguard full-set defense: -15% incoming damage from silver-sensitive supernatural foes
+        float afterVanguard = HunterEquipmentRules.applySilverVanguardDefense(
+                event.getAmount(),
+                HunterEquipmentService.isWearingFullSilverVanguard(target),
+                SilverCombatRules.isSilverSensitive(source.getEntity())
+        );
+        if (afterVanguard != event.getAmount()) {
+            event.setAmount(afterVanguard);
+        }
+
+        // Silver Ward Ring: -15% incoming Poison or Wither damage (single-resolution)
+        boolean incomingPoison = source.is(net.minecraft.world.damagesource.DamageTypes.MAGIC)
+                && target.hasEffect(MobEffects.POISON);
+        boolean incomingWither = source.is(net.minecraft.world.damagesource.DamageTypes.WITHER);
+        float afterWardRing = HunterEquipmentRules.applySilverWardRingReduction(
+                event.getAmount(),
+                HunterEquipmentService.hasActiveRing(target, ModItems.SILVER_WARD_RING.get()),
+                incomingPoison || incomingWither
+        );
+        if (afterWardRing != event.getAmount()) {
+            event.setAmount(afterWardRing);
+        }
+
         PlayerTransformation trans = target.getData(ModAttachments.TRANSFORMATION);
         PlayerProgression prog = target.getData(ModAttachments.PROGRESSION);
         boolean targetIsHunter = trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER);
