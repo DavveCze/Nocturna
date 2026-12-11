@@ -32,6 +32,10 @@ repositories {
         name = 'GeckoLib'
         url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
     }
+    maven {
+        name = 'Illusive Soulworks'
+        url = 'https://maven.theillusivec4.top/'
+    }
 }
 
 base {
@@ -119,6 +123,10 @@ configurations {
 
 dependencies {
     implementation 'com.geckolib:geckolib-neoforge-26.1.2:5.5.3'
+
+    // Optional Curios API integration
+    compileOnly "top.theillusivec4.curios:curios-neoforge:15.0.0-beta.2+26.1.2:api"
+    localRuntime "top.theillusivec4.curios:curios-neoforge:15.0.0-beta.2+26.1.2"
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

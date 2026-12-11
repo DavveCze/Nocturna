@@ -534,7 +534,11 @@ public final class CommonPlayerEvents {
                 return true;
             }
         }
-        return false;
+        return cz.wolfyr.nocturna.core.compat.CuriosCompat.findEquippedItem(
+                player,
+                stack -> cz.wolfyr.nocturna.core.item.MoonPendantItem.isMatchingBoundPendant(
+                        stack, player.getUUID(), activePendantId)
+        ).isPresent();
     }
 
     @SubscribeEvent
