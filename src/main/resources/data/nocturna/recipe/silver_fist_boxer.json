@@ -2,12 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "M": "nocturna:silver_ingot",
-    "L": "minecraft:leather"
+    "B": "nocturna:silver_binding",
+    "S": "nocturna:silver_ingot",
+    "W": "nocturna:iron_fist_boxer"
   },
   "pattern": [
-    "MMM",
-    "L L"
+    " S ",
+    "BWB",
+    " S "
   ],
   "result": {
     "count": 1,

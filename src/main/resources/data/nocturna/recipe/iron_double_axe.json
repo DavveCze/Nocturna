@@ -2,13 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "M": "minecraft:iron_ingot",
-    "S": "minecraft:stick"
+    "H": "nocturna:reinforced_haft",
+    "I": "minecraft:iron_ingot"
   },
   "pattern": [
-    "MMM",
-    "MSM",
-    " S "
+    "III",
+    "IHI",
+    " H "
   ],
   "result": {
     "count": 1,

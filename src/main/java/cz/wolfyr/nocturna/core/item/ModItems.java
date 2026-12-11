@@ -76,6 +76,11 @@ public final class ModItems {
     public static final DeferredItem<Item> SILVER_INGOT = ITEMS.registerSimpleItem("silver_ingot");
     public static final DeferredItem<Item> SILVER_NUGGET = ITEMS.registerSimpleItem("silver_nugget");
 
+    // Shared Hunter crafting components
+    public static final DeferredItem<Item> REINFORCED_HAFT = ITEMS.registerSimpleItem("reinforced_haft");
+    public static final DeferredItem<Item> FORGED_BLADE_BLANK = ITEMS.registerSimpleItem("forged_blade_blank");
+    public static final DeferredItem<Item> SILVER_BINDING = ITEMS.registerSimpleItem("silver_binding");
+
     // Silver weapons
     public static final DeferredItem<Item> SILVER_SWORD = ITEMS.registerItem(
             "silver_sword",

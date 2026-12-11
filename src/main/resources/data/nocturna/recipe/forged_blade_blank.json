@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "#minecraft:coals",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    " I ",
+    " I ",
+    " C "
+  ],
+  "result": {
+    "count": 1,
+    "id": "nocturna:forged_blade_blank"
+  }
+}

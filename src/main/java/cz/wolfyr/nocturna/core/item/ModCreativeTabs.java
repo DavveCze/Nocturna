@@ -30,6 +30,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.RAW_SILVER.get());
                         output.accept(ModItems.SILVER_INGOT.get());
                         output.accept(ModItems.SILVER_NUGGET.get());
+                        output.accept(ModItems.REINFORCED_HAFT.get());
+                        output.accept(ModItems.FORGED_BLADE_BLANK.get());
+                        output.accept(ModItems.SILVER_BINDING.get());
                         output.accept(ModItems.SILVER_SWORD.get());
                         output.accept(ModItems.SILVER_DAGGER.get());
                         // Universal melee weapons
