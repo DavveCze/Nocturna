@@ -57,6 +57,7 @@ public class CodexScreen extends Screen {
 
     private Tab activeTab = Tab.QUESTS;
     private int currentPage = 0;
+    private int currentQuestPage = 0;
 
     private Button questsTabButton;
     private Button entriesTabButton;
@@ -102,7 +103,12 @@ public class CodexScreen extends Screen {
 
         this.prevButton = this.addRenderableWidget(
                 new PageButton(left + TEXT_LEFT_OFFSET, pageButtonY, false, button -> {
-                    if (this.currentPage > 0) {
+                    if (this.activeTab == Tab.QUESTS) {
+                        if (this.currentQuestPage > 0) {
+                            this.currentQuestPage--;
+                            updateButtons();
+                        }
+                    } else if (this.currentPage > 0) {
                         this.currentPage--;
                         updateButtons();
                     }
@@ -117,10 +123,18 @@ public class CodexScreen extends Screen {
 
         this.nextButton = this.addRenderableWidget(
                 new PageButton(left + BOOK_WIDTH - TEXT_LEFT_OFFSET - 23, pageButtonY, true, button -> {
-                    List<CodexPageDefinition> unlocked = getUnlockedPages();
-                    if (this.currentPage < unlocked.size() - 1) {
-                        this.currentPage++;
-                        updateButtons();
+                    if (this.activeTab == Tab.QUESTS) {
+                        int totalQuestPages = getQuestPages().size();
+                        if (this.currentQuestPage < totalQuestPages - 1) {
+                            this.currentQuestPage++;
+                            updateButtons();
+                        }
+                    } else {
+                        List<CodexPageDefinition> unlocked = getUnlockedPages();
+                        if (this.currentPage < unlocked.size() - 1) {
+                            this.currentPage++;
+                            updateButtons();
+                        }
                     }
                 }, true)
         );
@@ -186,13 +200,20 @@ public class CodexScreen extends Screen {
             this.currentPage = Math.max(0, unlocked.size() - 1);
         }
 
+        int questPageCount = entriesActive ? 0 : getQuestPages().size();
+        if (this.currentQuestPage >= questPageCount) {
+            this.currentQuestPage = Math.max(0, questPageCount - 1);
+        }
+
         if (this.prevButton != null) {
-            this.prevButton.visible = entriesActive;
-            this.prevButton.active = entriesActive && this.currentPage > 0;
+            this.prevButton.visible = entriesActive || questPageCount > 1;
+            this.prevButton.active = entriesActive ? this.currentPage > 0 : this.currentQuestPage > 0;
         }
         if (this.nextButton != null) {
-            this.nextButton.visible = entriesActive;
-            this.nextButton.active = entriesActive && this.currentPage < unlocked.size() - 1;
+            this.nextButton.visible = entriesActive || questPageCount > 1;
+            this.nextButton.active = entriesActive
+                    ? this.currentPage < unlocked.size() - 1
+                    : this.currentQuestPage < questPageCount - 1;
         }
         if (this.appearanceButton != null) {
             boolean showAppearance = !entriesActive && isWerewolfPlayer();
@@ -322,28 +343,35 @@ public class CodexScreen extends Screen {
         graphics.text(this.font, indicator, indicatorX, top + 142, 0xFF5A3E28, false);
     }
 
-    private void renderQuestsPage(GuiGraphicsExtractor graphics, int left, int top, int mouseX, int mouseY) {
-        this.questRowBounds.clear();
+    private record PreparedQuestEntry(
+            VisibleQuest quest,
+            List<FormattedCharSequence> titleLines,
+            String progressLine,
+            int color,
+            int height
+    ) {}
+
+    private List<List<PreparedQuestEntry>> getQuestPages() {
         var player = Minecraft.getInstance().player;
         if (player == null) {
-            return;
+            return List.of();
         }
         PlayerQuests quests = player.getData(ModAttachments.QUESTS);
         PlayerTransformation trans = player.getData(ModAttachments.TRANSFORMATION);
-        Component alignmentText = Component.translatable("karma.nocturna.alignment." + quests.getAlignment().id());
-        Component karmaLine = Component.translatable("screen.nocturna.codex.karma", quests.getKarma(), alignmentText);
-        int karmaX = left + TEXT_LEFT_OFFSET;
-        int karmaY = top + TEXT_TOP_OFFSET;
-        graphics.text(this.font, karmaLine, karmaX, karmaY, 0xFF7A4B00, false);
-
         List<VisibleQuest> visible = QuestVisibilityRules.getVisibleQuests(
                 resolveQuestsForDisplay(trans, quests), quests
         );
-        int y = top + TEXT_TOP_OFFSET + 16;
-        int startIdx = Math.max(0, visible.size() - 6);
-        QuestRowBounds hoveredQuest = null;
-        for (int i = startIdx; i < visible.size(); i++) {
-            VisibleQuest vq = visible.get(i);
+        if (visible.isEmpty()) {
+            return List.of();
+        }
+
+        int maxPageHeight = 94;
+        int lineHeight = 10;
+        List<List<PreparedQuestEntry>> pages = new ArrayList<>();
+        List<PreparedQuestEntry> current = new ArrayList<>();
+        int usedHeight = 0;
+
+        for (VisibleQuest vq : visible) {
             String prefix = switch (vq.status()) {
                 case COMPLETED -> "[✓] ";
                 case AVAILABLE -> "[•] ";
@@ -355,18 +383,69 @@ public class CodexScreen extends Screen {
                 case SUSPENDED -> 0xFF8B1E1E;
             };
             Component qTitle = Component.translatable("quest.nocturna." + vq.definition().id().getPath() + ".title");
-            String suffix = vq.status() == QuestStatus.AVAILABLE && vq.definition().targetCount() > 1
-                    ? " (" + vq.currentProgress() + "/" + vq.definition().targetCount() + ")"
-                    : "";
-            Component rowText = Component.literal(prefix).append(qTitle).append(suffix);
-            QuestRowBounds rowBounds = new QuestRowBounds(vq, left + TEXT_LEFT_OFFSET, y - 1, TEXT_WIDTH, 11);
+            List<FormattedCharSequence> lines = this.font.split(Component.literal(prefix).append(qTitle), TEXT_WIDTH);
+            String progressLine = vq.status() == QuestStatus.AVAILABLE && vq.definition().targetCount() > 1
+                    ? "  (" + vq.currentProgress() + " / " + vq.definition().targetCount() + ")"
+                    : null;
+            int entryHeight = lines.size() * lineHeight + (progressLine != null ? lineHeight : 0) + 3;
+
+            if (!current.isEmpty() && usedHeight + entryHeight > maxPageHeight) {
+                pages.add(current);
+                current = new ArrayList<>();
+                usedHeight = 0;
+            }
+            current.add(new PreparedQuestEntry(vq, lines, progressLine, color, entryHeight));
+            usedHeight += entryHeight;
+        }
+        if (!current.isEmpty()) {
+            pages.add(current);
+        }
+        return pages;
+    }
+
+    private void renderQuestsPage(GuiGraphicsExtractor graphics, int left, int top, int mouseX, int mouseY) {
+        this.questRowBounds.clear();
+        var player = Minecraft.getInstance().player;
+        if (player == null) {
+            return;
+        }
+        PlayerQuests quests = player.getData(ModAttachments.QUESTS);
+        Component alignmentText = Component.translatable("karma.nocturna.alignment." + quests.getAlignment().id());
+        Component karmaLine = Component.translatable("screen.nocturna.codex.karma", quests.getKarma(), alignmentText);
+        int karmaX = left + TEXT_LEFT_OFFSET;
+        int karmaY = top + TEXT_TOP_OFFSET;
+        graphics.text(this.font, karmaLine, karmaX, karmaY, 0xFF7A4B00, false);
+
+        List<List<PreparedQuestEntry>> pages = getQuestPages();
+        int pageIdx = pages.isEmpty() ? 0 : Math.min(this.currentQuestPage, pages.size() - 1);
+        List<PreparedQuestEntry> pageEntries = pages.isEmpty() ? List.of() : pages.get(pageIdx);
+
+        int y = top + TEXT_TOP_OFFSET + 16;
+        QuestRowBounds hoveredQuest = null;
+        for (PreparedQuestEntry entry : pageEntries) {
+            int entryTopY = y;
+            int textHeight = entry.height() - 3;
+            QuestRowBounds rowBounds = new QuestRowBounds(entry.quest(), left + TEXT_LEFT_OFFSET, entryTopY - 1, TEXT_WIDTH, textHeight + 1);
             this.questRowBounds.add(rowBounds);
             if (rowBounds.contains(mouseX, mouseY)) {
                 hoveredQuest = rowBounds;
                 graphics.fill(rowBounds.x(), rowBounds.y(), rowBounds.x() + rowBounds.width(), rowBounds.y() + rowBounds.height(), 0x22000000);
             }
-            graphics.text(this.font, rowText, left + TEXT_LEFT_OFFSET, y, color, false);
-            y += 12;
+            for (FormattedCharSequence line : entry.titleLines()) {
+                graphics.text(this.font, line, left + TEXT_LEFT_OFFSET, y, entry.color(), false);
+                y += 10;
+            }
+            if (entry.progressLine() != null) {
+                graphics.text(this.font, entry.progressLine(), left + TEXT_LEFT_OFFSET + 4, y, entry.color(), false);
+                y += 10;
+            }
+            y += 3;
+        }
+
+        if (pages.size() > 1) {
+            Component indicator = Component.translatable("screen.nocturna.codex.page_indicator", pageIdx + 1, pages.size());
+            int indicatorX = left + (BOOK_WIDTH - this.font.width(indicator)) / 2;
+            graphics.text(this.font, indicator, indicatorX, top + 142, 0xFF5A3E28, false);
         }
 
         if (mouseX >= karmaX && mouseX <= karmaX + TEXT_WIDTH && mouseY >= karmaY - 1 && mouseY <= karmaY + 10) {

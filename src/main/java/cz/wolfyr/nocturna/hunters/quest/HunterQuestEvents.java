@@ -118,7 +118,9 @@ public final class HunterQuestEvents {
         }
 
         boolean isSupernaturalPlayer = victim instanceof ServerPlayer targetPlayer
-                && !targetPlayer.getData(ModAttachments.TRANSFORMATION).getArchetypeId().isEmpty();
+                && targetPlayer.getData(ModAttachments.TRANSFORMATION).getArchetypeId()
+                        .filter(id -> !NocturnaConstants.ARCHETYPE_HUNTER.equals(id))
+                        .isPresent();
 
         if ((isHostile || isSupernaturalPlayer) && isSilverOrDagger(weapon)) {
             QuestService.completeQuest(player, HunterQuests.SILVER_AND_STEEL);
