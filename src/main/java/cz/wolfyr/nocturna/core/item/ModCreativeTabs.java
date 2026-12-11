@@ -47,6 +47,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.HUNTERS_SIGNET.get());
                         output.accept(ModItems.SILVER_SWORD.get());
                         output.accept(ModItems.SILVER_DAGGER.get());
+                        output.accept(ModItems.SILVER_ARROW.get());
                         // Universal melee weapons
                         output.accept(ModItems.IRON_WIDE_SWORD.get());
                         output.accept(ModItems.SILVER_WIDE_SWORD.get());

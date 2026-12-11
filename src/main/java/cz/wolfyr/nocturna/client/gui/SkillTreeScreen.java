@@ -291,14 +291,16 @@ public final class SkillTreeScreen extends Screen {
                     case SUPPORT -> left + 380;
                 };
                 boolean isBaseTier = def.branch() == AbilityBranch.CORE || def.row() <= 2;
-                int xOffset = isBaseTier ? 0 : Math.max(-1, Math.min(1, def.column())) * 44;
-                int width = isBaseTier || def.column() == 0 ? 108 : 52;
+                int col = Math.max(-1, Math.min(1, def.column()));
+                int xOffset = isBaseTier ? 0 : col * 42;
+                int width = isBaseTier ? 108 : 36;
                 nodeBoundsMap.put(def.id(), new NodeBounds(def, branchCenter - width / 2 + xOffset, y, width, 18));
             } else {
                 int center = left + PANEL_WIDTH / 2;
                 boolean isBaseTier = def.branch() == AbilityBranch.CORE || def.row() <= 2;
-                int width = isBaseTier || def.column() == 0 ? 120 : 100;
-                int xOffset = isBaseTier ? 0 : Math.max(-1, Math.min(1, def.column())) * 110;
+                int col = Math.max(-1, Math.min(1, def.column()));
+                int width = isBaseTier ? 120 : 96;
+                int xOffset = isBaseTier ? 0 : col * 116;
                 int x = center - width / 2 + xOffset;
                 nodeBoundsMap.put(def.id(), new NodeBounds(def, x, y, width, 20));
             }
@@ -473,6 +475,14 @@ public final class SkillTreeScreen extends Screen {
             case "hunter/weighted_strike" -> new ItemStack(Items.ANVIL);
             case "hunter/bombahawk" -> new ItemStack(ModItems.IRON_DOUBLE_AXE.get());
             case "hunter/berserk" -> new ItemStack(Items.BLAZE_POWDER);
+            case "hunter/light_weapons" -> new ItemStack(ModItems.SILVER_FIST_BOXER.get());
+            case "hunter/backstab" -> new ItemStack(ModItems.IRON_NODACHI.get());
+            case "hunter/hunter_cloak" -> new ItemStack(Items.PHANTOM_MEMBRANE);
+            case "hunter/decoy" -> new ItemStack(Items.FIREWORK_STAR);
+            case "hunter/crossbow_handling" -> new ItemStack(Items.CROSSBOW);
+            case "hunter/measured_shot" -> new ItemStack(Items.SPYGLASS);
+            case "hunter/marker" -> new ItemStack(Items.SPECTRAL_ARROW);
+            case "hunter/piercing_shot" -> new ItemStack(ModItems.SILVER_ARROW.get());
             // Hunter Defense
             case "hunter/conditioning" -> new ItemStack(Items.APPLE);
             case "hunter/poison_tolerance" -> new ItemStack(Items.SPIDER_EYE);

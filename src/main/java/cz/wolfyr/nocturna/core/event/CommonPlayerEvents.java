@@ -6,6 +6,7 @@ import cz.wolfyr.nocturna.core.attachment.PlayerQuests;
 import cz.wolfyr.nocturna.core.attachment.PlayerTransformation;
 import cz.wolfyr.nocturna.core.combat.HunterEquipmentRules;
 import cz.wolfyr.nocturna.core.combat.HunterEquipmentService;
+import cz.wolfyr.nocturna.core.combat.HunterSpecializationRules;
 import cz.wolfyr.nocturna.core.combat.SilverCombatRules;
 import cz.wolfyr.nocturna.core.effect.ModMobEffects;
 import cz.wolfyr.nocturna.core.effect.WolfGiftEffect;
@@ -195,8 +196,35 @@ public final class CommonPlayerEvents {
 
     @SubscribeEvent
     public static void onWolfJoinLevel(EntityJoinLevelEvent event) {
-        if (!event.getLevel().isClientSide() && event.getEntity() instanceof Wolf wolf) {
+        if (event.getLevel().isClientSide()) {
+            return;
+        }
+        if (event.getEntity() instanceof Wolf wolf) {
             SkillService.reconcileWolfPackBuffs(wolf);
+        } else if (event.getEntity() instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow
+                && arrow.getOwner() instanceof ServerPlayer shooter) {
+            // Record launch coordinates for Measured Shot distance checks
+            var arrowData = arrow.getPersistentData();
+            arrowData.putDouble(SkillService.KEY_SHOT_ORIGIN_X, shooter.getX());
+            arrowData.putDouble(SkillService.KEY_SHOT_ORIGIN_Y, shooter.getY());
+            arrowData.putDouble(SkillService.KEY_SHOT_ORIGIN_Z, shooter.getZ());
+
+            // Piercing Shot (T6 Marksman): empower next ranged arrow shot within the active window
+            PlayerTransformation trans = shooter.getData(ModAttachments.TRANSFORMATION);
+            if (trans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)) {
+                PlayerProgression prog = shooter.getData(ModAttachments.PROGRESSION);
+                if (prog.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.PIERCING_SHOT_TIMER) > 0) {
+                    arrow.setDeltaMovement(arrow.getDeltaMovement().scale(1.45D));
+                    arrow.setCritArrow(true);
+                    arrowData.putBoolean(SkillService.KEY_PIERCING_SHOT_ARROW, true);
+                    shooter.setData(
+                            ModAttachments.PROGRESSION,
+                            prog.setCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.PIERCING_SHOT_TIMER, 0)
+                    );
+                    shooter.syncData(ModAttachments.PROGRESSION);
+                    shooter.level().playSound(null, shooter.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.0F, 1.35F);
+                }
+            }
         }
     }
 
@@ -957,6 +985,69 @@ public final class CommonPlayerEvents {
             if (withSignet != event.getAmount()) {
                 event.setAmount(withSignet);
             }
+
+            // Hunter Attack Light & Marksman specialization combat hooks
+            PlayerTransformation attackerTrans = attacker.getData(ModAttachments.TRANSFORMATION);
+            if (attackerTrans.isArchetype(NocturnaConstants.ARCHETYPE_HUNTER)) {
+                PlayerProgression attackerProg = attacker.getData(ModAttachments.PROGRESSION);
+
+                // Hunter Cloak breaks immediately when the Hunter attacks
+                if (attackerProg.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.HUNTER_CLOAK_TIMER) > 0) {
+                    SkillService.breakHunterCloak(attacker);
+                }
+
+                // Backstab (T4 Light): melee attack from behind target (+35%, capped at +6.0F)
+                if (source.isDirect() && attackerProg.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.BACKSTAB)) {
+                    var targetLook = entity.getLookAngle();
+                    boolean fromBehind = HunterSpecializationRules.isBackstabPosition(
+                            attacker.getX(), attacker.getZ(),
+                            entity.getX(), entity.getZ(),
+                            targetLook.x, targetLook.z
+                    );
+                    float afterBackstab = HunterSpecializationRules.applyBackstabBonus(
+                            event.getAmount(), true, true, fromBehind
+                    );
+                    if (afterBackstab != event.getAmount()) {
+                        event.setAmount(afterBackstab);
+                    }
+                }
+
+                // Marksman ranged bonuses (Crossbow Handling, Measured Shot, Piercing Shot)
+                if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow) {
+                    if (attackerProg.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.CROSSBOW_HANDLING)) {
+                        event.setAmount(HunterSpecializationRules.applyCrossbowHandlingBonus(event.getAmount(), true, true));
+                    }
+                    if (attackerProg.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.MEASURED_SHOT)) {
+                        var arrowData = arrow.getPersistentData();
+                        double dist;
+                        if (arrowData.contains(SkillService.KEY_SHOT_ORIGIN_X)) {
+                            double ox = arrowData.getDoubleOr(SkillService.KEY_SHOT_ORIGIN_X, attacker.getX());
+                            double oy = arrowData.getDoubleOr(SkillService.KEY_SHOT_ORIGIN_Y, attacker.getY());
+                            double oz = arrowData.getDoubleOr(SkillService.KEY_SHOT_ORIGIN_Z, attacker.getZ());
+                            double dx = entity.getX() - ox;
+                            double dy = entity.getY() - oy;
+                            double dz = entity.getZ() - oz;
+                            dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                        } else {
+                            dist = attacker.distanceTo(entity);
+                        }
+                        event.setAmount(HunterSpecializationRules.applyMeasuredShotBonus(event.getAmount(), true, true, dist));
+                    }
+                    if (arrow.getPersistentData().getBooleanOr(SkillService.KEY_PIERCING_SHOT_ARROW, false)) {
+                        event.setAmount(HunterSpecializationRules.applyPiercingShotBonus(event.getAmount(), true));
+                    }
+                }
+
+                // Marker (T5 Marksman): +15% bonus damage against targets marked by this Hunter
+                if (entity.level() instanceof ServerLevel serverLevel) {
+                    var targetData = entity.getPersistentData();
+                    long markedUntil = targetData.getLongOr(SkillService.KEY_MARKED_UNTIL, 0L);
+                    if (markedUntil > serverLevel.getGameTime()
+                            && attacker.getUUID().toString().equals(targetData.getStringOr(SkillService.KEY_MARKED_BY_UUID, ""))) {
+                        event.setAmount(HunterSpecializationRules.applyMarkerBonus(event.getAmount(), true));
+                    }
+                }
+            }
         }
 
         // Decrement finite-hit weapon coating on valid hits
@@ -1073,6 +1164,13 @@ public final class CommonPlayerEvents {
     private static boolean isSilverAttack(net.minecraft.world.damagesource.DamageSource source) {
         if (source.getDirectEntity() instanceof cz.wolfyr.nocturna.core.entity.ThrownDaggerEntity thrownDagger) {
             return thrownDagger.getDaggerStack().is(ModItems.SILVER_WEAPONS);
+        }
+        if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow) {
+            var data = arrow.getPersistentData();
+            if (data.getBooleanOr(cz.wolfyr.nocturna.core.item.SilverArrowItem.KEY_SILVER_ARROW, false)
+                    || data.getBooleanOr(SkillService.KEY_PIERCING_SHOT_ARROW, false)) {
+                return true;
+            }
         }
         if (source.getEntity() instanceof LivingEntity attacker) {
             var ctx = cz.wolfyr.nocturna.core.combat.CombatAttackContext.currentFor(attacker);

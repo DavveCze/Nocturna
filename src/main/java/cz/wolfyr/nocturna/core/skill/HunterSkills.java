@@ -36,6 +36,22 @@ public final class HunterSkills {
     /** Internal timer ID for Berserk active buff duration (not a purchasable skill). */
     public static final Identifier BERSERK_TIMER = id("berserk_timer");
 
+    // --- Attack / Light Specialization (Tier 3-6) ---
+    public static final Identifier LIGHT_WEAPONS = id("light_weapons");
+    public static final Identifier BACKSTAB = id("backstab");
+    public static final Identifier HUNTER_CLOAK = id("hunter_cloak");
+    public static final Identifier DECOY = id("decoy");
+    /** Internal timer ID for Hunter Cloak active duration (not a purchasable skill). */
+    public static final Identifier HUNTER_CLOAK_TIMER = id("hunter_cloak_timer");
+
+    // --- Attack / Marksman Specialization (Tier 3-6) ---
+    public static final Identifier CROSSBOW_HANDLING = id("crossbow_handling");
+    public static final Identifier MEASURED_SHOT = id("measured_shot");
+    public static final Identifier MARKER = id("marker");
+    public static final Identifier PIERCING_SHOT = id("piercing_shot");
+    /** Internal timer ID for Piercing Shot empowered-shot window (not a purchasable skill). */
+    public static final Identifier PIERCING_SHOT_TIMER = id("piercing_shot_timer");
+
     // --- Defense Branch (Tier 1-2) ---
     public static final Identifier CONDITIONING = id("conditioning");
     public static final Identifier POISON_TOLERANCE = id("poison_tolerance");
@@ -91,6 +107,34 @@ public final class HunterSkills {
                 BERSERK, AbilityBranch.ATTACK, AbilityType.ACTIVE, 5, List.of(BOMBAHAWK), -1, 6,
                 Optional.of(GROUP_ATTACK_HEAVY), ParentRequirement.ALL));
 
+        // Attack / Light Specialization (T3 = 2 SP, T4 = 3 SP, T5 = 3 SP, T6 = 5 SP)
+        registerAbility(new AbilityDefinition(
+                LIGHT_WEAPONS, AbilityBranch.ATTACK, AbilityType.PASSIVE, 2, List.of(HUNTER_ARMS), 0, 3,
+                Optional.of(GROUP_ATTACK_LIGHT), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                BACKSTAB, AbilityBranch.ATTACK, AbilityType.PASSIVE, 3, List.of(LIGHT_WEAPONS), 0, 4,
+                Optional.of(GROUP_ATTACK_LIGHT), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                HUNTER_CLOAK, AbilityBranch.ATTACK, AbilityType.ACTIVE, 3, List.of(BACKSTAB), 0, 5,
+                Optional.of(GROUP_ATTACK_LIGHT), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                DECOY, AbilityBranch.ATTACK, AbilityType.ACTIVE, 5, List.of(HUNTER_CLOAK), 0, 6,
+                Optional.of(GROUP_ATTACK_LIGHT), ParentRequirement.ALL));
+
+        // Attack / Marksman Specialization (T3 = 2 SP, T4 = 3 SP, T5 = 3 SP, T6 = 5 SP)
+        registerAbility(new AbilityDefinition(
+                CROSSBOW_HANDLING, AbilityBranch.ATTACK, AbilityType.PASSIVE, 2, List.of(HUNTER_ARMS), 1, 3,
+                Optional.of(GROUP_ATTACK_MARKSMAN), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                MEASURED_SHOT, AbilityBranch.ATTACK, AbilityType.PASSIVE, 3, List.of(CROSSBOW_HANDLING), 1, 4,
+                Optional.of(GROUP_ATTACK_MARKSMAN), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                MARKER, AbilityBranch.ATTACK, AbilityType.ACTIVE, 3, List.of(MEASURED_SHOT), 1, 5,
+                Optional.of(GROUP_ATTACK_MARKSMAN), ParentRequirement.ALL));
+        registerAbility(new AbilityDefinition(
+                PIERCING_SHOT, AbilityBranch.ATTACK, AbilityType.ACTIVE, 5, List.of(MARKER), 1, 6,
+                Optional.of(GROUP_ATTACK_MARKSMAN), ParentRequirement.ALL));
+
         // Defense (T1 = 1 SP, T2 = 2 SP)
         registerAbility(new AbilityDefinition(
                 CONDITIONING, AbilityBranch.DEFENSE, AbilityType.PASSIVE, 1, List.of(), 1, 1));
@@ -135,6 +179,10 @@ public final class HunterSkills {
     public static final List<Identifier> CYCLABLE_ACTIVE_ABILITIES = List.of(
             BOMBAHAWK,
             BERSERK,
+            HUNTER_CLOAK,
+            DECOY,
+            MARKER,
+            PIERCING_SHOT,
             IRON_WILL,
             ANTIDOTES,
             FIELD_TRIAGE,
@@ -154,6 +202,10 @@ public final class HunterSkills {
             .mutuallyExclusiveGroupSets(MUTUALLY_EXCLUSIVE_GROUP_SETS)
             .activeHandler(BOMBAHAWK, SkillService::applyBombahawk)
             .activeHandler(BERSERK, SkillService::applyBerserk)
+            .activeHandler(HUNTER_CLOAK, SkillService::applyHunterCloak)
+            .activeHandler(DECOY, SkillService::applyDecoy)
+            .activeHandler(MARKER, SkillService::applyMarker)
+            .activeHandler(PIERCING_SHOT, SkillService::applyPiercingShot)
             .activeHandler(IRON_WILL, SkillService::applyIronWill)
             .activeHandler(ANTIDOTES, SkillService::applyAntidotes)
             .activeHandler(FIELD_TRIAGE, SkillService::applyFieldTriage)

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "F": "minecraft:feather",
+    "N": "nocturna:silver_nugget",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "N",
+    "S",
+    "F"
+  ],
+  "result": {
+    "count": 4,
+    "id": "nocturna:silver_arrow"
+  }
+}

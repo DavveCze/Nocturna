@@ -151,6 +151,11 @@ public final class ModItems {
             properties -> SILVER_TOOL_MATERIAL.applySwordProperties(properties, 1.0F, -1.8F)
     );
 
+    public static final DeferredItem<SilverArrowItem> SILVER_ARROW = ITEMS.registerItem(
+            "silver_arrow",
+            SilverArrowItem::new
+    );
+
     // Universal melee weapons
     public static final DeferredItem<NocturnaWeaponItem> IRON_WIDE_SWORD = ITEMS.registerItem(
             "iron_wide_sword",
