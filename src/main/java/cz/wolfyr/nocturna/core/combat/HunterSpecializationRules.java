@@ -32,6 +32,20 @@ public final class HunterSpecializationRules {
     public static final float PIERCING_SHOT_BONUS_RATIO = 0.35F;
     public static final float PIERCING_SHOT_BONUS_CAP = 6.0F;
 
+    // Trapper: Mines (T4) & Bane Trap (T6)
+    public static final double MINES_RADIUS = 4.0D;
+    public static final float MINES_DAMAGE_CAP = 8.0F;
+    public static final double MINES_KNOCKUP_Y = 0.45D;
+
+    public static final double BANE_TRAP_RADIUS = 5.0D;
+    public static final float BANE_TRAP_BASE_DAMAGE = 6.0F;
+    public static final float BANE_TRAP_SILVER_BONUS = 4.0F;
+    public static final float BANE_TRAP_DAMAGE_CAP = 10.0F;
+
+    // Defender: Watchful Guard (T3)
+    public static final double WATCHFUL_GUARD_KNOCKBACK_BONUS = 0.25D;
+    public static final float WATCHFUL_GUARD_PROJECTILE_MULTIPLIER = 0.90F;
+
     private HunterSpecializationRules() {}
 
     /**
@@ -137,5 +151,40 @@ public final class HunterSpecializationRules {
             return damage;
         }
         return SilverCombatRules.applySilverWeakness(damage, targetIsSilverSensitive, true);
+    }
+
+    /**
+     * Mines (T4 Trapper): capped distance-falloff damage within 4 blocks (zero beyond radius).
+     */
+    public static float computeMinesDamage(double distanceBlocks) {
+        if (distanceBlocks < 0.0D || distanceBlocks > MINES_RADIUS) {
+            return 0.0F;
+        }
+        float falloff = (float) Math.max(0.35D, 1.0D - (distanceBlocks / (MINES_RADIUS + 0.5D)));
+        return Math.min(MINES_DAMAGE_CAP, MINES_DAMAGE_CAP * falloff);
+    }
+
+    /**
+     * Bane Trap (T6 Trapper): silver-infused snare burst dealing capped bonus damage
+     * against supernatural/silver-sensitive targets.
+     */
+    public static float computeBaneTrapDamage(boolean isSupernaturalOrSilverSensitive) {
+        float raw = BANE_TRAP_BASE_DAMAGE + (isSupernaturalOrSilverSensitive ? BANE_TRAP_SILVER_BONUS : 0.0F);
+        return Math.min(BANE_TRAP_DAMAGE_CAP, raw);
+    }
+
+    /**
+     * Watchful Guard (T3 Defender): -10% incoming projectile damage while holding a shield or wearing armor.
+     */
+    public static float applyWatchfulGuardProjectileReduction(
+            float damage,
+            boolean hasWatchfulGuard,
+            boolean isProjectile,
+            boolean hasShieldOrArmor
+    ) {
+        if (damage <= 0.0F || !hasWatchfulGuard || !isProjectile || !hasShieldOrArmor) {
+            return damage;
+        }
+        return damage * WATCHFUL_GUARD_PROJECTILE_MULTIPLIER;
     }
 }

@@ -236,6 +236,11 @@ public final class CommonPlayerEvents {
                     || data.contains(SkillService.KEY_ALPHA_STRIKE_UNTIL)) {
                 SkillService.reconcileWolfPackBuffs(wolf);
             }
+        } else if (event.getEntity() instanceof net.minecraft.world.entity.AreaEffectCloud cloud
+                && !cloud.level().isClientSide()
+                && cloud.tickCount % 10 == 0
+                && cloud.getPersistentData().contains(SkillService.KEY_GAS_TRAP_OWNER_UUID)) {
+            SkillService.tickGasTrapCloud(cloud);
         }
     }
 
@@ -1099,6 +1104,15 @@ public final class CommonPlayerEvents {
             if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)
                     && prog.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.BLAST_PADDING)) {
                 event.setAmount(SkillService.applyHunterBlastPadding(event.getAmount(), true));
+            }
+            if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)
+                    && prog.hasAbility(cz.wolfyr.nocturna.core.skill.HunterSkills.WATCHFUL_GUARD)) {
+                event.setAmount(HunterSpecializationRules.applyWatchfulGuardProjectileReduction(
+                        event.getAmount(),
+                        true,
+                        true,
+                        SkillService.hasShieldOrArmor(target)
+                ));
             }
             if (prog.getCooldown(cz.wolfyr.nocturna.core.skill.HunterSkills.IRON_WILL_TIMER) > 0) {
                 event.setAmount(SkillService.applyIronWillDamageReduction(event.getAmount(), true));

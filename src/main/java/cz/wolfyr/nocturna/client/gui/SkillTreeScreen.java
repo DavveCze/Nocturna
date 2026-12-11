@@ -490,9 +490,17 @@ public final class SkillTreeScreen extends Screen {
             case "hunter/blast_padding" -> new ItemStack(Items.SHIELD);
             case "hunter/braced_stance" -> new ItemStack(Items.IRON_BOOTS);
             case "hunter/iron_will" -> new ItemStack(Items.TOTEM_OF_UNDYING);
+            case "hunter/watchful_guard" -> new ItemStack(Items.BELL);
+            case "hunter/covering_guard" -> new ItemStack(Items.TURTLE_HELMET);
+            case "hunter/interpose" -> new ItemStack(Items.TARGET);
+            case "hunter/sanctuary" -> new ItemStack(Items.BEACON);
             // Hunter Support
             case "hunter/field_preparation" -> new ItemStack(ModItems.BANDAGE.get());
             case "hunter/efficient_supplies" -> new ItemStack(Items.BUNDLE);
+            case "hunter/transformation_sensor" -> new ItemStack(Items.SCULK_SENSOR);
+            case "hunter/mines" -> new ItemStack(Items.TNT);
+            case "hunter/gas_trap" -> new ItemStack(Items.DRAGON_BREATH);
+            case "hunter/bane_trap" -> new ItemStack(Items.COBWEB);
             case "hunter/efficient_brewing" -> new ItemStack(Items.BREWING_STAND);
             case "hunter/antidotes" -> new ItemStack(Items.MILK_BUCKET);
             case "hunter/field_triage" -> new ItemStack(Items.GLISTERING_MELON_SLICE);
